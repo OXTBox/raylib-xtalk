@@ -211,7 +211,8 @@ def report(rows, group, out_md):
             files = '%d file%s' % (len(r['files']), '' if len(r['files']) == 1 else 's') if r['files'] else '-'
             t.append('| %d | %s | %s | %d | %d %s | %s | %s | %s | %s | %s | %s |' % (
                 r['order'], r['cat'], r['name'], r['stars'], r['lines'], r['size'], word[r['tier']],
-                ', '.join(r['missing_keys']) or '-', ', '.join(r['xtalk']) or '-', files,
+                ', '.join(('rlgl: ' + ' '.join(sorted(m for m, w in r['missing'].items() if w == 'rlgl')))
+                          if k == 'rlgl calls' else k for k in r['missing_keys']) or '-', ', '.join(r['xtalk']) or '-', files,
                 ' '.join(r['ok']) or '-', 'built' if built else ''))
         open(out_md, 'w', encoding='utf-8').write('\n'.join(t) + '\n')
 
