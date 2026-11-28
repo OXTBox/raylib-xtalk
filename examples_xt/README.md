@@ -5,6 +5,14 @@ and drawing, with raylib's calls made through the xt3d bridge (`DrawCube` become
 The plan, the list of all 227 examples and what each still needs:
 `reference/raylib_examples/PLAN_OUR_EXAMPLES.md`.
 
+## The Examples browser (start here)
+
+File > Open Stack > `\\wsl$\Ubuntu\home\igame3d\projects\xt3D_Raylib_Livecode_Bridge\examples_xt\ExamplesBrowser.livecodescript`.
+All 227 raylib examples in one list (category menu, "built only"); the built ones show what they do and their
+keys, the others what they still need. **Run in xt3d** opens the example here (load xt3d first, as below);
+**Run in Python** plays the same file in the Python engine in its own window at 200,32 (through WSL:
+`xtalk_py/tools/play_example_xt.sh`); double-click = Run in xt3d. The browser itself also runs in the Python engine.
+
 ## Run one (Windows)
 
 1. Load xt3d: Tools > Extension Builder > open `C:\xt3d\extension\xt3d.lcb` > Test.
