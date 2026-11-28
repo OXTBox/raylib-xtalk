@@ -139,6 +139,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | core/core_viewport_scaling | a game picture scaled into the window six ways | click < >, resize, mouse |
 | core/core_3d_camera_fps | a first-person body: speed, jump, crouch, head bob, lean (raymath in xTalk) | mouse look, WASD, Space, Left Ctrl |
 | shapes/shapes_easings_testbed | all 28 reasings.h easings (in xTalk) on a ball, one for x, one for y | arrows, Enter, Space, Q/W, A/S, T |
+| textures/textures_framebuffer_rendering | an observer camera watching an orbiting camera's view prism, two render textures + a crop | mouse look, WASD, wheel, R |
 
 ## Files (pictures, models, shaders)
 
