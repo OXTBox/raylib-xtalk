@@ -1,0 +1,110 @@
+name: shaders_julia_set
+shows: a Julia set fractal drawn by a shader; xTalk sends it the numbers (c, zoom, offset) every frame.
+keys: 1-6 points of interest, Left/Right animate c faster/slower, Space stops, hold left/right mouse to zoom in/out
+  towards the pointer, R recentres, F1 hides the help.
+---
+constant kZoomSpeed = 1.01
+constant kOffsetMul = 2
+constant kStartZoom = 0.75
+constant kLeft = 0
+constant kRight = 1
+constant kKeyR = 82
+constant kKeySpace = 32
+constant kKeyF1 = 290
+constant kKeyRight = 262
+constant kKeyLeft = 263
+
+local sShader, sTarget, sTex, sCX, sCY, sOffX, sOffY, sZoom, sCLoc, sZoomLoc, sOffLoc, sSpeed, sHelp
+local sPoints   -- the six points of interest, a line each "re,im"
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - julia set (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/julia_set.fs")) into sShader
+   put xt3d_LoadRenderTexture(xt3d_GetScreenWidth(), xt3d_GetScreenHeight()) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sTex
+   put "-0.348827,0.607167" & cr & "-0.786268,0.169728" & cr & "-0.8,0.156" & cr & "0.285,0" & cr & \
+         "-0.835,-0.2321" & cr & "-0.70176,-0.3842" into sPoints
+   put item 1 of line 1 of sPoints into sCX
+   put item 2 of line 1 of sPoints into sCY
+   put 0 into sOffX
+   put 0 into sOffY
+   put kStartZoom into sZoom
+   put xt3d_GetShaderLocation(sShader, "c") into sCLoc
+   put xt3d_GetShaderLocation(sShader, "zoom") into sZoomLoc
+   put xt3d_GetShaderLocation(sShader, "offset") into sOffLoc
+   xtExSendAll
+   put 0 into sSpeed
+   put true into sHelp
+end xtExSetup
+
+-- the shader's numbers: c and offset are vec2 (2 floats), zoom a float
+command xtExSendAll
+   xt3d_SetShaderValueFloats sShader, sCLoc, 2, sCX, sCY, 0, 0
+   xt3d_SetShaderValueFloats sShader, sZoomLoc, 1, sZoom, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, sOffLoc, 2, sOffX, sOffY, 0, 0
+end xtExSendAll
+
+on xtExUpdate
+   local i, tDc, tMX, tMY
+   repeat with i = 1 to 6   -- keys 1 to 6
+      if xt3d_IsKeyPressed(48 + i) then
+         put item 1 of line i of sPoints into sCX
+         put item 2 of line i of sPoints into sCY
+         exit repeat
+      end if
+   end repeat
+   if xt3d_IsKeyPressed(kKeyR) then
+      put kStartZoom into sZoom
+      put 0 into sOffX
+      put 0 into sOffY
+   end if
+   if xt3d_IsKeyPressed(kKeySpace) then put 0 into sSpeed
+   if xt3d_IsKeyPressed(kKeyF1) then put not sHelp into sHelp
+   if xt3d_IsKeyPressed(kKeyRight) then
+      add 1 to sSpeed
+   else if xt3d_IsKeyPressed(kKeyLeft) then
+      subtract 1 from sSpeed
+   end if
+   if xt3d_IsMouseButtonDown(kLeft) or xt3d_IsMouseButtonDown(kRight) then
+      if xt3d_IsMouseButtonDown(kLeft) then
+         put sZoom * kZoomSpeed into sZoom
+      else
+         put sZoom / kZoomSpeed into sZoom
+      end if
+      put xt3d_GetMouseX() into tMX
+      put xt3d_GetMouseY() into tMY
+      add xt3d_GetFrameTime() * (tMX / 800 - 0.5) * kOffsetMul / sZoom to sOffX
+      add xt3d_GetFrameTime() * (tMY / 450 - 0.5) * kOffsetMul / sZoom to sOffY
+   end if
+   put xt3d_GetFrameTime() * sSpeed * 0.0005 into tDc
+   add tDc to sCX
+   add tDc to sCY
+   xtExSendAll
+   xt3d_BeginTextureMode sTarget   -- a blank texture for the shader to paint
+   xt3d_ClearBackground 0,0,0,255
+   xt3d_DrawRectangle 0, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 0,0,0,255
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 0,0,0,255
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTextureEx sTex, 0, 0, 0, 1, 255,255,255,255
+   xt3d_EndShaderMode
+   if sHelp then
+      xt3d_DrawText "Press Mouse buttons right/left to zoom in/out and move", 10, 15, 10, 245,245,245,255
+      xt3d_DrawText "Press KEY_F1 to toggle these controls", 10, 30, 10, 245,245,245,255
+      xt3d_DrawText "Press KEYS [1 - 6] to change point of interest", 10, 45, 10, 245,245,245,255
+      xt3d_DrawText "Press KEY_LEFT | KEY_RIGHT to change speed", 10, 60, 10, 245,245,245,255
+      xt3d_DrawText "Press KEY_SPACE to stop movement animation", 10, 75, 10, 245,245,245,255
+      xt3d_DrawText "Press KEY_R to recenter the camera", 10, 90, 10, 245,245,245,255
+   end if
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   put 0 into sShader
+   put 0 into sTarget
+end xtExFree

@@ -84,6 +84,8 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | core/core_window_letterbox | a fixed game picture in a resizable window | Space, resize |
 | shapes/shapes_drag_puzzle | drag shapes into their outlines | left drag |
 | shapes/shapes_penrose_tile | a Penrose tiling from an L-system | Up/Down |
+| shaders/shaders_eratosthenes_sieve | primes found by a shader (matches raylib's screenshot) | - |
+| shaders/shaders_julia_set | Julia set fractal, values sent from xTalk | 1-6, arrows, Space, mouse, R, F1 |
 
 ## Check here (WSL, no window)
 

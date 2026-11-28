@@ -23,6 +23,38 @@ FIRST = os.path.join(EX, 'core', 'core_basic_window.livecodescript')
 MARK = '-------------------------------------------------------------------------- this example'
 
 
+RESOURCE = """
+-------------------------------------------------------------------------- its files
+
+-- a file of this example (beside it, in resources/), as a path raylib can open. On Windows, when this stack
+-- was opened from \\\\wsl$\\... (or any \\\\server path), the file is copied once into LiveCode's temporary folder
+-- first: LiveCode reads such paths, the raylib DLL may not.
+function xtExResource pRel
+   local tFolder, tPath, tLocal
+   put the effective filename of me into tFolder
+   set the itemDelimiter to "/"
+   delete item -1 of tFolder
+   put tFolder & "/resources/" & pRel into tPath
+   if the platform is not "Win32" or not (tPath begins with "//") then return tPath
+   put specialFolderPath("temporary") & "/xt3d_examples/" & pRel into tLocal
+   if there is not a file tLocal then
+      xtExMakeFolders item 1 to -2 of tLocal
+      put url ("binfile:" & tPath) into url ("binfile:" & tLocal)
+   end if
+   return tLocal
+end xtExResource
+
+command xtExMakeFolders pFolder
+   local i, tSoFar
+   set the itemDelimiter to "/"
+   repeat with i = 1 to the number of items of pFolder
+      put item 1 to i of pFolder into tSoFar
+      if tSoFar is not empty and tSoFar is not "C:" and there is not a folder tSoFar then create folder tSoFar
+   end repeat
+end xtExMakeFolders
+"""
+
+
 def loop_part():
     text = open(FIRST, encoding='utf-8').read()
     start = text.index('constant kFrameMS')
@@ -86,6 +118,8 @@ def make(part_path):
     loop = loop.replace('raylib core basic window', title)
     out += loop.replace('"FOR OWNER | raylib core basic window', '"FOR OWNER | ' + title)
     out += '\n\n' + body.strip('\n') + '\n'
+    if 'xtExResource(' in body:                 # an example with files: the helper that finds them
+        out += RESOURCE
     out = out.replace('set the title of me to "FOR OWNER | raylib core basic window',
                       'set the title of me to "FOR OWNER | ' + title)
     if meta.get('title_end'):                  # an example that does not end on Esc says how it ends

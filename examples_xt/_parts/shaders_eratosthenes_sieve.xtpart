@@ -1,0 +1,36 @@
+name: shaders_eratosthenes_sieve
+shows: a shader that runs the Sieve of Eratosthenes: each box is a whole number, primes white, the others coloured
+  by their smallest factor. The whole picture comes from the shader (glsl330/eratosthenes.fs).
+keys: none.
+---
+local sTarget, sTex, sShader
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - eratosthenes sieve (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadRenderTexture(800, 450) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sTex
+   -- no vertex shader of its own (empty = raylib's default)
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/eratosthenes.fs")) into sShader
+end xtExSetup
+
+on xtExUpdate
+   xt3d_BeginTextureMode sTarget   -- a blank texture for the shader to paint
+   xt3d_ClearBackground 0,0,0,255
+   xt3d_DrawRectangle 0, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 0,0,0,255
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTextureRec sTex, 0, 0, 800, -450, 0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   put 0 into sShader
+   put 0 into sTarget
+end xtExFree
