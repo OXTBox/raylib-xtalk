@@ -1,0 +1,116 @@
+name: shapes_drag_puzzle
+shows: drag a square, a circle and a triangle into their outlines; an outline turns green when its shape fits.
+keys: drag with the left mouse button.
+---
+constant kLeft = 0
+
+local sRecX, sRecY, sRecUp, sCircX, sCircY, sCircUp, sTri, sTriUp, sOffX, sOffY   -- sTri = x1,y1,x2,y2,x3,y3
+local sRecIn, sCircIn, sTriIn
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - drag puzzle (xTalk)"
+   xt3d_ClearWindowState 128
+   put 400 - 250 into sRecX   -- the square: 100 x 100; its place: 340,115 110 x 110
+   put 225 + 50 into sRecY
+   put 400 into sCircX        -- the circle: radius 50; its place: 205,170 radius 55
+   put 225 + 100 into sCircY
+   put "600,282,550,369,650,369" into sTri   -- the triangle; its place: 600,115 540,222 660,222
+   put false into sRecUp
+   put false into sCircUp
+   put false into sTriUp
+end xtExSetup
+
+on xtExUpdate
+   local tMX, tMY, tCol, tD2X, tD2Y, tD3X, tD3Y, tArea
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   if xt3d_IsMouseButtonPressed(kLeft) then   -- pick up the first one under the mouse
+      if xt3d_CheckCollisionPointRec(tMX, tMY, sRecX, sRecY, 100, 100) then
+         put true into sRecUp
+         put sRecX - tMX into sOffX
+         put sRecY - tMY into sOffY
+      else if xt3d_CheckCollisionPointCircle(tMX, tMY, sCircX, sCircY, 50) then
+         put true into sCircUp
+         put sCircX - tMX into sOffX
+         put sCircY - tMY into sOffY
+      else if xt3d_CheckCollisionPointTriangle(tMX, tMY, item 1 of sTri, item 2 of sTri, item 3 of sTri, item 4 of sTri, \
+            item 5 of sTri, item 6 of sTri) then
+         put true into sTriUp
+         put item 1 of sTri - tMX into sOffX   -- the first corner is the handle
+         put item 2 of sTri - tMY into sOffY
+      end if
+   end if
+   if xt3d_IsMouseButtonReleased(kLeft) then
+      if sRecUp then
+         put false into sRecUp
+      else if sCircUp then
+         put false into sCircUp
+      else if sTriUp then
+         put false into sTriUp
+      end if
+   end if
+   if sRecUp then
+      put tMX + sOffX into sRecX
+      put tMY + sOffY into sRecY
+   end if
+   put xt3d_GetCollisionRec(340, 115, 110, 110, sRecX, sRecY, 100, 100) into tCol
+   put item 3 of tCol = 100 and item 4 of tCol = 100 into sRecIn
+   if sCircUp then
+      put tMX + sOffX into sCircX
+      put tMY + sOffY into sCircY
+   end if
+   put sqrt((sCircX - 205) ^ 2 + (sCircY - 170) ^ 2) < 55 - 50 into sCircIn
+   if sTriUp then
+      put item 3 of sTri - item 1 of sTri into tD2X
+      put item 4 of sTri - item 2 of sTri into tD2Y
+      put item 5 of sTri - item 1 of sTri into tD3X
+      put item 6 of sTri - item 2 of sTri into tD3Y
+      put tMX + sOffX into item 1 of sTri
+      put tMY + sOffY into item 2 of sTri
+      put item 1 of sTri + tD2X into item 3 of sTri
+      put item 2 of sTri + tD2Y into item 4 of sTri
+      put item 1 of sTri + tD3X into item 5 of sTri
+      put item 2 of sTri + tD3Y into item 6 of sTri
+   end if
+   put "600,115,540,222,660,222" into tArea
+   -- (the C tests v1, v2 and v2 again, not v3: kept as it is)
+   put xtExInTri(item 1 of sTri, item 2 of sTri, tArea) and xtExInTri(item 3 of sTri, item 4 of sTri, tArea) \
+         and xtExInTri(item 3 of sTri, item 4 of sTri, tArea) into sTriIn
+end xtExUpdate
+
+function xtExInTri pX, pY, pT
+   return xt3d_CheckCollisionPointTriangle(pX, pY, item 1 of pT, item 2 of pT, item 3 of pT, item 4 of pT, item 5 of pT, item 6 of pT)
+end xtExInTri
+
+-- green when it fits, red when not
+function xtExFit pIn
+   if pIn then return "0,228,48,255"
+   return "230,41,55,255"
+end xtExFit
+
+on xtExDraw
+   local tC
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   put xtExFit(sRecIn) into tC
+   xt3d_DrawRectangleLinesEx 340, 115, 110, 110, 2, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   put xtExFit(sCircIn) into tC
+   xt3d_DrawCircleLinesEx 205, 170, 55, 2, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   put xtExFit(sTriIn) into tC
+   xt3d_DrawTriangleLinesEx 600, 115, 540, 222, 660, 222, 2, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   -- the one being dragged is drawn last, on top
+   if not sTriUp then xtExDrawTri
+   if not sCircUp then xt3d_DrawCircleV sCircX, sCircY, 50, 0,121,241,255   -- BLUE
+   if not sRecUp then xt3d_DrawRectangleRec sRecX, sRecY, 100, 100, 255,161,0,255   -- ORANGE
+   if sTriUp then xtExDrawTri
+   if sCircUp then xt3d_DrawCircleV sCircX, sCircY, 50, 0,121,241,255
+   if sRecUp then xt3d_DrawRectangleRec sRecX, sRecY, 100, 100, 255,161,0,255
+   xt3d_DrawText "Use mouse to drag and drop the objects into the right spot!", 10, 10, 20, 130,130,130,255   -- GRAY
+end xtExDraw
+
+command xtExDrawTri
+   xt3d_DrawTriangle item 1 of sTri, item 2 of sTri, item 3 of sTri, item 4 of sTri, item 5 of sTri, item 6 of sTri, \
+         135,60,190,255   -- VIOLET
+end xtExDrawTri
+
+on xtExFree
+end xtExFree
