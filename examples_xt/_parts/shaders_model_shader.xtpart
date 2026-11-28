@@ -1,0 +1,44 @@
+name: shaders_model_shader
+shows: a shader on a 3D model's material: the watermill drawn in grayscale.
+keys: mouse moves the free camera (the pointer is captured; Esc gives it back), wheel zooms.
+---
+constant kFree = 1
+
+local sCamera, sModel, sTex, sShader
+
+on xtExSetup
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - model shader (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(4, 4, 4, 0, 1, -1, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/watermill.obj")) into sModel   -- (c) Alberto Cano, CC-BY-NC
+   put xt3d_LoadTexture(xtExResource("models/watermill_diffuse.png")) into sTex
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/grayscale.fs")) into sShader
+   xt3d_ModelSetMaterialShader sModel, 0, sShader
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex   -- MATERIAL_MAP_DIFFUSE
+   xt3d_DisableCursor
+end xtExSetup
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kFree
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, 0, 0, 0.2, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawText "(c) Watermill 3D model by Alberto Cano", 800 - 210, 450 - 20, 10, 130,130,130,255
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   xt3d_EnableCursor
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sTex
+   put 0 into sCamera
+end xtExFree

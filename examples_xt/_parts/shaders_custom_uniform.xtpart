@@ -1,0 +1,57 @@
+name: shaders_custom_uniform
+shows: a swirl shader over the whole 3D view, its centre following the mouse (a uniform set from xTalk).
+keys: move the mouse; the camera circles by itself (orbital).
+---
+constant kOrbital = 2
+
+local sCamera, sModel, sTex, sShader, sCenterLoc, sTarget, sView
+
+on xtExSetup
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - custom uniform (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(8, 8, 8, 0, 1.5, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/barracks.obj")) into sModel   -- (c) Alberto Cano, CC-BY-NC
+   put xt3d_LoadTexture(xtExResource("models/barracks_diffuse.png")) into sTex
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/swirl.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "center") into sCenterLoc
+   put xt3d_LoadRenderTexture(800, 450) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sView
+end xtExSetup
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kOrbital
+   -- the shader counts y from the bottom
+   xt3d_SetShaderValueFloats sShader, sCenterLoc, 2, xt3d_GetMouseX(), 450 - xt3d_GetMouseY(), 0, 0
+   xt3d_BeginTextureMode sTarget
+   xt3d_ClearBackground 245,245,245,255
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, 0, 0, 0.5, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawText "TEXT DRAWN IN RENDER TEXTURE", 200, 10, 30, 230,41,55,255   -- RED
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTextureRec sView, 0, 0, 800, -450, 0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawText "(c) Barracks 3D model by Alberto Cano", 800 - 220, 450 - 20, 10, 130,130,130,255
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sTarget
+   put 0 into sModel
+   put 0 into sTex
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree

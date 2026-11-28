@@ -1,0 +1,57 @@
+name: shaders_ascii_rendering
+shows: the whole picture turned into ASCII-art-like characters by a shader (ascii.fs).
+keys: Left/Right smaller/bigger characters.
+---
+constant kKeyRight = 262
+constant kKeyLeft = 263
+
+local sFude, sRaysan, sShader, sSizeLoc, sSize, sX, sSpeed, sTarget, sTex
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - ascii rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("fudesumi.png")) into sFude
+   put xt3d_LoadTexture(xtExResource("raysan.png")) into sRaysan
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/ascii.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "fontSize") into sSizeLoc
+   put 9 into sSize
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "resolution"), 2, 800, 450, 0, 0
+   put 40 into sX
+   put 1 into sSpeed
+   put xt3d_LoadRenderTexture(800, 450) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sTex
+end xtExSetup
+
+on xtExUpdate
+   add sSpeed to sX
+   if sX > 200 or sX < 40 then put -sSpeed into sSpeed
+   if xt3d_IsKeyPressed(kKeyLeft) and sSize > 9 then subtract 1 from sSize
+   if xt3d_IsKeyPressed(kKeyRight) and sSize < 15 then add 1 to sSize
+   xt3d_SetShaderValueFloats sShader, sSizeLoc, 1, sSize, 0, 0, 0
+   xt3d_BeginTextureMode sTarget
+   xt3d_ClearBackground 255,255,255,255
+   xt3d_DrawTexture sFude, 500, -30, 255,255,255,255
+   xt3d_DrawTextureV sRaysan, sX, 225, 255,255,255,255
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTextureRec sTex, 0, 0, 800, -450, 0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawRectangle 0, 0, 800, 40, 0,0,0,255
+   xt3d_DrawText format("Ascii effect - FontSize:%2.0f - [Left] -1 [Right] +1 ", sSize), 120, 10, 20, 200,200,200,255
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sFude > 0 then xt3d_UnloadTexture sFude
+   if sRaysan > 0 then xt3d_UnloadTexture sRaysan
+   put 0 into sTarget
+   put 0 into sShader
+   put 0 into sFude
+   put 0 into sRaysan
+end xtExFree

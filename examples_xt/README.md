@@ -95,6 +95,9 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shaders/shaders_texture_waves | a picture rippling | - |
 | shaders/shaders_texture_tiling | a picture tiled 3 x 3 on a cube | mouse, wheel, Z |
 | shaders/shaders_shapes_textures | default vs grayscale shader | - |
+| shaders/shaders_ascii_rendering | the picture as ASCII-art characters | Left/Right |
+| shaders/shaders_model_shader | a grayscale shader on a 3D model | mouse, wheel |
+| shaders/shaders_custom_uniform | a swirl following the mouse | mouse |
 
 ## Files (pictures, models, shaders)
 
