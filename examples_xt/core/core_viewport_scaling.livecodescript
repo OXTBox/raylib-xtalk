@@ -208,12 +208,15 @@ end xtExUpdate
 
 on xtExDraw
    local tMX, tMY, tScaleX, tScaleY
-   -- Screen2RenderTexturePosition (the C scales y by the x ratio too)
-   put (xt3d_GetMouseX() - item 1 of sDst) * (item 3 of sSrc / item 3 of sDst) into tMX
-   put (xt3d_GetMouseY() - item 2 of sDst) * (item 3 of sSrc / item 3 of sDst) into tMY
    xt3d_BeginTextureMode sTarget
    xt3d_ClearBackground 255,255,255,255   -- WHITE
-   xt3d_DrawCircleV tMX, tMY, 20, 0,158,47,255   -- LIME
+   -- Screen2RenderTexturePosition (the C scales y by the x ratio too). A game bigger than the window at a whole
+   -- scale (3840x2160, KEEP_ASPECT_INTEGER) gets scale 0: no picture, the C's circle lands nowhere, no circle here
+   if item 3 of sDst > 0 then
+      put (xt3d_GetMouseX() - item 1 of sDst) * (item 3 of sSrc / item 3 of sDst) into tMX
+      put (xt3d_GetMouseY() - item 2 of sDst) * (item 3 of sSrc / item 3 of sDst) into tMY
+      xt3d_DrawCircleV tMX, tMY, 20, 0,158,47,255   -- LIME
+   end if
    xt3d_EndTextureMode
 
    xt3d_ClearBackground 0,0,0,255   -- BLACK
