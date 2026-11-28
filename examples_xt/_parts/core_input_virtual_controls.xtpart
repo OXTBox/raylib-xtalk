@@ -1,0 +1,97 @@
+name: core_input_virtual_controls
+shows: an on-screen D-pad: touch or click its buttons to move the player.
+keys: hold the left mouse button (or touch) on a D-pad arrow.
+---
+constant kR = 30   -- button radius
+local sPlayerX, sPlayerY, sBtn   -- sBtn[i] = x,y of button i (0 up, 1 left, 2 right, 3 down)
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - input virtual controls (xTalk)"
+   xt3d_ClearWindowState 128   -- FLAG_WINDOW_HIDDEN off: make sure it shows
+   put 100, 350 - kR * 1.5 into sBtn[0]   -- the pad's centre is 100,350
+   put 100 - kR * 1.5, 350 into sBtn[1]
+   put 100 + kR * 1.5, 350 into sBtn[2]
+   put 100, 350 + kR * 1.5 into sBtn[3]
+   put 800 / 2 into sPlayerX
+   put 450 / 2 into sPlayerY
+end xtExSetup
+
+-- the button under the touch or the held mouse, -1 for none (the C's diamond test: |dx| + |dy| < radius)
+function xtExPressed
+   local tX, tY, tTouch
+   put xt3d_GetTouchPointCount() > 0 into tTouch
+   if tTouch then
+      put xt3d_GetTouchX() into tX
+      put xt3d_GetTouchY() into tY
+   else
+      if not xt3d_IsMouseButtonDown(0) then return -1   -- MOUSE_BUTTON_LEFT
+      put xt3d_GetMouseX() into tX
+      put xt3d_GetMouseY() into tY
+   end if
+   repeat with i = 0 to 3
+      if abs(item 1 of sBtn[i] - tX) + abs(item 2 of sBtn[i] - tY) < kR then return i
+   end repeat
+   return -1
+end xtExPressed
+
+on xtExUpdate
+   local tStep
+   put 75 * xt3d_GetFrameTime() into tStep
+   switch xtExPressed()
+      case 0
+         subtract tStep from sPlayerY
+         break
+      case 1
+         subtract tStep from sPlayerX
+         break
+      case 2
+         add tStep to sPlayerX
+         break
+      case 3
+         add tStep to sPlayerY
+         break
+   end switch
+end xtExUpdate
+
+-- the arrow triangle on button pWhich (corners counter-clockwise, as raylib draws them)
+on xtExArrow pWhich, pR, pG, pB
+   local x, y
+   put item 1 of sBtn[pWhich] into x
+   put item 2 of sBtn[pWhich] into y
+   switch pWhich
+      case 0
+         xt3d_DrawTriangle x, y - 12, x - 9, y + 9, x + 9, y + 9, pR, pG, pB, 255
+         break
+      case 1
+         xt3d_DrawTriangle x + 9, y - 9, x - 12, y, x + 9, y + 9, pR, pG, pB, 255
+         break
+      case 2
+         xt3d_DrawTriangle x + 12, y, x - 9, y - 9, x - 9, y + 9, pR, pG, pB, 255
+         break
+      case 3
+         xt3d_DrawTriangle x - 9, y - 9, x, y + 12, x + 9, y - 9, pR, pG, pB, 255
+         break
+   end switch
+end xtExArrow
+
+on xtExDraw
+   local tPressed
+   put xtExPressed() into tPressed
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawCircleV sPlayerX, sPlayerY, 50, 190,33,55,255   -- MAROON
+   repeat with i = 0 to 3
+      if i = tPressed then
+         xt3d_DrawCircleV item 1 of sBtn[i], item 2 of sBtn[i], kR, 80,80,80,255   -- DARKGRAY
+      else
+         xt3d_DrawCircleV item 1 of sBtn[i], item 2 of sBtn[i], kR, 0,0,0,255
+      end if
+   end repeat
+   xtExArrow 0, 253,249,0   -- YELLOW
+   xtExArrow 1, 0,121,241   -- BLUE
+   xtExArrow 2, 230,41,55   -- RED
+   xtExArrow 3, 0,228,48    -- GREEN
+   xt3d_DrawText "move the player with D-Pad buttons", 10, 10, 20, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+end xtExFree
