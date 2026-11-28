@@ -131,6 +131,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | models/models_directional_billboard | a robot billboard showing the side that faces the camera | - |
 | models/models_animation_gpu_skinning | an animated glTF man skinned by a shader on the graphics card | Left/Right |
 | models/models_mesh_picking | a mouse ray against ground, triangle, sphere, box, turret mesh | mouse, right click |
+| text/text_writing_anim | a message typed out letter by letter | Space, Enter |
 
 ## Files (pictures, models, shaders)
 

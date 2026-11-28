@@ -1,0 +1,32 @@
+name: text_writing_anim
+shows: a message typed out letter by letter (raylib's TextSubtext as char 1 to n).
+keys: hold Space = faster, Enter = start again.
+---
+constant kMessage = "This sample illustrates a text writing"
+local sFrames
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [text] example - writing anim (xTalk)"
+   put 0 into sFrames
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyDown(32) then   -- KEY_SPACE
+      add 8 to sFrames
+   else
+      add 1 to sFrames
+   end if
+   if xt3d_IsKeyPressed(257) then put 0 into sFrames   -- KEY_ENTER
+end xtExUpdate
+
+on xtExDraw
+   local tMessage
+   put kMessage & return & "animation effect! Check it out! ;)" into tMessage   -- return = C's \n
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText char 1 to (sFrames div 10) of tMessage, 210, 160, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawText "PRESS [ENTER] to RESTART!", 240, 260, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText "HOLD [SPACE] to SPEED UP!", 239, 300, 20, 200,200,200,255
+end xtExDraw
+
+on xtExFree
+end xtExFree
