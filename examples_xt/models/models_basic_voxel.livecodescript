@@ -127,6 +127,8 @@ on xtExSetup
    xt3d_DisableCursor   -- the pointer is held by the window, for mouse look
    put xt3d_CameraCreate(-2, 0, -2, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
    put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(1, 1, 1)) into sModel   -- the model owns the mesh
+   xt3d_ModelSetMaterialColor sModel, 0, 0, 211,176,131,255   -- material 0, MATERIAL_MAP_DIFFUSE = BEIGE (the
+   -- tint in DrawModel multiplies it again: beige x beige, as the C draws it)
    repeat with x = 0 to kWorld - 1
       repeat with y = 0 to kWorld - 1
          repeat with z = 0 to kWorld - 1

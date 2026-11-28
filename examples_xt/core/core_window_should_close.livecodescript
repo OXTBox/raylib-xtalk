@@ -5,7 +5,7 @@ script "core_window_should_close"
 --
 -- What it shows: asking before closing: Esc or the close box asks "exit? [Y/N]" instead of closing at once.
 -- Keys: Esc (or the close box) asks; Y closes, N goes back.
---       Esc or the raylib window's close box ends it; closing this small stack ends it too.
+--       Esc or the close box asks first, Y ends it; closing this small stack ends it at once.
 --
 -- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
 --   1. Load xt3d once: Tools > Extension Builder > open C:\xt3d\extension\xt3d.lcb > Test.
@@ -28,7 +28,7 @@ local sRunning
 -- (the same in every example: start, stop, one frame; the example's own part is below)
 
 on openStack
-   set the title of me to "FOR OWNER | raylib core window should close - Esc in the raylib window ends it"
+   set the title of me to "FOR OWNER | raylib core window should close - Esc then Y in the raylib window ends it"
    set the rect of me to 200,32,700,92
    xtExStart
 end openStack
@@ -148,4 +148,5 @@ on xtExDraw
 end xtExDraw
 
 on xtExFree
+   xt3d_SetExitKey 256   -- KEY_ESCAPE back, for whatever opens a raylib window next
 end xtExFree

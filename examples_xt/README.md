@@ -56,7 +56,7 @@ Second engine (28 Nov): every example also runs hidden on Python raylib 6.2, unc
 (`--all` runs every one; pictures go to `xtalk_py/run_files/examples_xt/<name>/`). The picture in LiveCode's
 own xt3d window on Windows is still the owner's check.
 
-New example: write its own part (`xtExSetup / xtExUpdate / xtExDraw / xtExFree`) in a `.xtpart` file and run
+New example: write its own part (`xtExSetup / xtExUpdate / xtExDraw / xtExFree`) in `_parts/<name>.xtpart` (batch 2's 20 are there; the .livecodescript is what runs) and run
 `python3 -I tools/make_example_xt.py PART` (header, credit line and frame loop added; see its help).
 
 Credit: the originals are raylib examples by Ramon Santamaria (@raysan5) and the raylib contributors,

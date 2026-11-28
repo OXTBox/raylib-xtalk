@@ -1,0 +1,56 @@
+name: models_orthographic_projection
+shows: the same 3D shapes seen with a perspective camera and with an orthographic (flat) one.
+keys: Space switches the camera between perspective and orthographic.
+---
+constant kKeySpace = 32
+constant kFovyPerspective = 45
+constant kWidthOrtho = 10
+
+local sCamera, sOrtho
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [models] example - orthographic projection (xTalk)"
+   xt3d_ClearWindowState 128
+   put false into sOrtho
+   put xt3d_CameraCreate(0, 10, 10, 0, 0, 0, 0, 1, 0, kFovyPerspective, 0) into sCamera   -- 0 = CAMERA_PERSPECTIVE
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(kKeySpace) then
+      put not sOrtho into sOrtho
+      if sOrtho then
+         xt3d_CameraSet sCamera, 0, 10, 10, 0, 0, 0, 0, 1, 0, kWidthOrtho, 1   -- 1 = CAMERA_ORTHOGRAPHIC
+      else
+         xt3d_CameraSet sCamera, 0, 10, 10, 0, 0, 0, 0, 1, 0, kFovyPerspective, 0
+      end if
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawCube -4, 0, 2, 2, 5, 2, 230,41,55,255   -- RED
+   xt3d_DrawCubeWires -4, 0, 2, 2, 5, 2, 255,203,0,255   -- GOLD
+   xt3d_DrawCubeWires -4, 0, -2, 3, 6, 2, 190,33,55,255   -- MAROON
+   xt3d_DrawSphere -1, 0, -2, 1, 0,228,48,255   -- GREEN
+   xt3d_DrawSphereWires 1, 0, 2, 2, 16, 16, 0,158,47,255   -- LIME
+   xt3d_DrawCylinder 4, 0, -2, 1, 2, 3, 4, 102,191,255,255   -- SKYBLUE
+   xt3d_DrawCylinderWires 4, 0, -2, 1, 2, 3, 4, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawCylinderWires 4.5, -1, 2, 1, 1, 2, 6, 127,106,79,255   -- BROWN
+   xt3d_DrawCylinder 1, 0, -4, 0, 1.5, 3, 8, 255,203,0,255   -- GOLD
+   xt3d_DrawCylinderWires 1, 0, -4, 0, 1.5, 3, 8, 255,109,194,255   -- PINK
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawText "Press Spacebar to switch camera type", 10, xt3d_GetScreenHeight() - 30, 20, 80,80,80,255   -- DARKGRAY
+   if sOrtho then
+      xt3d_DrawText "ORTHOGRAPHIC", 10, 40, 20, 0,0,0,255   -- BLACK
+   else
+      xt3d_DrawText "PERSPECTIVE", 10, 40, 20, 0,0,0,255
+   end if
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCamera
+end xtExFree

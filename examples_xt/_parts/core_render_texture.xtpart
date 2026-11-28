@@ -1,0 +1,48 @@
+name: core_render_texture
+shows: drawing into a render texture (a bouncing ball on sky blue), then that picture turning on the screen.
+keys: none.
+---
+constant kSize = 300   -- the render texture is 300 x 300
+constant kRadius = 20
+
+local sTarget, sTexture, sBallX, sBallY, sSpeedX, sSpeedY, sRotation
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - render texture (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadRenderTexture(kSize, kSize) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sTexture   -- borrowed: freed with the render texture
+   put kSize / 2 into sBallX
+   put kSize / 2 into sBallY
+   put 5 into sSpeedX
+   put 4 into sSpeedY
+   put 0 into sRotation
+end xtExSetup
+
+on xtExUpdate
+   add sSpeedX to sBallX
+   add sSpeedY to sBallY
+   if sBallX >= kSize - kRadius or sBallX <= kRadius then put -sSpeedX into sSpeedX
+   if sBallY >= kSize - kRadius or sBallY <= kRadius then put -sSpeedY into sSpeedY
+   add 0.5 to sRotation
+
+   xt3d_BeginTextureMode sTarget
+   xt3d_ClearBackground 102,191,255,255   -- SKYBLUE
+   xt3d_DrawRectangle 0, 0, 20, 20, 230,41,55,255   -- RED
+   xt3d_DrawCircleV sBallX, sBallY, kRadius, 190,33,55,255   -- MAROON
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   -- a negative source height keeps the render texture upright
+   xt3d_DrawTexturePro sTexture, 0, 0, kSize, -kSize, 400, 225, kSize, kSize, kSize / 2, kSize / 2, sRotation, \
+         255,255,255,255   -- WHITE
+   xt3d_DrawText "DRAWING BOUNCING BALL INSIDE RENDER TEXTURE!", 10, 410, 20, 0,0,0,255   -- BLACK
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   put 0 into sTarget
+end xtExFree

@@ -1,0 +1,54 @@
+name: models_waving_cubes
+shows: 15 x 15 x 15 cubes in rainbow colours, waving and breathing while the camera circles them.
+keys: none. (3375 cubes a frame: in LiveCode this one runs slower than in C.)
+---
+constant kBlocks = 15
+
+local sCamera, sHueA   -- sHueA[x+y+z] = the colour "r,g,b,a" (only 43 different sums, so made once)
+
+on xtExSetup
+   local i
+   xt3d_InitWindow 800, 450, "raylib [models] example - waving cubes (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(30, 20, 30, 0, 0, 0, 0, 1, 0, 70, 0) into sCamera
+   repeat with i = 0 to 3 * (kBlocks - 1)
+      put xt3d_ColorFromHSV((i * 18) mod 360, 0.75, 0.9) into sHueA[i]
+   end repeat
+end xtExSetup
+
+on xtExUpdate
+   local tTime
+   put xt3d_GetTime() * 0.3 into tTime
+   xt3d_CameraSet sCamera, cos(tTime) * 40, 20, sin(tTime) * 40, 0, 0, 0, 0, 1, 0, 70, 0
+end xtExUpdate
+
+on xtExDraw
+   local x, y, z, tTime, tScale, tBlock, tScatter, tSize, tC, tHalf, tPX, tPY, tPZ
+   put xt3d_GetTime() into tTime
+   put (2 + sin(tTime)) * 0.7 into tScale
+   put kBlocks / 2 into tHalf
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawGrid 10, 5
+   repeat with x = 0 to kBlocks - 1
+      repeat with y = 0 to kBlocks - 1
+         repeat with z = 0 to kBlocks - 1
+            put (x + y + z) / 30 into tBlock
+            put sin(tBlock * 20 + tTime * 4) into tScatter
+            put (2.4 - tScale) * tBlock into tSize
+            put sHueA[x + y + z] into tC
+            put (x - tHalf) * tScale * 3 + tScatter into tPX
+            put (y - tHalf) * tScale * 2 + tScatter into tPY
+            put (z - tHalf) * tScale * 3 + tScatter into tPZ
+            xt3d_DrawCube tPX, tPY, tPZ, tSize, tSize, tSize, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+         end repeat
+      end repeat
+   end repeat
+   xt3d_EndMode3D
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCamera
+end xtExFree

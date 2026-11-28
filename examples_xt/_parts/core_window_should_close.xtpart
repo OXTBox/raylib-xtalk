@@ -1,0 +1,54 @@
+name: core_window_should_close
+shows: asking before closing: Esc or the close box asks "exit? [Y/N]" instead of closing at once.
+keys: Esc (or the close box) asks; Y closes, N goes back.
+ends: Esc or the close box asks first, Y ends it; closing this small stack ends it at once.
+title_end: Esc then Y in the raylib window ends it
+---
+constant kKeyEscape = 256
+constant kKeyY = 89
+constant kKeyN = 78
+
+local sAsking
+
+-- this example ends its own way (Y), so its frame replaces the shared one
+on xtExFrame
+   if sRunning is not true then exit xtExFrame
+   xtExUpdate
+   if sRunning is not true then exit xtExFrame   -- Y was pressed: stopped
+   xt3d_BeginDrawing
+   xtExDraw
+   xt3d_EndDrawing
+   send "xtExFrame" to me in kFrameMS milliseconds
+end xtExFrame
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - window should close (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_SetExitKey 0   -- KEY_NULL: Esc no longer closes the window, the close box still asks
+   put false into sAsking
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_WindowShouldClose() or xt3d_IsKeyPressed(kKeyEscape) then put true into sAsking
+   if sAsking then
+      if xt3d_IsKeyPressed(kKeyY) then
+         xtExStop
+      else if xt3d_IsKeyPressed(kKeyN) then
+         put false into sAsking
+      end if
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sAsking then
+      xt3d_DrawRectangle 0, 100, 800, 200, 0,0,0,255   -- BLACK
+      xt3d_DrawText "Are you sure you want to exit program? [Y/N]", 40, 180, 30, 255,255,255,255   -- WHITE
+   else
+      xt3d_DrawText "Try to close the window to get confirmation message!", 120, 200, 20, 200,200,200,255   -- LIGHTGRAY
+   end if
+end xtExDraw
+
+on xtExFree
+   xt3d_SetExitKey 256   -- KEY_ESCAPE back, for whatever opens a raylib window next
+end xtExFree

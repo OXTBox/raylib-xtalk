@@ -1,0 +1,86 @@
+name: shapes_ellipse_collision
+shows: two ellipses; the one you hold follows the mouse and both turn red when they touch.
+keys: A or B chooses which ellipse the mouse moves.
+---
+constant kKeyA = 65
+constant kKeyB = 66
+
+local sAX, sAY, sBX, sBY, sControlled, sCollide, sMouseInA, sMouseInB
+-- A is 120 x 70 (radii), B is 90 x 140
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - ellipse collision (xTalk)"
+   xt3d_ClearWindowState 128
+   put 800 / 4 into sAX
+   put 450 / 2 into sAY
+   put 800 * 3 / 4 into sBX
+   put 450 / 2 into sBY
+   put "A" into sControlled
+end xtExSetup
+
+function xtExPointInEllipse pX, pY, pCX, pCY, pRX, pRY
+   local tDX, tDY
+   put (pX - pCX) / pRX into tDX
+   put (pY - pCY) / pRY into tDY
+   return tDX * tDX + tDY * tDY <= 1
+end xtExPointInEllipse
+
+-- each ellipse's radius along the line between the centres, added: closer than that = touching
+function xtExEllipsesTouch pX1, pY1, pRX1, pRY1, pX2, pY2, pRX2, pRY2
+   local tDX, tDY, tDist, tTheta, tCos, tSin, tR1, tR2
+   put pX2 - pX1 into tDX
+   put pY2 - pY1 into tDY
+   put sqrt(tDX * tDX + tDY * tDY) into tDist
+   if tDist = 0 then return true
+   put atan2(tDY, tDX) into tTheta
+   put cos(tTheta) into tCos
+   put sin(tTheta) into tSin
+   put (pRX1 * pRY1) / sqrt((pRY1 * tCos) ^ 2 + (pRX1 * tSin) ^ 2) into tR1
+   put (pRX2 * pRY2) / sqrt((pRY2 * tCos) ^ 2 + (pRX2 * tSin) ^ 2) into tR2
+   return tDist <= tR1 + tR2
+end xtExEllipsesTouch
+
+on xtExUpdate
+   local tMX, tMY
+   if xt3d_IsKeyPressed(kKeyA) then put "A" into sControlled
+   if xt3d_IsKeyPressed(kKeyB) then put "B" into sControlled
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   if sControlled is "A" then
+      put tMX into sAX
+      put tMY into sAY
+   else
+      put tMX into sBX
+      put tMY into sBY
+   end if
+   put xtExEllipsesTouch(sAX, sAY, 120, 70, sBX, sBY, 90, 140) into sCollide
+   put xtExPointInEllipse(tMX, tMY, sAX, sAY, 120, 70) into sMouseInA
+   put xtExPointInEllipse(tMX, tMY, sBX, sBY, 90, 140) into sMouseInB
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sCollide then
+      xt3d_DrawEllipse trunc(sAX), trunc(sAY), 120, 70, 230,41,55,255   -- RED
+      xt3d_DrawEllipse trunc(sBX), trunc(sBY), 90, 140, 230,41,55,255
+   else
+      xt3d_DrawEllipse trunc(sAX), trunc(sAY), 120, 70, 0,121,241,255   -- BLUE
+      xt3d_DrawEllipse trunc(sBX), trunc(sBY), 90, 140, 0,228,48,255   -- GREEN
+   end if
+   xt3d_DrawEllipseLines trunc(sAX), trunc(sAY), 120, 70, 255,255,255,255   -- WHITE
+   xt3d_DrawEllipseLines trunc(sBX), trunc(sBY), 90, 140, 255,255,255,255
+   xt3d_DrawCircleV sAX, sAY, 4, 255,255,255,255
+   xt3d_DrawCircleV sBX, sBY, 4, 255,255,255,255
+   if sCollide then
+      xt3d_DrawText "ELLIPSES COLLIDE", 400 - 120, 40, 28, 230,41,55,255   -- RED
+   else
+      xt3d_DrawText "NO COLLISION", 400 - 80, 40, 28, 80,80,80,255   -- DARKGRAY
+   end if
+   xt3d_DrawText "Controlling:" && sControlled, 20, 450 - 40, 20, 253,249,0,255   -- YELLOW
+   if sMouseInA and sControlled is not "A" then xt3d_DrawText "Mouse inside ellipse A", 20, 450 - 70, 20, 0,121,241,255
+   if sMouseInB and sControlled is not "B" then xt3d_DrawText "Mouse inside ellipse B", 20, 450 - 70, 20, 0,228,48,255
+   xt3d_DrawText "Press [A] or [B] to switch control", 20, 20, 20, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+end xtExFree

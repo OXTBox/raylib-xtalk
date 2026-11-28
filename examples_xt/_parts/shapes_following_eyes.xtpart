@@ -1,0 +1,51 @@
+name: shapes_following_eyes
+shows: two eyes whose irises follow the mouse, kept inside the white of the eye.
+keys: move the mouse.
+---
+constant kSclera = 80
+constant kIris = 24
+
+local sLeftX, sRightX, sEyeY, sIrisLX, sIrisLY, sIrisRX, sIrisRY
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - following eyes (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_GetScreenWidth() / 2 - 100 into sLeftX
+   put xt3d_GetScreenWidth() / 2 + 100 into sRightX
+   put xt3d_GetScreenHeight() / 2 into sEyeY
+end xtExSetup
+
+on xtExUpdate
+   local tMX, tMY
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   put xtExIris(tMX, tMY, sLeftX) into sIrisLX
+   put item 2 of sIrisLX into sIrisLY
+   put item 1 of sIrisLX into sIrisLX
+   put xtExIris(tMX, tMY, sRightX) into sIrisRX
+   put item 2 of sIrisRX into sIrisRY
+   put item 1 of sIrisRX into sIrisRX
+end xtExUpdate
+
+-- where an iris goes: at the mouse, or on the edge it may reach, towards the mouse
+function xtExIris pMX, pMY, pEyeX
+   local tAngle, tReach
+   put kSclera - kIris into tReach
+   if xt3d_CheckCollisionPointCircle(pMX, pMY, pEyeX, sEyeY, tReach) then return pMX, pMY
+   put atan2(pMY - sEyeY, pMX - pEyeX) into tAngle
+   return pEyeX + tReach * cos(tAngle), sEyeY + tReach * sin(tAngle)
+end xtExIris
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawCircleV sLeftX, sEyeY, kSclera, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawCircleV sIrisLX, sIrisLY, kIris, 127,106,79,255   -- BROWN
+   xt3d_DrawCircleV sIrisLX, sIrisLY, 10, 0,0,0,255   -- BLACK
+   xt3d_DrawCircleV sRightX, sEyeY, kSclera, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawCircleV sIrisRX, sIrisRY, kIris, 0,117,44,255   -- DARKGREEN
+   xt3d_DrawCircleV sIrisRX, sIrisRY, 10, 0,0,0,255   -- BLACK
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree

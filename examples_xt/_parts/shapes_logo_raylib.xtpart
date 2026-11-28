@@ -1,0 +1,22 @@
+name: shapes_logo_raylib
+shows: raylib's logo drawn with two rectangles and a line of text (no picture file).
+keys: none.
+---
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - logo raylib (xTalk)"
+   xt3d_ClearWindowState 128
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawRectangle 400 - 128, 225 - 128, 256, 256, 0,0,0,255   -- BLACK
+   xt3d_DrawRectangle 400 - 112, 225 - 112, 224, 224, 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "raylib", 400 - 44, 225 + 48, 50, 0,0,0,255   -- BLACK
+   xt3d_DrawText "this is NOT a texture!", 350, 370, 10, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+end xtExFree

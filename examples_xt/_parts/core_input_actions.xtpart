@@ -1,0 +1,77 @@
+name: core_input_actions
+shows: actions instead of keys: up/down/left/right/fire mapped to keys and gamepad buttons, two sets to swap.
+keys: WASD moves, Space puts the square back in the middle; Tab swaps to the arrow keys and back.
+---
+constant kKeyTab = 258
+
+local sSet, sKeyA, sButtonA, sX, sY, sReleased
+-- sKeyA[action] / sButtonA[action]: action = up, down, left, right, fire
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - input actions (xTalk)"
+   xt3d_ClearWindowState 128
+   put 0 into sSet
+   xtExSetActions 0
+   put 400 into sX
+   put 200 into sY
+end xtExSetup
+
+-- the two sets: 0 = WASD and the left pad, 1 = arrow keys and the right buttons
+command xtExSetActions pSet
+   local tKeys, tButtons, tLine
+   if pSet is 0 then
+      put "up 87 1,down 83 3,left 65 4,right 68 2,fire 32 7" into tKeys   -- KEY_W/S/A/D/SPACE, LEFT_FACE_*, RIGHT_FACE_DOWN
+   else
+      put "up 265 5,down 264 7,left 263 8,right 262 6,fire 32 3" into tKeys   -- arrows/SPACE, RIGHT_FACE_*, LEFT_FACE_DOWN
+   end if
+   repeat for each item tLine in tKeys
+      put word 2 of tLine into sKeyA[word 1 of tLine]
+      put word 3 of tLine into sButtonA[word 1 of tLine]
+   end repeat
+end xtExSetActions
+
+function xtExActionDown pAction
+   return xt3d_IsKeyDown(sKeyA[pAction]) or xt3d_IsGamepadButtonDown(0, sButtonA[pAction])
+end xtExActionDown
+
+function xtExActionPressed pAction
+   return xt3d_IsKeyPressed(sKeyA[pAction]) or xt3d_IsGamepadButtonPressed(0, sButtonA[pAction])
+end xtExActionPressed
+
+function xtExActionReleased pAction
+   return xt3d_IsKeyReleased(sKeyA[pAction]) or xt3d_IsGamepadButtonReleased(0, sButtonA[pAction])
+end xtExActionReleased
+
+on xtExUpdate
+   if xtExActionDown("up") then subtract 2 from sY
+   if xtExActionDown("down") then add 2 to sY
+   if xtExActionDown("left") then subtract 2 from sX
+   if xtExActionDown("right") then add 2 to sX
+   if xtExActionPressed("fire") then
+      put (800 - 40) / 2 into sX
+      put (450 - 40) / 2 into sY
+   end if
+   put xtExActionReleased("fire") into sReleased
+   if xt3d_IsKeyPressed(kKeyTab) then
+      put 1 - sSet into sSet
+      xtExSetActions sSet
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 130,130,130,255   -- GRAY
+   if sReleased then
+      xt3d_DrawRectangleV sX, sY, 40, 40, 0,121,241,255   -- BLUE
+   else
+      xt3d_DrawRectangleV sX, sY, 40, 40, 230,41,55,255   -- RED
+   end if
+   if sSet is 0 then
+      xt3d_DrawText "Current input set: WASD (default)", 10, 10, 20, 255,255,255,255   -- WHITE
+   else
+      xt3d_DrawText "Current input set: Arrow keys", 10, 10, 20, 255,255,255,255
+   end if
+   xt3d_DrawText "Use TAB key to toggles Actions keyset", 10, 50, 20, 0,228,48,255   -- GREEN
+end xtExDraw
+
+on xtExFree
+end xtExFree

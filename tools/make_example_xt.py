@@ -6,6 +6,7 @@ A part file:
     name: core_scissor_test
     shows: what it shows, one line
     keys: the keys, one line ("none." when none)
+    ends: (optional) how it ends, when not on Esc; title_end: (optional) the same, short, for the stack title
     raylib: the folder of raylib's examples (default ~/projects/LIB_BIN/raylib/6.5-dev-master/examples)
     ---
     constant ... / local ... / on xtExSetup ... on xtExUpdate ... on xtExDraw ... on xtExFree ...
@@ -59,7 +60,7 @@ def make(part_path):
 --
 -- What it shows: %(shows)s
 -- Keys: %(keys)s
---       Esc or the raylib window's close box ends it; closing this small stack ends it too.
+--       %(ends)s
 --
 -- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
 --   1. Load xt3d once: Tools > Extension Builder > open C:\\xt3d\\extension\\xt3d.lcb > Test.
@@ -74,12 +75,15 @@ def make(part_path):
 -- Colours are raylib's named colours spelled as r,g,b,a numbers (the name is in the comment).
 -- ===========================================================================================
 
-''' % dict(name=name, cat=cat, shows=meta.get('shows', ''), keys=meta.get('keys', 'none.'), credit=credit)
+''' % dict(name=name, cat=cat, shows=meta.get('shows', ''), keys=meta.get('keys', 'none.'), credit=credit,
+           ends=meta.get('ends', "Esc or the raylib window's close box ends it; closing this small stack ends it too."))
     loop = loop.replace('raylib core basic window', title)
     out += loop.replace('"FOR OWNER | raylib core basic window', '"FOR OWNER | ' + title)
     out += '\n\n' + body.strip('\n') + '\n'
     out = out.replace('set the title of me to "FOR OWNER | raylib core basic window',
                       'set the title of me to "FOR OWNER | ' + title)
+    if meta.get('title_end'):                  # an example that does not end on Esc says how it ends
+        out = out.replace(title + ' - Esc in the raylib window ends it"', title + ' - ' + meta['title_end'] + '"')
     dest = os.path.join(EX, cat, name + '.livecodescript')
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     open(dest, 'w', encoding='utf-8', newline='\n').write(out)

@@ -1,0 +1,67 @@
+name: shapes_colors_palette
+shows: raylib's 21 named colours as squares; the one under the mouse shows its name.
+keys: hold Space to see every name; move the mouse over a square.
+---
+constant kColors = 21
+constant kKeySpace = 32
+
+local sColorA, sNameA, sRecA, sHover   -- [i] = "r,g,b,a" / the name / "x,y" (each square is 100 x 100)
+
+on xtExSetup
+   local i, tList
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - colors palette (xTalk)"
+   xt3d_ClearWindowState 128
+   put "DARKGRAY 80,80,80|MAROON 190,33,55|ORANGE 255,161,0|DARKGREEN 0,117,44|DARKBLUE 0,82,172|" & \
+         "DARKPURPLE 112,31,126|DARKBROWN 76,63,47|GRAY 130,130,130|RED 230,41,55|GOLD 255,203,0|" & \
+         "LIME 0,158,47|BLUE 0,121,241|VIOLET 135,60,190|BROWN 127,106,79|LIGHTGRAY 200,200,200|" & \
+         "PINK 255,109,194|YELLOW 253,249,0|GREEN 0,228,48|SKYBLUE 102,191,255|PURPLE 200,122,255|" & \
+         "BEIGE 211,176,131" into tList
+   set the itemDelimiter to "|"
+   repeat with i = 1 to kColors
+      put word 1 of item i of tList into sNameA[i]
+      put word 2 of item i of tList & ",255" into sColorA[i]
+   end repeat
+   set the itemDelimiter to ","
+   repeat with i = 0 to kColors - 1
+      -- the C: x = 20 + 100*(i%7) + 10*(i%7); y = 80 + 100*(i/7 whole) + 10*(i/7 as a fraction)
+      put 20 + 110 * (i mod 7), 80 + 100 * (i div 7) + 10 * (i / 7) into sRecA[i + 1]
+   end repeat
+end xtExSetup
+
+on xtExUpdate
+   local i, tMX, tMY
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   repeat with i = 1 to kColors
+      put xt3d_CheckCollisionPointRec(tMX, tMY, item 1 of sRecA[i], item 2 of sRecA[i], 100, 100) into sHover[i]
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local i, tX, tY, tC, tAlpha, tAll
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "raylib colors palette", 28, 42, 20, 0,0,0,255   -- BLACK
+   xt3d_DrawText "press SPACE to see all colors", xt3d_GetScreenWidth() - 180, xt3d_GetScreenHeight() - 40, 10, \
+         130,130,130,255   -- GRAY
+   put xt3d_IsKeyDown(kKeySpace) into tAll
+   repeat with i = 1 to kColors
+      put item 1 of sRecA[i] into tX
+      put item 2 of sRecA[i] into tY
+      put sColorA[i] into tC
+      if sHover[i] then
+         put 153 into tAlpha   -- Fade(colour, 0.6)
+      else
+         put 255 into tAlpha
+      end if
+      xt3d_DrawRectangleRec tX, tY, 100, 100, item 1 of tC, item 2 of tC, item 3 of tC, tAlpha
+      if tAll or sHover[i] then
+         xt3d_DrawRectangle trunc(tX), trunc(tY + 100 - 26), 100, 20, 0,0,0,255   -- BLACK
+         xt3d_DrawRectangleLinesEx tX, tY, 100, 100, 6, 0,0,0,76   -- Fade(BLACK, 0.3)
+         xt3d_DrawText sNameA[i], trunc(tX + 100 - xt3d_MeasureText(sNameA[i], 10) - 12), trunc(tY + 100 - 20), 10, \
+               item 1 of tC, item 2 of tC, item 3 of tC, 255
+      end if
+   end repeat
+end xtExDraw
+
+on xtExFree
+end xtExFree

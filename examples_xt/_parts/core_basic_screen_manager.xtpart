@@ -1,0 +1,63 @@
+name: core_basic_screen_manager
+shows: a game's screens one after another: logo (2 seconds), title, gameplay, ending, back to title.
+keys: Enter (or a tap) goes to the next screen.
+---
+constant kKeyEnter = 257
+constant kGestureTap = 1
+
+local sScreen, sFrames   -- sScreen: logo, title, gameplay, ending
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - basic screen manager (xTalk)"
+   xt3d_ClearWindowState 128
+   put "logo" into sScreen
+   put 0 into sFrames
+end xtExSetup
+
+on xtExUpdate
+   local tNext
+   put xt3d_IsKeyPressed(kKeyEnter) or xt3d_IsGestureDetected(kGestureTap) into tNext
+   switch sScreen
+      case "logo"
+         add 1 to sFrames
+         if sFrames > 120 then put "title" into sScreen
+         break
+      case "title"
+         if tNext then put "gameplay" into sScreen
+         break
+      case "gameplay"
+         if tNext then put "ending" into sScreen
+         break
+      case "ending"
+         if tNext then put "title" into sScreen
+         break
+   end switch
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   switch sScreen
+      case "logo"
+         xt3d_DrawText "LOGO SCREEN", 20, 20, 40, 200,200,200,255   -- LIGHTGRAY
+         xt3d_DrawText "WAIT for 2 SECONDS...", 290, 220, 20, 130,130,130,255   -- GRAY
+         break
+      case "title"
+         xt3d_DrawRectangle 0, 0, 800, 450, 0,228,48,255   -- GREEN
+         xt3d_DrawText "TITLE SCREEN", 20, 20, 40, 0,117,44,255   -- DARKGREEN
+         xt3d_DrawText "PRESS ENTER or TAP to JUMP to GAMEPLAY SCREEN", 120, 220, 20, 0,117,44,255
+         break
+      case "gameplay"
+         xt3d_DrawRectangle 0, 0, 800, 450, 200,122,255,255   -- PURPLE
+         xt3d_DrawText "GAMEPLAY SCREEN", 20, 20, 40, 190,33,55,255   -- MAROON
+         xt3d_DrawText "PRESS ENTER or TAP to JUMP to ENDING SCREEN", 130, 220, 20, 190,33,55,255
+         break
+      case "ending"
+         xt3d_DrawRectangle 0, 0, 800, 450, 0,121,241,255   -- BLUE
+         xt3d_DrawText "ENDING SCREEN", 20, 20, 40, 0,82,172,255   -- DARKBLUE
+         xt3d_DrawText "PRESS ENTER or TAP to RETURN to TITLE SCREEN", 120, 220, 20, 0,82,172,255
+         break
+   end switch
+end xtExDraw
+
+on xtExFree
+end xtExFree

@@ -1,0 +1,67 @@
+name: shapes_lines_bezier
+shows: a bezier curve between two points you can drag.
+keys: drag either end point with the left mouse button.
+---
+constant kLeft = 0   -- MOUSE_BUTTON_LEFT
+
+local sStartX, sStartY, sEndX, sEndY, sMoveStart, sMoveEnd, sMouseX, sMouseY
+
+on xtExSetup
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT (only before the window opens)
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - lines bezier (xTalk)"
+   xt3d_ClearWindowState 128
+   put 30 into sStartX
+   put 30 into sStartY
+   put 800 - 30 into sEndX
+   put 450 - 30 into sEndY
+   put false into sMoveStart
+   put false into sMoveEnd
+end xtExSetup
+
+on xtExUpdate
+   local tDown
+   put xt3d_GetMouseX() into sMouseX
+   put xt3d_GetMouseY() into sMouseY
+   put xt3d_IsMouseButtonDown(kLeft) into tDown
+   if xt3d_CheckCollisionPointCircle(sMouseX, sMouseY, sStartX, sStartY, 10) and tDown then
+      put true into sMoveStart
+   else if xt3d_CheckCollisionPointCircle(sMouseX, sMouseY, sEndX, sEndY, 10) and tDown then
+      put true into sMoveEnd
+   end if
+   if sMoveStart then
+      put sMouseX into sStartX
+      put sMouseY into sStartY
+      if xt3d_IsMouseButtonReleased(kLeft) then put false into sMoveStart
+   end if
+   if sMoveEnd then
+      put sMouseX into sEndX
+      put sMouseY into sEndY
+      if xt3d_IsMouseButtonReleased(kLeft) then put false into sMoveEnd
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "MOVE START-END POINTS WITH MOUSE", 15, 20, 20, 130,130,130,255   -- GRAY
+   xt3d_DrawLineBezier sStartX, sStartY, sEndX, sEndY, 4, 0,121,241,255   -- BLUE
+   xtExDrawEnd sStartX, sStartY, sMoveStart
+   xtExDrawEnd sEndX, sEndY, sMoveEnd
+end xtExDraw
+
+-- an end point: bigger under the mouse, red while dragged
+command xtExDrawEnd pX, pY, pMoving
+   local tRadius
+   if xt3d_CheckCollisionPointCircle(sMouseX, sMouseY, pX, pY, 10) then
+      put 14 into tRadius
+   else
+      put 8 into tRadius
+   end if
+   if pMoving then
+      xt3d_DrawCircleV pX, pY, tRadius, 230,41,55,255   -- RED
+   else
+      xt3d_DrawCircleV pX, pY, tRadius, 0,121,241,255   -- BLUE
+   end if
+end xtExDrawEnd
+
+on xtExFree
+end xtExFree

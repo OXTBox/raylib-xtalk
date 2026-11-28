@@ -1,0 +1,72 @@
+name: models_basic_voxel
+shows: an 8 x 8 x 8 block of voxels (cubes); click one to take it away, first-person camera.
+keys: mouse looks, W A S D moves, left click removes the voxel under the red dot.
+---
+constant kWorld = 8
+constant kLeft = 0   -- MOUSE_BUTTON_LEFT
+constant kFirstPerson = 3   -- CAMERA_FIRST_PERSON
+
+local sCamera, sModel, sVoxA   -- sVoxA["x,y,z"] = true while that voxel is there
+
+on xtExSetup
+   local x, y, z
+   xt3d_InitWindow 800, 450, "raylib [models] example - basic voxel (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_DisableCursor   -- the pointer is held by the window, for mouse look
+   put xt3d_CameraCreate(-2, 0, -2, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(1, 1, 1)) into sModel   -- the model owns the mesh
+   xt3d_ModelSetMaterialColor sModel, 0, 0, 211,176,131,255   -- material 0, MATERIAL_MAP_DIFFUSE = BEIGE (the
+   -- tint in DrawModel multiplies it again: beige x beige, as the C draws it)
+   repeat with x = 0 to kWorld - 1
+      repeat with y = 0 to kWorld - 1
+         repeat with z = 0 to kWorld - 1
+            put true into sVoxA[x, y, z]
+         end repeat
+      end repeat
+   end repeat
+end xtExSetup
+
+on xtExUpdate
+   local tRay, tHit, tBest, tBestKey, tKey, x, y, z
+   xt3d_UpdateCamera sCamera, kFirstPerson
+   if not xt3d_IsMouseButtonPressed(kLeft) then exit xtExUpdate
+   -- a ray from the middle of the screen; the nearest voxel it hits goes
+   put xt3d_GetScreenToWorldRay(xt3d_GetScreenWidth() / 2, xt3d_GetScreenHeight() / 2, sCamera) into tRay
+   put 99999 into tBest
+   repeat for each key tKey in sVoxA
+      put item 1 of tKey into x
+      put item 2 of tKey into y
+      put item 3 of tKey into z
+      put xt3d_GetRayCollisionBox(item 1 of tRay, item 2 of tRay, item 3 of tRay, \
+            item 4 of tRay, item 5 of tRay, item 6 of tRay, \
+            x - 0.5, y - 0.5, z - 0.5, x + 0.5, y + 0.5, z + 0.5) into tHit   -- hit,distance,px,py,pz,nx,ny,nz
+      if (item 1 of tHit is 1 or item 1 of tHit is true) and item 2 of tHit < tBest then
+         put item 2 of tHit into tBest
+         put tKey into tBestKey
+      end if
+   end repeat
+   if tBestKey is not empty then delete variable sVoxA[tBestKey]
+end xtExUpdate
+
+on xtExDraw
+   local tKey
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawGrid 10, 1
+   repeat for each key tKey in sVoxA
+      xt3d_DrawModel sModel, item 1 of tKey, item 2 of tKey, item 3 of tKey, 1, 211,176,131,255   -- BEIGE
+      xt3d_DrawCubeWires item 1 of tKey, item 2 of tKey, item 3 of tKey, 1, 1, 1, 0,0,0,255   -- BLACK
+   end repeat
+   xt3d_EndMode3D
+   xt3d_DrawCircle xt3d_GetScreenWidth() div 2, xt3d_GetScreenHeight() div 2, 4, 230,41,55,255   -- RED
+   xt3d_DrawText "Left-click a voxel to remove it!", 10, 10, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "WASD to move, mouse to look around", 10, 35, 10, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   xt3d_EnableCursor
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sCamera
+end xtExFree

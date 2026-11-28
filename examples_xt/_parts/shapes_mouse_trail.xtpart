@@ -1,0 +1,43 @@
+name: shapes_mouse_trail
+shows: a trail of fading, shrinking circles behind the mouse.
+keys: move the mouse.
+---
+constant kTrail = 30
+
+local sTrailA   -- sTrailA[1] is the newest position "x,y"; sTrailA[kTrail] the oldest
+
+on xtExSetup
+   local i
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - mouse trail (xTalk)"
+   xt3d_ClearWindowState 128
+   repeat with i = 1 to kTrail
+      put "0,0" into sTrailA[i]
+   end repeat
+end xtExSetup
+
+on xtExUpdate
+   local i
+   repeat with i = kTrail down to 2
+      put sTrailA[i - 1] into sTrailA[i]
+   end repeat
+   put xt3d_GetMousePosition() into sTrailA[1]
+end xtExUpdate
+
+on xtExDraw
+   local i, tP, tRatio, tMouse
+   xt3d_ClearBackground 0,0,0,255   -- BLACK
+   repeat with i = 1 to kTrail
+      put sTrailA[i] into tP
+      if item 1 of tP is not 0 or item 2 of tP is not 0 then
+         put (kTrail - (i - 1)) / kTrail into tRatio
+         -- Fade(SKYBLUE, ratio*0.5 + 0.5): SKYBLUE 102,191,255 with alpha cut to a whole number
+         xt3d_DrawCircleV item 1 of tP, item 2 of tP, 15 * tRatio, 102,191,255, trunc(255 * (tRatio * 0.5 + 0.5))
+      end if
+   end repeat
+   put xt3d_GetMousePosition() into tMouse
+   xt3d_DrawCircleV item 1 of tMouse, item 2 of tMouse, 15, 255,255,255,255   -- WHITE
+   xt3d_DrawText "Move the mouse to see the trail effect!", 10, 450 - 30, 20, 200,200,200,255   -- LIGHTGRAY
+end xtExDraw
+
+on xtExFree
+end xtExFree
