@@ -21,9 +21,13 @@ local sShown     -- the names in the list now, one a line
 
 on openStack
    set the title of me to "FOR OWNER | raylib Examples (xTalk) - pick one, then Run"
-   set the rect of me to 200, 32, 200 + kW, 32 + kH
-   set the resizable of me to false
-   xbBuildCard
+   -- build the card only when it is empty: this script-only file always is; a stack saved from it (File > Save As
+   -- .livecode) keeps the layout its owner made. The handlers find the controls by name (Head, Category, BuiltOnly...)
+   if there is not a field "Head" of this card then
+      set the rect of me to 200, 32, 200 + kW, 32 + kH
+      set the resizable of me to false
+      xbBuildCard
+   end if
    xbLoadPlan
    xbFillList
 end openStack
