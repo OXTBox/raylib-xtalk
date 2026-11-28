@@ -22,3 +22,6 @@ examples_xt/**/my_amazing_texture_painting.png
 
 # raylib's own examples folder, dropped in by a user of a release (examples_xt/README.md)
 examples_xt/raylib_examples/
+
+# release zips (tools/make_release.py)
+/dist/

@@ -1,4 +1,43 @@
-# xt3d public release: what the raylib custom asks, and where we stand
+# raylib-xtalk (xt3d) public release: what the raylib custom asks, and where we stand
+
+## Owner's answers (28 Nov 2026)
+
+- Name: **raylib-xtalk** (his word, after first saying keep xt3d: "rebrand ... consistent with everyone else").
+  Name only: the handlers stay `xt3d_DrawCube`, nothing breaks. The repository rename on GitHub waits for his OK.
+- Licence: stays GPL-3.0.
+- Prepare a release on GitHub. He has seen almost all the examples: "everything that I saw runs exactly as expected".
+
+## Prepared 28 Nov (branch raylib-examples; nothing sent anywhere)
+
+- `tools/make_release.py` builds `dist/raylib-xtalk-0.1.0-win64.zip` (160 files, 1.8 MB) from a fixed list:
+  the .lce + lcb + DLL, 119 examples + hello_raylib_readme + browser, shader resources, the plan the browser
+  reads, the manifest, README.txt (`docs/RELEASE_README.txt`), GPL + raylib zlib licences.
+  It stops if the .lce's DLL is not C:\xt3d\xt3d.dll (the DLL the examples ran on; the three .lce files in the
+  repository are older and none holds it; `C:\xt3d\extension\org.xtalk.xtbridge.0.1.0.lce` of 15 Nov does), if an
+  example calls a handler the .lcb lacks, or if a packaged file names the owner's machine.
+  Packaged copies lose "FOR OWNER | " and point at README.txt instead of C:\xt3d; the repository files are unchanged.
+- Checked: all 121 packaged scripts compile in LiveCode 9.6.3; all 536 bound functions are in the DLL.
+- Examples now also look for raylib's files in `examples_xt/raylib_examples/` (a hidden run loads the logo from there).
+- README front page: raylib-xtalk, raylib 6.2 line, install, the core_basic_window snippet (compiled, run hidden)
+  and its picture (`docs/screenshots/core_basic_window.png`, drawn by the Python engine from the same script), examples,
+  what is wrapped (raymath/rlgl/raygui not), origin. Build steps renumbered 1-4.
+- Release text: `docs/RELEASE_NOTES_0.1.0.md`.
+- The DLL needs VCRUNTIME140.dll (the Visual C++ runtime): said in README.txt.
+
+## NOT checked yet (his test on V:, ~10 minutes)
+
+The zip is at V:\Users\Public\Desktop\raylib-xtalk-0.1.0-win64.zip.
+1. Unzip it on V:. Tools > Extension Manager > "+" > `extension\org.xtalk.xtbridge.0.1.0.lce`.
+   (Unknown: whether this clashes with the xt3d loaded from C:\xt3d by the Extension Builder; restart the IDE first.)
+2. Message Box: `put xt3d_Version()` -> `xt3d 0.1.0 / raylib 6.2`.
+3. Open `examples_xt\ExamplesBrowser.livecodescript`, run shapes_bouncing_ball, then textures_logo_raylib (should
+   say it is missing the logo), copy raylib's examples folders into `examples_xt\raylib_examples`, run it again.
+
+## Waits for his word (outward-facing)
+
+merge raylib-examples to main -> push -> rename the GitHub repository to raylib-xtalk (GitHub keeps the old
+address working) -> tag v0.1.0 -> publish the release with the zip -> later, raylib's BINDINGS.md / Discord / awesome-raylib.
+
 
 Source: the owner's note `RayLib_Public_Bindings_Release_Prep_From_Gemini.txt` (28 Nov 2026, now in
 LIB_LLMOUT/Read/xt3d). Checked against this repository on 28 Nov 2026 (branch raylib-examples).
@@ -9,16 +48,16 @@ been sent anywhere. Listing it with raylib (step 6) is outward-facing and waits 
 
 | # | What raylib binding authors do | xt3d today | Gap |
 |---|---|---|---|
-| 1 | Name `raylib-<lang>` or a blend (`pyray`, `RayForth`) | `xt3d`, repo `xt3D_Raylib_Livecode_Bridge` | **Decision A** |
+| 1 | Name `raylib-<lang>` or a blend (`pyray`, `RayForth`) | `xt3d`, repo `xt3D_Raylib_Livecode_Bridge` | decided: raylib-xtalk |
 | 2a | Binding code in `src/` or at the root | at the root: `xt3d.lcb`, `xt3d_shim.c`, `gen_xt3d.py` | none |
 | 2b | `examples/` with core_basic_window, bouncing ball, bunnymark | `examples_xt/`: 119 of raylib's 227, all three included, plus a browser | none (the best thing we have) |
 | 2c | raylib bundled: submodule or prebuilt binaries | raylib 6.2 headers+lib for MSVC committed; `extension/org.xtalk.xt3d.0.1.0.lce` and `xt3d.dll` committed | Windows 64-bit only; no macOS/Linux build |
 | 3a | Version badge at the top ("Targets raylib 5.5") | "raylib 6.2" sits in the 5th paragraph | small README edit |
-| 3b | One-command install | none: install = Extension Builder > open xt3d.lcb > Test, or the .lce | a release zip + 3 steps; **Decision C** |
+| 3b | One-command install | none: install = Extension Builder > open xt3d.lcb > Test, or the .lce | a release zip + 3 steps; prepared: release zip |
 | 3c | core_basic_window code right under install | missing from the README (the example exists: `examples_xt/core/core_basic_window.livecodescript`) | README edit |
 | 3d | Screenshot of that window near the top | none | needs a picture: **Decision D** |
 | 4 | Say 1:1 or idiomatic | 1:1 (`xt3d_DrawCube` = `DrawCube`), already explained in "Calling conventions" | move one line up top |
-| 5a | Zero-setup binaries | the .lce is committed, but no GitHub Release with a download | **Decision C** |
+| 5a | Zero-setup binaries | the .lce is committed, but no GitHub Release with a download | prepared: release zip |
 | 5b | Say if raymath / rlgl / raygui are in | not said. Checked in the manifest: 493 of raylib.h's 619 functions wrapped + 43 helpers; raymath, rlgl and raygui are NOT wrapped (the examples do the raymath sums in xTalk, e.g. MatrixRotateXYZ, reasings) | README line: "raylib.h only; raymath/rlgl/raygui not included" |
 | 6 | BINDINGS.md pull request to raysan5/raylib, Discord #bindings-and-ports, awesome-raylib | not done | owner's accounts, owner's word |
 

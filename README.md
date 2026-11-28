@@ -1,18 +1,69 @@
-# xt3d: a raylib bridge for LiveCode
+# raylib-xtalk (xt3d)
 
-xt3d lets LiveCode Script drive the raylib 3D engine. Game logic is written in LiveCode; the scene is rendered by raylib and shown either inside a LiveCode stack (as an image that ordinary controls can sit on top of) or in raylib's own window.
+**raylib for xTalk**, the HyperCard family of languages: your scripts call [raylib](https://www.raylib.com) directly.
 
-It grew out of iGame3D, a 2007 Revolution/LiveCode 3D engine and editor. The `ig3d_` external commands of that project are the ancestor of the `xt3d_` handlers here; the goal now is a thin, modern bridge that the xTalk community and their AI agents can build on, not a rebuild of the old editor.
+**Targets raylib 6.2** · Windows 64-bit · 1:1 with raylib's C API (`DrawCube` is `xt3d_DrawCube`) · GPL-3.0 (raylib itself: zlib)
 
-Tested with LiveCode Community 9.6.3 (64-bit, Windows) and raylib 6.2.
+![raylib core_basic_window, written in xTalk](docs/screenshots/core_basic_window.png)
 
-## Family
+## Install
 
-xt3d is one of several separate libraries, each its own project under `~/projects`:
-LIB_MCP (drive LiveCode from tools and AI models), LIB_XTJSON (stacks <-> JSON), LIB_BIT
-(1-bit grids), LIB_TRACE (outline tracing, grid to 3D map), Vibecode3D (the vector 3D
-engine, with LIB_LLM) and xtalk_py (Python runtime for xTalk, planned). The table is in
-`~/projects/LIB_MCP/README.md`.
+Download `raylib-xtalk-<version>-win64.zip` from [Releases](../../releases), unzip it on a local drive, then
+Tools > Extension Manager > "+" > `extension/org.xtalk.xtbridge.<version>.lce`. Check in the Message Box:
+`put xt3d_Version()` answers `xt3d 0.1.0 / raylib 6.2`. Needs an xTalk IDE that loads LiveCode Builder
+extensions (OpenXTalk, OXT-Beyond, LiveCode 9), 64-bit, and the Microsoft Visual C++ Redistributable (x64).
+To build it yourself, see [Build (Windows)](#build-windows).
+
+## Quick start (`core_basic_window`)
+
+```
+on openStack
+   xt3d_InitWindow 800, 450, "raylib [core] example - basic window"
+   send "frame" to me in 16 milliseconds
+end openStack
+
+on frame
+   if xt3d_WindowShouldClose() then
+      xt3d_CloseWindow
+      exit frame
+   end if
+   xt3d_BeginDrawing
+   xt3d_ClearBackground 245, 245, 245, 255   -- RAYWHITE
+   xt3d_DrawText "Congrats! You created your first window!", 190, 200, 20, 200, 200, 200, 255   -- LIGHTGRAY
+   xt3d_EndDrawing
+   send "frame" to me in 16 milliseconds
+end frame
+```
+
+(`examples_xt/core/hello_raylib_readme.livecodescript`. A timer drives the frames, so the IDE stays free between them.)
+
+## Examples
+
+`examples_xt/` holds **119 of raylib's official examples** rewritten in xTalk (same window, keys and drawing),
+including the shader, model, texture and audio ones. Open `examples_xt/ExamplesBrowser.livecodescript`: all 227
+raylib examples in one list, the built ones with what they show and their keys, one button to run. Examples that
+load raylib's pictures, models or sounds find them in `examples_xt/raylib_examples/` (copy raylib's own `examples`
+folders there: those files are raylib's, under their own licences, so they are not in this repository).
+
+## What is wrapped
+
+493 of the 619 functions in `raylib.h`, plus 43 helpers. Not wrapped: functions that need raw pointers, arrays,
+callbacks or variable arguments, and raylib's string utilities. **raymath, rlgl and raygui are not included**
+(the examples do raymath's sums in xTalk). `xt3d_raylib_manifest.json` lists every function, its parameters,
+and the reason for each one left out.
+
+## Where it came from
+
+xt3d grew out of iGame3D, a 2007 Revolution/LiveCode 3D engine and editor. The `ig3d_` external commands of that
+project are the ancestor of the `xt3d_` handlers here; the goal now is a thin, modern bridge that the xTalk
+community and their AI agents can build on, not a rebuild of the old editor. The game logic stays in xTalk; raylib
+draws either in its own window or into an image inside a stack, where ordinary controls can sit on top of it.
+
+Built and tested with LiveCode 9.6.3 (64-bit, Windows) and raylib 6.2.
+
+Sibling projects (github.com/OXTBox): LIB_MCP (drive the IDE from tools and AI models), LIB_XTJSON (stacks <-> JSON),
+LIB_BIT (1-bit grids), LIB_TRACE (outline tracing, grid to 3D map), Vibecode3D (a vector 3D engine) and xtalk_py
+(a Python runtime for xTalk, which runs these same examples unchanged).
 
 ## How it fits together
 
@@ -65,8 +116,8 @@ Requirements: Visual Studio 2022 with "Desktop development with C++", and a preb
 
 1. Close LiveCode.
 2. Double-click `build.bat` (this folder's copy, or one placed in `C:\xt3d`). It finds Visual Studio by itself, copies the sources to `C:\xt3d` (from the WSL project folder when run from `C:\xt3d`), compiles `xt3d.dll`, and installs the DLL and `xt3d.lcb` into `C:\xt3d\extension`. The window stays open so you can read the result.
-4. In LiveCode: Tools → Extension Builder → open `C:\xt3d\extension\xt3d.lcb` → Test.
-5. In the message box: `put xt3d_Version()` should answer `xt3d 0.1.0 / raylib 6.2`.
+3. In LiveCode: Tools → Extension Builder → open `C:\xt3d\extension\xt3d.lcb` → Test.
+4. In the message box: `put xt3d_Version()` should answer `xt3d 0.1.0 / raylib 6.2`.
 
 Set `XT3D_SRC`, `XT3D_WORK` or `XT3D_RAYLIB` before running `build.bat` to use other folders. The DLL must match LiveCode's bitness (`put the processor`).
 
