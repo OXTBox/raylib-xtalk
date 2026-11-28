@@ -1,0 +1,110 @@
+name: shapes_easings_box
+shows: five easing curves in a row on one box: it drops in, flattens to a bar, turns, fills the screen, fades.
+keys: Space starts it again.
+---
+constant kKeySpace = 32
+
+local sX, sY, sW, sH, sRotation, sAlpha, sState, sFrames
+
+-- raylib's reasings.h (pT time, pB start, pC change, pD duration)
+function xtExElasticOut pT, pB, pC, pD
+   local tP, tS
+   if pT = 0 then return pB
+   put pT / pD into pT
+   if pT = 1 then return pB + pC
+   put pD * 0.3 into tP
+   put tP / 4 into tS
+   return pC * 2 ^ (-10 * pT) * sin((pT * pD - tS) * (2 * pi) / tP) + pC + pB
+end xtExElasticOut
+
+function xtExBounceOut pT, pB, pC, pD
+   put pT / pD into pT
+   if pT < 1 / 2.75 then return pC * (7.5625 * pT * pT) + pB
+   if pT < 2 / 2.75 then
+      subtract 1.5 / 2.75 from pT
+      return pC * (7.5625 * pT * pT + 0.75) + pB
+   end if
+   if pT < 2.5 / 2.75 then
+      subtract 2.25 / 2.75 from pT
+      return pC * (7.5625 * pT * pT + 0.9375) + pB
+   end if
+   subtract 2.625 / 2.75 from pT
+   return pC * (7.5625 * pT * pT + 0.984375) + pB
+end xtExBounceOut
+
+function xtExQuadOut pT, pB, pC, pD
+   put pT / pD into pT
+   return -pC * pT * (pT - 2) + pB
+end xtExQuadOut
+
+function xtExCircOut pT, pB, pC, pD
+   put pT / pD - 1 into pT
+   return pC * sqrt(max(0, 1 - pT * pT)) + pB
+end xtExCircOut
+
+function xtExSineOut pT, pB, pC, pD
+   return pC * sin(pT / pD * (pi / 2)) + pB
+end xtExSineOut
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - easings box (xTalk)"
+   xt3d_ClearWindowState 128
+   xtExReset
+end xtExSetup
+
+command xtExReset
+   put xt3d_GetScreenWidth() / 2 into sX
+   put -100 into sY
+   put 100 into sW
+   put 100 into sH
+   put 0 into sRotation
+   put 1 into sAlpha
+   put 0 into sState
+   put 0 into sFrames
+end xtExReset
+
+on xtExUpdate
+   switch sState
+      case 0   -- drop to the middle
+         add 1 to sFrames
+         put xtExElasticOut(sFrames, -100, xt3d_GetScreenHeight() / 2 + 100, 120) into sY
+         if sFrames >= 120 then xtExNext
+         break
+      case 1   -- squash into a bar
+         add 1 to sFrames
+         put xtExBounceOut(sFrames, 100, -90, 120) into sH
+         put xtExBounceOut(sFrames, 100, xt3d_GetScreenWidth(), 120) into sW
+         if sFrames >= 120 then xtExNext
+         break
+      case 2   -- turn
+         add 1 to sFrames
+         put xtExQuadOut(sFrames, 0, 270, 240) into sRotation
+         if sFrames >= 240 then xtExNext
+         break
+      case 3   -- grow to fill the screen
+         add 1 to sFrames
+         put xtExCircOut(sFrames, 10, xt3d_GetScreenWidth(), 120) into sH
+         if sFrames >= 120 then xtExNext
+         break
+      case 4   -- fade out
+         add 1 to sFrames
+         put xtExSineOut(sFrames, 1, -1, 160) into sAlpha
+         if sFrames >= 160 then xtExNext
+         break
+   end switch
+   if xt3d_IsKeyPressed(kKeySpace) then xtExReset
+end xtExUpdate
+
+command xtExNext
+   put 0 into sFrames
+   add 1 to sState
+end xtExNext
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawRectanglePro sX, sY, sW, sH, sW / 2, sH / 2, sRotation, 0,0,0, trunc(255 * max(0, min(1, sAlpha)))   -- Fade(BLACK, alpha)
+   xt3d_DrawText "PRESS [SPACE] TO RESET BOX ANIMATION!", 10, xt3d_GetScreenHeight() - 25, 20, 200,200,200,255   -- LIGHTGRAY
+end xtExDraw
+
+on xtExFree
+end xtExFree

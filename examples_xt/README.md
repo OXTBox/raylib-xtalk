@@ -71,6 +71,11 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shapes/shapes_lines_drawing | rainbow line drawing | mouse, wheel |
 | shapes/shapes_clock_of_clocks | the time made of 144 small clocks | Space |
 | models/models_tesseract_view | a 4D cube turning | - |
+| shapes/shapes_bullet_hell | rings of bullets, texture or circles | arrows/WASD, Z/X, Space, Enter, C |
+| shapes/shapes_simple_particles | water, smoke, fire particles | arrows, left mouse |
+| shapes/shapes_easings_box | five easings on one box | Space |
+| shapes/shapes_ball_physics | throwable bouncing balls | mouse, wheel |
+| core/core_3d_camera_first_person | camera modes in a room of columns | mouse, WASD, 1-4, P, wheel |
 
 ## Check here (WSL, no window)
 
