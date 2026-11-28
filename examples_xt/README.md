@@ -26,12 +26,38 @@ The plan, the list of all 227 examples and what each still needs:
 | shapes/shapes_basic_shapes | 2D shapes | - |
 | shapes/shapes_bouncing_ball | ball, gravity, pause | Space, G |
 | models/models_geometric_shapes | 3D shapes | - |
+| core/core_scissor_test | drawing only inside a box | S, mouse |
+| core/core_window_should_close | asking before closing | Esc, Y/N |
+| core/core_3d_camera_split_screen | two cameras, two render textures | W/S, Up/Down |
+| core/core_render_texture | drawing into a texture, turning it | - |
+| core/core_basic_screen_manager | logo, title, gameplay, ending screens | Enter |
+| core/core_input_actions | actions mapped to keys and gamepad | WASD, Space, Tab |
+| shapes/shapes_logo_raylib | the logo from shapes | - |
+| shapes/shapes_mouse_trail | fading trail behind the mouse | mouse |
+| shapes/shapes_lines_bezier | bezier curve, draggable ends | left drag |
+| shapes/shapes_rectangle_scaling | resize by the corner | left drag |
+| shapes/shapes_colors_palette | the 21 named colours | Space, mouse |
+| shapes/shapes_following_eyes | eyes follow the mouse | mouse |
+| shapes/shapes_ellipse_collision | two ellipses touching | A/B, mouse |
+| shapes/shapes_double_pendulum | double pendulum with a trail | - |
+| models/models_orthographic_projection | perspective vs orthographic | Space |
+| models/models_box_collisions | box against box and sphere | arrows |
+| models/models_basic_voxel | 8x8x8 voxels, click to remove | mouse look, WASD, left click |
+| models/models_waving_cubes | 3375 rainbow cubes waving | - |
+| textures/textures_image_generation | 9 generated pictures | left click, Right |
+| textures/textures_mouse_painting | painting, saving a PNG beside the stack | mouse, wheel, C, S |
 
 ## Check here (WSL, no window)
 
 `python3 -I tools/check_examples_xt.py`: compiles on the LiveCode 9.6.3 server, every `xt3d_` call matches
 the manifest (name, number of arguments, function or command), and a stand-in run of setup + six frames.
-The real picture and input are only tested in raylib's window on Windows.
+Second engine (28 Nov): every example also runs hidden on Python raylib 6.2, unchanged:
+`cd ~/projects/xtalk_py && .venv/bin/python -I tools/run_example_xt.py core_scissor_test --keys s:30 --mouse 400,225:0`
+(`--all` runs every one; pictures go to `xtalk_py/run_files/examples_xt/<name>/`). The picture in LiveCode's
+own xt3d window on Windows is still the owner's check.
+
+New example: write its own part (`xtExSetup / xtExUpdate / xtExDraw / xtExFree`) in a `.xtpart` file and run
+`python3 -I tools/make_example_xt.py PART` (header, credit line and frame loop added; see its help).
 
 Credit: the originals are raylib examples by Ramon Santamaria (@raysan5) and the raylib contributors,
 zlib/libpng licence. Our xTalk versions: GPL-3.0, xAction 2026.
