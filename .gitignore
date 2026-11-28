@@ -10,6 +10,8 @@ standalone/xt3d_Bench/
 /module.2.lcm
 /org.xtalk.xtbridge.0.1.0.lce
 /org.xtalk.xtbridge.lci
+/org.xtalk.raylibxtalk.0.1.0.lce
+/org.xtalk.raylibxtalk.lci
 standalone/xt3d_Bench_LibMCP/
 *.lnk
 __pycache__/

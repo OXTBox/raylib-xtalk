@@ -10,7 +10,7 @@ raylib's docs, cheatsheet and examples read straight across.
 
 ## What's inside
 
-- **The extension**: `extension/org.xtalk.xtbridge.0.1.0.lce` (install once with Tools > Extension Manager),
+- **The extension**: `extension/org.xtalk.raylibxtalk.0.1.0.lce` (install once with Tools > Extension Manager),
   plus `xt3d.lcb` + `xt3d.dll` for the Extension Builder.
 - **119 of raylib's official examples in xTalk**: core, shapes, text, textures, models, shaders (all 12
   post-processing looks, raymarching, Julia/Mandelbrot, GPU skinning) and audio, with an **Examples browser**

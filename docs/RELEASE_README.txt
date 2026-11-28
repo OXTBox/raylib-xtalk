@@ -36,7 +36,7 @@ already have (if the extension says "unable to load foreign library", install it
 https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
 1. Unzip this folder somewhere on a local drive.
-2. Tools > Extension Manager > "+" > choose extension\org.xtalk.xtbridge.0.1.0.lce
+2. Tools > Extension Manager > "+" > choose extension\org.xtalk.raylibxtalk.0.1.0.lce
    (or: Tools > Extension Builder > open extension\xt3d.lcb > Test, for this session only).
 3. In the Message Box:   put xt3d_Version()   answers   xt3d 0.1.0 / raylib 6.2
 

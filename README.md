@@ -9,7 +9,7 @@
 ## Install
 
 Download `raylib-xtalk-<version>-win64.zip` from [Releases](../../releases), unzip it on a local drive, then
-Tools > Extension Manager > "+" > `extension/org.xtalk.xtbridge.<version>.lce`. Check in the Message Box:
+Tools > Extension Manager > "+" > `extension/org.xtalk.raylibxtalk.<version>.lce`. Check in the Message Box:
 `put xt3d_Version()` answers `xt3d 0.1.0 / raylib 6.2`. Needs an xTalk IDE that loads LiveCode Builder
 extensions (OpenXTalk, OXT-Beyond, LiveCode 9), 64-bit, and the Microsoft Visual C++ Redistributable (x64).
 To build it yourself, see [Build (Windows)](#build-windows).

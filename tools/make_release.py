@@ -4,7 +4,7 @@
     python3 -I tools/make_release.py            -> dist/raylib-xtalk-<version>-win64.zip
 
 What goes in (nothing else: the repository also holds the owner's bench stacks and working notes):
-  extension/org.xtalk.xtbridge.<version>.lce    one-file install (Tools > Extension Manager), from C:\\xt3d\\extension
+  extension/org.xtalk.raylibxtalk.<version>.lce    one-file install (Tools > Extension Manager), from C:\\xt3d\\extension
   extension/xt3d.lcb + code/x86_64-win32/xt3d.dll  the same pair, for Tools > Extension Builder > Test
   examples_xt/   every built example + ExamplesBrowser + their resources/ (shaders, zlib), no _parts
   examples_xt/raylib_examples/PUT_RAYLIB_EXAMPLES_HERE.txt
@@ -33,7 +33,7 @@ VERSION = "0.1.0"
 NAME = f"raylib-xtalk-{VERSION}"
 C_EXT = Path("/mnt/c/xt3d/extension")
 C_DLL = Path("/mnt/c/xt3d/xt3d.dll")
-LCE = C_EXT / f"org.xtalk.xtbridge.{VERSION}.lce"
+LCE = C_EXT / f"org.xtalk.raylibxtalk.{VERSION}.lce"
 RAYLIB_LICENSE = ROOT / "raylib-6.2_win64_msvc16" / "LICENSE"
 # a packaged text file must not contain these (the owner's machine and our own conventions)
 LEAKS = re.compile(r"igame3d|wsl|/home/|C:\\xt3d|FOR OWNER", re.I)
@@ -103,6 +103,10 @@ def main():
             continue   # only scripts and resources/: never a file an example wrote beside itself
         data = p.read_bytes()
         if p.suffix == ".livecodescript":
+            if data.startswith(b"\xef\xbb\xbf"):
+                problems.append(f"{rel}: starts with a BOM (saved by an IDE? compare with git)")
+            if rel.parent.name != "examples_xt" and b"on xtExSetup" not in data:
+                problems.append(f"{rel}: no xtExSetup handler (emptied by an IDE save? 28 Nov the spotlight one was)")
             text = package_script(data.decode("utf-8"))
             for call in set(re.findall(r"\b(xt3d_[A-Za-z]\w*)\s*\(", text)) | set(re.findall(r"^\s*(xt3d_\w+)", text, re.M)):
                 if call.lower() not in public:
@@ -129,7 +133,7 @@ def main():
         ["# raylib's 227 examples and our xTalk versions (read by examples_xt/ExamplesBrowser)", "", head,
          "|" + "---|" * (head.count("|") - 1)] + rows + [""]).encode("utf-8")
     files["xt3d_raylib_manifest.json"] = (ROOT / "xt3d_raylib_manifest.json").read_bytes()
-    files[f"extension/org.xtalk.xtbridge.{VERSION}.lce"] = LCE.read_bytes()
+    files[f"extension/org.xtalk.raylibxtalk.{VERSION}.lce"] = LCE.read_bytes()
     files["extension/xt3d.lcb"] = lce_lcb
     files["extension/code/x86_64-win32/xt3d.dll"] = lce_dll
     files["LICENSE"] = (ROOT / "LICENSE").read_bytes()

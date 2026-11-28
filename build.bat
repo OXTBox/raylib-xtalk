@@ -62,7 +62,7 @@ for %%f in (xt3d_shim.c xt3d_generated.inc) do (
 :compile
 cd /d "%XT3D_WORK%"
 rem a loose xt3d.lcb here is the wrong one to open; remove it and what the Extension Builder made from it
-for %%f in (xt3d.lcb manifest.xml module.2.lcm api.lcdoc org.xtalk.xtbridge.lci org.xtalk.xtbridge.0.1.0.lce) do if exist "%%f" del "%%f"
+for %%f in (xt3d.lcb manifest.xml module.2.lcm api.lcdoc org.xtalk.xtbridge.lci org.xtalk.xtbridge.0.1.0.lce org.xtalk.raylibxtalk.lci org.xtalk.raylibxtalk.0.1.0.lce) do if exist "%%f" del "%%f"
 for %%f in (xt3d_shim.c xt3d_generated.inc extension\xt3d.lcb) do if not exist "%%f" (
   echo ERROR: %XT3D_WORK%\%%f is missing.
   goto :fail

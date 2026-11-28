@@ -32,7 +32,7 @@ A bridge that lets LiveCode Script (LiveCode Community 9.6.3) drive raylib 6.2. 
 5. **Do not init twice.** A second `InitWindow` orphans every GPU resource including the default font. `xt3d_InitWindow` and `xt3d_InitHidden` ignore the call if a window is ready.
 6. **The Extension Builder must open `C:\xt3d\extension\xt3d.lcb`.** That folder has `code\x86_64-win32\xt3d.dll` beside it. Opening any other copy gives "unable to load foreign library".
 7. **LiveCode must be closed while the DLL is copied**, or the copy silently leaves the old DLL in place.
-8. **LCB library names:** namespace components must be lowercase letters (`org.xtalk.xtbridge`), or the compiler warns.
+8. **LCB library names:** namespace components must be lowercase letters (`org.xtalk.raylibxtalk`; it was `org.xtalk.xtbridge` until 28 Nov 2026, and scripts accept both), or the compiler warns.
 9. **Frame format.** LiveCode `imageData` is 4 bytes per pixel: one unused byte, red, green, blue, top row first. Render textures come back RGBA, bottom row first. `xt3d_RenderTextureToImageData` converts; drawing a render texture into another needs a negative source height to stay upright.
 10. **Display scaling.** At 125% Windows scaling LiveCode stretches images by 1.25 and edges look rough. Set `the scaleFactor of stack` to `1 / the screenPixelScale` and render at real pixel size.
 11. **raylib's MSAA flag does not apply to render textures.** Anti-aliasing in the image path is done by rendering at 2x and shrinking with bilinear filtering.

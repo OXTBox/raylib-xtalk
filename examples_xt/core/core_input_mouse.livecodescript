@@ -94,7 +94,7 @@ end xtExBridgeReady
 command xtExLoadXt3d
    local tErr
    if the environment is "development" then exit xtExLoadXt3d
-   if the loadedExtensions contains "org.xtalk.xtbridge" then exit xtExLoadXt3d
+   if the loadedExtensions contains "org.xtalk.raylibxtalk" or the loadedExtensions contains "org.xtalk.xtbridge" then exit xtExLoadXt3d
    try
       set the revLibraryMapping["xt3d"] to "C:/xt3d/extension/code/x86_64-win32/xt3d.dll"
       load extension from file "C:/xt3d/extension/module.2.lcm" with resource path "C:/xt3d/extension"
