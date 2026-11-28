@@ -1,0 +1,167 @@
+name: textures_tiled_drawing
+shows: a pattern tiled over the window, scaled and turned (DrawTextureTiled written in xTalk); pick the pattern and the colour on the left.
+keys: left click a pattern or a colour, Up/Down scale, Left/Right turn, Space resets. The window can be resized.
+---
+constant kOptW = 220
+constant kMargin = 8
+constant kColSize = 16
+
+local sTex, sPat, sCols, sColRec, sActivePat, sActiveCol, sScale, sRotation
+
+on xtExSetup
+   local i, x, y
+   xt3d_SetConfigFlags 4   -- FLAG_WINDOW_RESIZABLE
+   xt3d_InitWindow 800, 450, "raylib [textures] example - tiled drawing (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("patterns.png")) into sTex
+   xt3d_SetTextureFilter sTex, 1   -- TEXTURE_FILTER_BILINEAR
+   -- the six patterns in the picture: x,y,width,height
+   put "3,3,66,66" & cr & "75,3,100,100" & cr & "3,75,66,66" & cr & "7,156,50,50" & cr & "85,106,90,45" & cr & "75,154,100,60" into sPat
+   -- BLACK MAROON ORANGE BLUE PURPLE BEIGE LIME RED DARKGRAY SKYBLUE
+   put "0,0,0,255|190,33,55,255|255,161,0,255|0,121,241,255|200,122,255,255|211,176,131,255|0,158,47,255|230,41,55,255|80,80,80,255|102,191,255,255" into sCols
+   set the itemDelimiter to "|"
+   put 0 into x
+   put 0 into y
+   repeat with i = 1 to 10
+      put 2 + kMargin + x, 22 + 256 + kMargin + y, kColSize * 2, kColSize into sColRec[i]
+      if i = 5 then
+         put 0 into x
+         add kColSize + kMargin to y
+      else
+         add kColSize * 2 + kMargin to x
+      end if
+   end repeat
+   put 1 into sActivePat
+   put 1 into sActiveCol
+   put 1 into sScale
+   put 0 into sRotation
+end xtExSetup
+
+on xtExUpdate
+   local i, tMX, tMY, tR
+   if xt3d_IsMouseButtonPressed(0) then   -- MOUSE_BUTTON_LEFT
+      put xt3d_GetMouseX() into tMX
+      put xt3d_GetMouseY() into tMY
+      repeat with i = 1 to 6
+         put line i of sPat into tR
+         if xt3d_CheckCollisionPointRec(tMX, tMY, 2 + kMargin + item 1 of tR, 40 + kMargin + item 2 of tR, item 3 of tR, item 4 of tR) then
+            put i into sActivePat
+            exit repeat
+         end if
+      end repeat
+      repeat with i = 1 to 10
+         put sColRec[i] into tR
+         if xt3d_CheckCollisionPointRec(tMX, tMY, item 1 of tR, item 2 of tR, item 3 of tR, item 4 of tR) then
+            put i into sActiveCol
+            exit repeat
+         end if
+      end repeat
+   end if
+   if xt3d_IsKeyPressed(265) then add 0.25 to sScale   -- KEY_UP
+   if xt3d_IsKeyPressed(264) then subtract 0.25 from sScale   -- KEY_DOWN
+   if sScale > 10 then
+      put 10 into sScale
+   else if sScale <= 0 then
+      put 0.25 into sScale
+   end if
+   if xt3d_IsKeyPressed(263) then subtract 25 from sRotation   -- KEY_LEFT
+   if xt3d_IsKeyPressed(262) then add 25 to sRotation   -- KEY_RIGHT
+   if xt3d_IsKeyPressed(32) then   -- KEY_SPACE
+      put 0 into sRotation
+      put 1 into sScale
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local i, tR, tC, tW, tH
+   put xt3d_GetScreenWidth() into tW
+   put xt3d_GetScreenHeight() into tH
+   set the itemDelimiter to "|"
+   put item sActiveCol of sCols into tC
+   set the itemDelimiter to comma
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   put line sActivePat of sPat into tR
+   xtExTiled tR, kOptW + kMargin, kMargin, tW - kOptW - 2 * kMargin, tH - 2 * kMargin, sRotation, sScale, tC
+   xt3d_DrawRectangle kMargin, kMargin, kOptW - kMargin, tH - 2 * kMargin, 200,200,200,127   -- ColorAlpha(LIGHTGRAY, 0.5)
+   xt3d_DrawText "Select Pattern", 2 + kMargin, 30 + kMargin, 10, 0,0,0,255
+   xt3d_DrawTexture sTex, 2 + kMargin, 40 + kMargin, 0,0,0,255
+   xt3d_DrawRectangle 2 + kMargin + item 1 of tR, 40 + kMargin + item 2 of tR, item 3 of tR, item 4 of tR, 0,82,172,76   -- ColorAlpha(DARKBLUE, 0.3)
+   xt3d_DrawText "Select Color", 2 + kMargin, 10 + 256 + kMargin, 10, 0,0,0,255
+   repeat with i = 1 to 10
+      put sColRec[i] into tR
+      set the itemDelimiter to "|"
+      put item i of sCols into tC
+      set the itemDelimiter to comma
+      xt3d_DrawRectangleRec item 1 of tR, item 2 of tR, item 3 of tR, item 4 of tR, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      if i = sActiveCol then xt3d_DrawRectangleLinesEx item 1 of tR, item 2 of tR, item 3 of tR, item 4 of tR, 3, 255,255,255,127
+   end repeat
+   xt3d_DrawText "Scale (UP/DOWN to change)", 2 + kMargin, 80 + 256 + kMargin, 10, 0,0,0,255
+   xt3d_DrawText format("%.2fx", sScale), 2 + kMargin, 92 + 256 + kMargin, 20, 0,0,0,255
+   xt3d_DrawText "Rotation (LEFT/RIGHT to change)", 2 + kMargin, 122 + 256 + kMargin, 10, 0,0,0,255
+   xt3d_DrawText format("%.0f degrees", sRotation), 2 + kMargin, 134 + 256 + kMargin, 20, 0,0,0,255
+   xt3d_DrawText "Press [SPACE] to reset", 2 + kMargin, 164 + 256 + kMargin, 10, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawText xt3d_GetFPS() && "FPS", 2 + kMargin, 2 + kMargin, 20, 0,0,0,255
+end xtExDraw
+
+-- the example's DrawTextureTiled: whole tiles, then the cut ones at the right and bottom edges
+-- pSrc = x,y,w,h in the picture; the destination pX,pY,pW,pH; origin 0,0
+command xtExTiled pSrc, pX, pY, pW, pH, pRot, pScale, pTint
+   local sx, sy, sw, sh, tTW, tTH, dx, dy
+   put item 1 of pSrc into sx
+   put item 2 of pSrc into sy
+   put item 3 of pSrc into sw
+   put item 4 of pSrc into sh
+   if pScale <= 0 or sw = 0 or sh = 0 or pW <= 0 or pH <= 0 then exit xtExTiled
+   put trunc(sw * pScale) into tTW
+   put trunc(sh * pScale) into tTH
+   if pW < tTW and pH < tTH then
+      xtExPro sx, sy, pW / tTW * sw, pH / tTH * sh, pX, pY, pW, pH, pRot, pTint
+   else if pW <= tTW then
+      put 0 into dy
+      repeat while dy + tTH < pH
+         xtExPro sx, sy, pW / tTW * sw, sh, pX, pY + dy, pW, tTH, pRot, pTint
+         add tTH to dy
+      end repeat
+      if dy < pH then
+         xtExPro sx, sy, pW / tTW * sw, (pH - dy) / tTH * sh, pX, pY + dy, pW, pH - dy, pRot, pTint
+      end if
+   else if pH <= tTH then
+      put 0 into dx
+      repeat while dx + tTW < pW
+         xtExPro sx, sy, sw, pH / tTH * sh, pX + dx, pY, tTW, pH, pRot, pTint
+         add tTW to dx
+      end repeat
+      if dx < pW then
+         xtExPro sx, sy, (pW - dx) / tTW * sw, pH / tTH * sh, pX + dx, pY, pW - dx, pH, pRot, pTint
+      end if
+   else
+      put 0 into dx
+      repeat while dx + tTW < pW
+         put 0 into dy
+         repeat while dy + tTH < pH
+            xtExPro sx, sy, sw, sh, pX + dx, pY + dy, tTW, tTH, pRot, pTint
+            add tTH to dy
+         end repeat
+         if dy < pH then xtExPro sx, sy, sw, (pH - dy) / tTH * sh, pX + dx, pY + dy, tTW, pH - dy, pRot, pTint
+         add tTW to dx
+      end repeat
+      if dx < pW then
+         put 0 into dy
+         repeat while dy + tTH < pH
+            xtExPro sx, sy, (pW - dx) / tTW * sw, sh, pX + dx, pY + dy, pW - dx, tTH, pRot, pTint
+            add tTH to dy
+         end repeat
+         if dy < pH then xtExPro sx, sy, (pW - dx) / tTW * sw, (pH - dy) / tTH * sh, pX + dx, pY + dy, pW - dx, pH - dy, pRot, pTint
+      end if
+   end if
+end xtExTiled
+
+command xtExPro pSX, pSY, pSW, pSH, pDX, pDY, pDW, pDH, pRot, pTint
+   xt3d_DrawTexturePro sTex, pSX, pSY, pSW, pSH, pDX, pDY, pDW, pDH, 0, 0, pRot, \
+         item 1 of pTint, item 2 of pTint, item 3 of pTint, item 4 of pTint
+end xtExPro
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sTex
+end xtExFree

@@ -1,0 +1,55 @@
+name: models_loading_gltf
+shows: an animated robot loaded from a glTF file (.glb) with all its animations; the camera circles it.
+keys: Left/Right switch the animation.
+---
+constant kOrbital = 2
+
+local sCamera, sModel, sFirst, sCount, sIndex, sFrame
+
+on xtExSetup
+   local tAnims
+   xt3d_InitWindow 800, 450, "raylib [models] example - loading gltf (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(6, 6, 6, 0, 2, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/gltf/robot.glb")) into sModel
+   put xt3d_LoadModelAnimations(xtExResource("models/gltf/robot.glb")) into tAnims   -- first handle, count
+   put item 1 of tAnims into sFirst
+   put item 2 of tAnims into sCount
+   put 0 into sIndex
+   put 0 into sFrame
+end xtExSetup
+
+on xtExUpdate
+   local tAnim
+   xt3d_UpdateCamera sCamera, kOrbital
+   if sCount < 1 then exit xtExUpdate
+   if xt3d_IsKeyPressed(262) then   -- KEY_RIGHT
+      put (sIndex + 1) mod sCount into sIndex
+   else if xt3d_IsKeyPressed(263) then   -- KEY_LEFT
+      put (sIndex + sCount - 1) mod sCount into sIndex
+   end if
+   put sFirst + sIndex into tAnim
+   put (sFrame + 1) mod max(1, item -1 of xt3d_ModelAnimationInfo(tAnim)) into sFrame   -- name,bones,keyframes
+   xt3d_UpdateModelAnimation sModel, tAnim, sFrame
+end xtExUpdate
+
+on xtExDraw
+   local tName
+   if sCount > 0 then put item 1 of xt3d_ModelAnimationInfo(sFirst + sIndex) into tName
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, 0, 0, 1, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawText "Current animation: " & tName, 10, 40, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawText "Use the LEFT/RIGHT keys to switch animation", 10, 10, 20, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   if sCount > 0 then xt3d_UnloadModelAnimations sFirst
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCount
+   put 0 into sModel
+   put 0 into sCamera
+end xtExFree

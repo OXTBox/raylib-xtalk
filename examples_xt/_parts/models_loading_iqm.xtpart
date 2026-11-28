@@ -1,0 +1,69 @@
+name: models_loading_iqm
+shows: an animated character from IQM files (model, texture, and its animations in a second file), stood up with DrawModelEx.
+keys: Left/Right switch the animation, Up/Down its speed.
+---
+constant kOrbital = 2
+
+local sCamera, sModel, sTex, sFirst, sCount, sIndex, sFrame, sSpeed
+
+on xtExSetup
+   local tAnims
+   xt3d_InitWindow 800, 450, "raylib [models] example - loading iqm (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(10, 10, 10, 0, 4, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/iqm/guy.iqm")) into sModel   -- (c) @culacant
+   put xt3d_LoadTexture(xtExResource("models/iqm/guytex.png")) into sTex
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex   -- MATERIAL_MAP_DIFFUSE
+   put xt3d_LoadModelAnimations(xtExResource("models/iqm/guyanim.iqm")) into tAnims   -- first handle, count
+   put item 1 of tAnims into sFirst
+   put item 2 of tAnims into sCount
+   put 0 into sIndex
+   put 0 into sFrame
+   put 1 into sSpeed
+end xtExSetup
+
+on xtExUpdate
+   local tAnim
+   xt3d_UpdateCamera sCamera, kOrbital
+   if sCount < 1 then exit xtExUpdate
+   if xt3d_IsKeyPressed(262) then   -- KEY_RIGHT
+      put (sIndex + 1) mod sCount into sIndex
+      put 0 into sFrame
+   end if
+   if xt3d_IsKeyPressed(263) then   -- KEY_LEFT
+      put (sIndex + sCount - 1) mod sCount into sIndex
+      put 0 into sFrame
+   end if
+   if xt3d_IsKeyPressed(265) then put min(5, sSpeed + 0.1) into sSpeed   -- KEY_UP
+   if xt3d_IsKeyPressed(264) then put max(0, sSpeed - 0.1) into sSpeed   -- KEY_DOWN
+   put sFirst + sIndex into tAnim
+   add sSpeed to sFrame
+   xt3d_UpdateModelAnimation sModel, tAnim, sFrame
+   if sFrame >= item -1 of xt3d_ModelAnimationInfo(tAnim) then put 0 into sFrame   -- name,bones,keyframes
+end xtExUpdate
+
+on xtExDraw
+   local tName
+   if sCount > 0 then put item 1 of xt3d_ModelAnimationInfo(sFirst + sIndex) into tName
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModelEx sModel, 0, 0, 0, 1, 0, 0, -90, 1, 1, 1, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawText "Current animation: " & tName, 10, 10, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawText format("Animation speed: %.2f", sSpeed), 10, 40, 20, 190,33,55,255
+   xt3d_DrawText "Use left and right arrow keys to change current animation", 10, 450 - 34, 10, 0,0,0,255
+   xt3d_DrawText "Use up and down arrow keys to change animation speed", 10, 450 - 20, 10, 0,0,0,255
+   xt3d_DrawText "(c) Guy IQM 3D model by @culacant", 800 - 200, 450 - 20, 10, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   if sCount > 0 then xt3d_UnloadModelAnimations sFirst
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCount
+   put 0 into sTex
+   put 0 into sModel
+   put 0 into sCamera
+end xtExFree
