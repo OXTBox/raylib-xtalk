@@ -122,6 +122,7 @@ local sCurrent, sFirst, sLast, sFrames
 
 on xtExSetup
    xt3d_InitWindow 800, 450, "raylib [core] example - undo redo (xTalk)"
+   xt3d_ClearWindowState 128   -- FLAG_WINDOW_HIDDEN off: make sure it shows
    put 0 into sCurrent
    put 0 into sFirst
    put 0 into sLast

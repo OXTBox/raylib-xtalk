@@ -8,6 +8,7 @@ local sH, sV   -- 0 left/top, 1 centre/middle, 2 right/bottom
 
 on xtExSetup
    xt3d_InitWindow 800, 450, "raylib [text] example - words alignment (xTalk)"
+   xt3d_ClearWindowState 128   -- FLAG_WINDOW_HIDDEN off: make sure it shows
    put 1 into sH
    put 1 into sV
 end xtExSetup

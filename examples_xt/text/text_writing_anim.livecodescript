@@ -119,6 +119,7 @@ local sFrames
 
 on xtExSetup
    xt3d_InitWindow 800, 450, "raylib [text] example - writing anim (xTalk)"
+   xt3d_ClearWindowState 128   -- FLAG_WINDOW_HIDDEN off: make sure it shows
    put 0 into sFrames
 end xtExSetup
 

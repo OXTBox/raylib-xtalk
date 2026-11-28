@@ -118,6 +118,7 @@ local sCount, sRects   -- sRects[i] = x,y,w,h,r,g,b
 
 on xtExSetup
    xt3d_InitWindow 800, 450, "raylib [core] example - random sequence (xTalk)"
+   xt3d_ClearWindowState 128   -- FLAG_WINDOW_HIDDEN off: make sure it shows
    put 20 into sCount
    xtExMakeBars
 end xtExSetup

@@ -4,6 +4,7 @@ keys: none.
 ---
 on xtExSetup
    xt3d_InitWindow 800, 450, "raylib [core] example - window web (xTalk)"
+   xt3d_ClearWindowState 128   -- FLAG_WINDOW_HIDDEN off: make sure it shows
 end xtExSetup
 
 on xtExUpdate
