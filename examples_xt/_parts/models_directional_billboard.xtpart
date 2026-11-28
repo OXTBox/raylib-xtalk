@@ -1,0 +1,55 @@
+name: models_directional_billboard
+shows: a little robot as a billboard that shows the side facing the camera: 8 directions x 4 walking frames picked from one sprite sheet.
+keys: none (the camera circles by itself).
+---
+constant kOrbital = 2
+
+local sCamera, sTex, sTime, sAnim, sDir
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [models] example - directional billboard (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(2, 1, 2, 0, 0.5, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadTexture(xtExResource("skillbot.png")) into sTex
+   put 0 into sTime
+   put 0 into sAnim
+   put 0 into sDir
+end xtExSetup
+
+on xtExUpdate
+   local tC, tAngle
+   xt3d_UpdateCamera sCamera, kOrbital
+   add xt3d_GetFrameTime() to sTime
+   if sTime > 0.5 then
+      put 0 into sTime
+      add 1 to sAnim
+   end if
+   if sAnim >= 4 then put 0 into sAnim
+   put xt3d_CameraGet(sCamera) into tC
+   -- Vector2Angle((2,0), (camera x, camera z)) = atan2(det, dot)
+   put atan2(2 * item 3 of tC, 2 * item 1 of tC) into tAngle
+   put trunc(xtExFloor(tAngle / pi * 4 + 0.25)) into sDir
+   if sDir < 0 then put 8 - abs(sDir) into sDir
+end xtExUpdate
+
+function xtExFloor pX
+   if pX = trunc(pX) or pX >= 0 then return trunc(pX)
+   return trunc(pX) - 1
+end xtExFloor
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawGrid 10, 1
+   xt3d_DrawBillboardPro sCamera, sTex, sAnim * 24, sDir * 24, 24, 24, 0, 0, 0, 0, 1, 0, 1, 1, 0.5, 0, 0, 255,255,255,255
+   xt3d_EndMode3D
+   xt3d_DrawText "animation: " & sAnim, 10, 10, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "direction frame: " & sDir, 10, 40, 20, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sTex
+   put 0 into sCamera
+end xtExFree
