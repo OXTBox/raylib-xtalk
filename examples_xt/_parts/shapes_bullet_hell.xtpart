@@ -1,0 +1,137 @@
+name: shapes_bullet_hell
+shows: rings of bullets fired from a spinning magic circle, drawn as one small texture each (or as circles).
+keys: Right/Left or D/A rows, Up/Down or W/S speed, Z/X spawn wait, hold Space to twist, Enter draw method, C clear.
+---
+constant kRadius = 10
+constant kKeyRight = 262
+constant kKeyLeft = 263
+constant kKeyDown = 264
+constant kKeyUp = 265
+constant kKeyW = 87
+constant kKeyA = 65
+constant kKeyS = 83
+constant kKeyD = 68
+constant kKeyZ = 90
+constant kKeyX = 88
+constant kKeyC = 67
+constant kKeyEnter = 257
+constant kKeySpace = 32
+
+local sCount, sBX, sBY, sVX, sVY, sBlue   -- the live bullets 1..sCount (the C keeps dead ones in its array
+                                           -- until C; here they are dropped at once, the same on screen)
+local sSpeed, sRows, sBase, sTurn, sWait, sTimer, sMagic, sRT, sTex, sTextures
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - bullet hell (xTalk)"
+   xt3d_ClearWindowState 128
+   put 0 into sCount
+   put 3 into sSpeed
+   put 6 into sRows
+   put 0 into sBase
+   put 5 into sTurn
+   put 2 into sWait
+   put sWait into sTimer
+   put 0 into sMagic
+   put true into sTextures
+   -- one bullet, drawn once into a 24 x 24 texture (white: tinted red or blue when drawn)
+   put xt3d_LoadRenderTexture(24, 24) into sRT
+   put xt3d_RenderTextureGetTexture(sRT) into sTex
+   xt3d_BeginTextureMode sRT
+   xt3d_DrawCircle 12, 12, kRadius, 255,255,255,255
+   xt3d_DrawCircleLines 12, 12, kRadius, 0,0,0,255
+   xt3d_EndTextureMode
+end xtExSetup
+
+on xtExUpdate
+   local tRow, tDir, i, j, tPerRow
+   subtract 1 from sTimer
+   if sTimer < 0 then
+      put sWait into sTimer
+      put 360 / sRows into tPerRow
+      repeat with tRow = 0 to sRows - 1
+         add 1 to sCount
+         put 400 into sBX[sCount]
+         put 225 into sBY[sCount]
+         put (tRow mod 2 is 1) into sBlue[sCount]
+         put (sBase + tPerRow * tRow) * pi / 180 into tDir
+         put sSpeed * cos(tDir) into sVX[sCount]
+         put sSpeed * sin(tDir) into sVY[sCount]
+      end repeat
+      add sTurn to sBase
+   end if
+   put 0 into j   -- move, and keep only the bullets still near the screen
+   repeat with i = 1 to sCount
+      add sVX[i] to sBX[i]
+      add sVY[i] to sBY[i]
+      if sBX[i] < -kRadius * 2 or sBX[i] > 800 + kRadius * 2 or sBY[i] < -kRadius * 2 or sBY[i] > 450 + kRadius * 2 then
+         next repeat
+      end if
+      add 1 to j
+      if j is not i then
+         put sBX[i] into sBX[j]
+         put sBY[i] into sBY[j]
+         put sVX[i] into sVX[j]
+         put sVY[i] into sVY[j]
+         put sBlue[i] into sBlue[j]
+      end if
+   end repeat
+   put j into sCount
+   if (xt3d_IsKeyPressed(kKeyRight) or xt3d_IsKeyPressed(kKeyD)) and sRows < 359 then add 1 to sRows
+   if (xt3d_IsKeyPressed(kKeyLeft) or xt3d_IsKeyPressed(kKeyA)) and sRows > 1 then subtract 1 from sRows
+   if xt3d_IsKeyPressed(kKeyUp) or xt3d_IsKeyPressed(kKeyW) then add 0.25 to sSpeed
+   if (xt3d_IsKeyPressed(kKeyDown) or xt3d_IsKeyPressed(kKeyS)) and sSpeed > 0.5 then subtract 0.25 from sSpeed
+   if xt3d_IsKeyPressed(kKeyZ) and sWait > 1 then subtract 1 from sWait
+   if xt3d_IsKeyPressed(kKeyX) then add 1 to sWait
+   if xt3d_IsKeyPressed(kKeyEnter) then put not sTextures into sTextures
+   if xt3d_IsKeyDown(kKeySpace) then put (sTurn + 1) mod 360 into sTurn
+   if xt3d_IsKeyPressed(kKeyC) then put 0 into sCount
+end xtExUpdate
+
+on xtExDraw
+   local i
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   add 1 to sMagic
+   xt3d_DrawRectanglePro 400, 225, 120, 120, 60, 60, sMagic, 200,122,255,255   -- PURPLE
+   xt3d_DrawRectanglePro 400, 225, 120, 120, 60, 60, sMagic + 45, 200,122,255,255
+   xt3d_DrawCircleLines 400, 225, 70, 0,0,0,255
+   xt3d_DrawCircleLines 400, 225, 50, 0,0,0,255
+   xt3d_DrawCircleLines 400, 225, 30, 0,0,0,255
+   repeat with i = 1 to sCount
+      if sTextures then
+         if sBlue[i] then
+            xt3d_DrawTexture sTex, trunc(sBX[i] - 12), trunc(sBY[i] - 12), 0,121,241,255   -- BLUE
+         else
+            xt3d_DrawTexture sTex, trunc(sBX[i] - 12), trunc(sBY[i] - 12), 230,41,55,255   -- RED
+         end if
+      else
+         if sBlue[i] then
+            xt3d_DrawCircleV sBX[i], sBY[i], kRadius, 0,121,241,255
+         else
+            xt3d_DrawCircleV sBX[i], sBY[i], kRadius, 230,41,55,255
+         end if
+         xt3d_DrawCircleLinesV sBX[i], sBY[i], kRadius, 0,0,0,255
+      end if
+   end repeat
+   xt3d_DrawRectangle 10, 10, 280, 150, 0,0,0,200
+   xt3d_DrawText "Controls:", 20, 20, 10, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText "- Right/Left or A/D: Change rows number", 40, 40, 10, 200,200,200,255
+   xt3d_DrawText "- Up/Down or W/S: Change bullet speed", 40, 60, 10, 200,200,200,255
+   xt3d_DrawText "- Z or X: Change spawn cooldown", 40, 80, 10, 200,200,200,255
+   xt3d_DrawText "- Space (Hold): Change the angle increment", 40, 100, 10, 200,200,200,255
+   xt3d_DrawText "- Enter: Switch draw method (Performance)", 40, 120, 10, 200,200,200,255
+   xt3d_DrawText "- C: Clear bullets", 40, 140, 10, 200,200,200,255
+   xt3d_DrawRectangle 610, 10, 170, 30, 0,0,0,200
+   if sTextures then
+      xt3d_DrawText "Draw method: DrawTexture(*)", 620, 20, 10, 0,228,48,255   -- GREEN
+   else
+      xt3d_DrawText "Draw method: DrawCircle(*)", 620, 20, 10, 230,41,55,255   -- RED
+   end if
+   xt3d_DrawRectangle 135, 410, 530, 30, 0,0,0,200
+   xt3d_DrawText format("[ FPS: %d, Bullets: %d, Rows: %d, Bullet speed: %.2f, Angle increment per frame: %d, Cooldown: %.0f ]", \
+         xt3d_GetFPS(), sCount, sRows, sSpeed, sTurn, sWait), 155, 420, 10, 0,228,48,255
+end xtExDraw
+
+on xtExFree
+   if sRT > 0 then xt3d_UnloadRenderTexture sRT
+   put 0 into sRT
+end xtExFree

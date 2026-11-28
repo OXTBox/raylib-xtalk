@@ -1,0 +1,137 @@
+name: shapes_simple_particles
+shows: particles of water (falling), smoke (rising, growing, fading) or fire (flickering, shrinking, reddening).
+keys: Up/Down emission rate, Left/Right water / smoke / fire, hold the left mouse button to move the emitter.
+---
+constant kLeft = 0
+constant kKeyRight = 262
+constant kKeyLeft = 263
+constant kKeyDown = 264
+constant kKeyUp = 265
+constant kMax = 3000
+
+local sRate, sType, sEmX, sEmY, sN   -- the living particles 1..sN
+local sPX, sPY, sVX, sVY, sRad, sCol, sLife, sKind
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - simple particles (xTalk)"
+   xt3d_ClearWindowState 128
+   put -2 into sRate   -- below 0: one every -rate frames on average; 0 or more: rate + 1 a frame
+   put 1 into sType    -- 1 water, 2 smoke, 3 fire
+   put 400 into sEmX
+   put 225 into sEmY
+   put 0 into sN
+end xtExSetup
+
+command xtExEmit
+   local tSpeed, tDir
+   if sN >= kMax then exit xtExEmit
+   add 1 to sN
+   put sEmX into sPX[sN]
+   put sEmY into sPY[sN]
+   put 0 into sLife[sN]
+   put sType into sKind[sN]
+   put (random(10) - 1) / 5 into tSpeed   -- rand() % 10 / 5
+   switch sType
+      case 1
+         put 5 into sRad[sN]
+         put "0,121,241,255" into sCol[sN]   -- BLUE
+         break
+      case 2
+         put 7 into sRad[sN]
+         put "130,130,130,255" into sCol[sN]   -- GRAY
+         break
+      case 3
+         put 10 into sRad[sN]
+         put "253,249,0,255" into sCol[sN]   -- YELLOW
+         put tSpeed / 10 into tSpeed
+         break
+   end switch
+   put (random(360) - 1) * pi / 180 into tDir
+   put tSpeed * cos(tDir) into sVX[sN]
+   put tSpeed * sin(tDir) into sVY[sN]
+end xtExEmit
+
+on xtExUpdate
+   local i, j, tAlive, tC
+   if sRate < 0 then
+      if random(-sRate) is 1 then
+         xtExEmit
+      end if
+   else
+      repeat sRate + 1 times
+         xtExEmit
+      end repeat
+   end if
+   put 0 into j   -- move each one; keep the living, in order (the C's ring buffer does the same)
+   repeat with i = 1 to sN
+      add 1 / 60 to sLife[i]
+      put true into tAlive
+      put sCol[i] into tC
+      switch sKind[i]
+         case 1   -- water falls
+            add sVX[i] to sPX[i]
+            add 0.2 to sVY[i]
+            add sVY[i] to sPY[i]
+            break
+         case 2   -- smoke rises, grows, fades
+            add sVX[i] to sPX[i]
+            subtract 0.05 from sVY[i]
+            add sVY[i] to sPY[i]
+            add 0.5 to sRad[i]
+            subtract 4 from item 4 of tC
+            if item 4 of tC < 4 then put false into tAlive
+            break
+         case 3   -- fire flickers, rises, shrinks, turns red
+            add sVX[i] + cos(sLife[i] * 215) to sPX[i]
+            subtract 0.05 from sVY[i]
+            add sVY[i] to sPY[i]
+            subtract 0.15 from sRad[i]
+            subtract 3 from item 2 of tC
+            if sRad[i] <= 0.02 then put false into tAlive
+            break
+      end switch
+      if sPX[i] < -sRad[i] or sPX[i] > 800 + sRad[i] or sPY[i] < -sRad[i] or sPY[i] > 450 + sRad[i] then put false into tAlive
+      if not tAlive then next repeat
+      add 1 to j
+      put sPX[i] into sPX[j]
+      put sPY[i] into sPY[j]
+      put sVX[i] into sVX[j]
+      put sVY[i] into sVY[j]
+      put sRad[i] into sRad[j]
+      put tC into sCol[j]
+      put sLife[i] into sLife[j]
+      put sKind[i] into sKind[j]
+   end repeat
+   put j into sN
+   if xt3d_IsKeyPressed(kKeyUp) then add 1 to sRate
+   if xt3d_IsKeyPressed(kKeyDown) then subtract 1 from sRate
+   if xt3d_IsKeyPressed(kKeyRight) then put sType mod 3 + 1 into sType
+   if xt3d_IsKeyPressed(kKeyLeft) then put (sType + 1) mod 3 + 1 into sType
+   if xt3d_IsMouseButtonDown(kLeft) then
+      put xt3d_GetMouseX() into sEmX
+      put xt3d_GetMouseY() into sEmY
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local i, tC
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat with i = 1 to sN
+      put sCol[i] into tC
+      xt3d_DrawCircleV sPX[i], sPY[i], sRad[i], item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   end repeat
+   xt3d_DrawRectangle 5, 5, 315, 75, 102,191,255,127   -- Fade(SKYBLUE, 0.5)
+   xt3d_DrawRectangleLines 5, 5, 315, 75, 0,121,241,255   -- BLUE
+   xt3d_DrawText "CONTROLS:", 15, 15, 10, 0,0,0,255
+   xt3d_DrawText "UP/DOWN: Change Particle Emission Rate", 15, 35, 10, 0,0,0,255
+   xt3d_DrawText "LEFT/RIGHT: Change Particle Type (Water, Smoke, Fire)", 15, 55, 10, 0,0,0,255
+   if sRate < 0 then
+      xt3d_DrawText format("Particles every %d frames | Type: %s", -sRate, item sType of "WATER,SMOKE,FIRE"), 15, 95, 10, 80,80,80,255
+   else
+      xt3d_DrawText format("%d Particles per frame | Type: %s", sRate + 1, item sType of "WATER,SMOKE,FIRE"), 15, 95, 10, 80,80,80,255
+   end if
+   xt3d_DrawFPS 800 - 80, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree
