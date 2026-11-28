@@ -1,0 +1,65 @@
+name: core_window_letterbox
+shows: a 640 x 480 game picture scaled to fit a window you can resize, with black bars, and the mouse in game pixels.
+keys: Space new colours; drag the raylib window's edge to resize it.
+---
+constant kGW = 640
+constant kGH = 480
+constant kKeySpace = 32
+
+local sTarget, sTex, sColA
+
+on xtExSetup
+   -- FLAG_WINDOW_RESIZABLE; the C also asks for VSYNC, left out here: LiveCode's send timer paces the frames
+   xt3d_SetConfigFlags 4
+   xt3d_InitWindow 800, 450, "raylib [core] example - window letterbox (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_SetWindowMinSize 320, 240
+   put xt3d_LoadRenderTexture(kGW, kGH) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sTex
+   xt3d_SetTextureFilter sTex, 1   -- TEXTURE_FILTER_BILINEAR
+   xtExColours
+end xtExSetup
+
+command xtExColours
+   local i
+   repeat with i = 0 to 9
+      put xt3d_GetRandomValue(100, 250), xt3d_GetRandomValue(50, 150), xt3d_GetRandomValue(10, 100), 255 into sColA[i]
+   end repeat
+end xtExColours
+
+on xtExUpdate
+   local tScale, tMX, tMY, tVX, tVY, i, tC
+   put min(xt3d_GetScreenWidth() / kGW, xt3d_GetScreenHeight() / kGH) into tScale
+   if xt3d_IsKeyPressed(kKeySpace) then xtExColours
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   -- the mouse in game pixels, kept inside the game picture (Vector2Clamp)
+   put max(0, min(kGW, (tMX - (xt3d_GetScreenWidth() - kGW * tScale) * 0.5) / tScale)) into tVX
+   put max(0, min(kGH, (tMY - (xt3d_GetScreenHeight() - kGH * tScale) * 0.5) / tScale)) into tVY
+   xt3d_BeginTextureMode sTarget
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat with i = 0 to 9
+      put sColA[i] into tC
+      xt3d_DrawRectangle 0, (kGH div 10) * i, kGW, kGH div 10, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   end repeat
+   xt3d_DrawText "If executed inside a window," & return & "you can resize the window," & return & \
+         "and see the screen scaling!", 10, 25, 20, 255,255,255,255
+   xt3d_DrawText format("Default Mouse: [%i , %i]", trunc(tMX), trunc(tMY)), 350, 25, 20, 0,228,48,255   -- GREEN
+   xt3d_DrawText format("Virtual Mouse: [%i , %i]", trunc(tVX), trunc(tVY)), 350, 55, 20, 253,249,0,255   -- YELLOW
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   local tScale, tW, tH
+   put min(xt3d_GetScreenWidth() / kGW, xt3d_GetScreenHeight() / kGH) into tScale
+   put kGW * tScale into tW
+   put kGH * tScale into tH
+   xt3d_ClearBackground 0,0,0,255   -- BLACK bars
+   xt3d_DrawTexturePro sTex, 0, 0, kGW, -kGH, (xt3d_GetScreenWidth() - tW) * 0.5, (xt3d_GetScreenHeight() - tH) * 0.5, \
+         tW, tH, 0, 0, 0, 255,255,255,255
+end xtExDraw
+
+on xtExFree
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   put 0 into sTarget
+end xtExFree

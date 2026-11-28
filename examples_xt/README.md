@@ -79,6 +79,9 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | text/text_format_text | numbers formatted into text | - |
 | shapes/shapes_vector_angle | angle between vectors, or of a line | mouse, right drag, Space |
 | core/core_2d_camera_platformer | platformer, five camera follow modes | arrows, Space, wheel, R, C |
+| core/core_smooth_pixelperfect | a pixel world scaled up, smooth camera | S, O |
+| textures/textures_fog_of_war | fog of war with soft edges | arrows |
+| core/core_window_letterbox | a fixed game picture in a resizable window | Space, resize |
 
 ## Check here (WSL, no window)
 

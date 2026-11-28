@@ -1,0 +1,82 @@
+name: core_smooth_pixelperfect
+shows: a 160 x 90 pixel world scaled up, with the camera's leftover fraction of a pixel moved smoothly on screen.
+keys: S smoothing on/off, O overscan on/off.
+---
+constant kVW = 160
+constant kVH = 90
+constant kKeyS = 83
+constant kKeyO = 79
+
+local sRatio, sWorldCam, sScreenCam, sTarget, sTex, sRotation, sSmooth, sOverscan
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - smooth pixelperfect (xTalk)"
+   xt3d_ClearWindowState 128
+   put 800 / kVW into sRatio
+   put xt3d_Camera2DCreate(0, 0, 0, 0, 0, 1) into sWorldCam   -- offset, target, rotation, zoom
+   put xt3d_Camera2DCreate(0, 0, 0, 0, 0, 1) into sScreenCam
+   put xt3d_LoadRenderTexture(kVW, kVH) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sTex
+   put 0 into sRotation
+   put true into sSmooth
+   put false into sOverscan
+end xtExSetup
+
+on xtExUpdate
+   local tCX, tCY, tWX, tWY
+   add 60 * xt3d_GetFrameTime() to sRotation   -- 60 degrees a second
+   put sin(xt3d_GetTime()) * 50 - 10 into tCX
+   put cos(xt3d_GetTime()) * 30 into tCY
+   -- the world camera takes the whole pixels; the screen camera the rest, scaled up
+   put trunc(tCX) into tWX
+   put trunc(tCY) into tWY
+   xt3d_Camera2DSet sWorldCam, 0, 0, tWX, tWY, 0, 1
+   xt3d_Camera2DSet sScreenCam, 0, 0, (tCX - tWX) * sRatio, (tCY - tWY) * sRatio, 0, 1
+   if xt3d_IsKeyPressed(kKeyS) then put not sSmooth into sSmooth
+   if xt3d_IsKeyPressed(kKeyO) then put not sOverscan into sOverscan
+
+   xt3d_BeginTextureMode sTarget
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode2D sWorldCam
+   xt3d_DrawRectanglePro 70, 35, 20, 20, 0, 0, sRotation, 0,0,0,255   -- BLACK
+   xt3d_DrawRectanglePro 90, 55, 30, 10, 0, 0, -sRotation, 230,41,55,255   -- RED
+   xt3d_DrawRectanglePro 80, 65, 15, 25, 0, 0, sRotation + 45, 0,121,241,255   -- BLUE
+   xt3d_EndMode2D
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   local tDest
+   if sOverscan then
+      put -sRatio, -sRatio, 800 + sRatio * 2, 450 + sRatio * 2 into tDest
+   else
+      put (800 - 800 / 1.25) / 2, (450 - 450 / 1.25) / 2, 800 / 1.25, 450 / 1.25 into tDest
+   end if
+   xt3d_ClearBackground 200,200,200,255   -- LIGHTGRAY
+   if sSmooth then xt3d_BeginMode2D sScreenCam
+   xt3d_DrawTexturePro sTex, 0, 0, kVW, -kVH, item 1 of tDest, item 2 of tDest, item 3 of tDest, item 4 of tDest, \
+         0, 0, 0, 255,255,255,255
+   if sSmooth then xt3d_EndMode2D
+   xt3d_DrawText "Screen resolution: 800x450", 10, 10, 20, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawText format("World resolution: %ix%i", kVW, kVH), 10, 40, 20, 0,117,44,255   -- DARKGREEN
+   if sSmooth then
+      xt3d_DrawText "Smooth: ON", 10, 450 - 60, 20, 230,41,55,255
+   else
+      xt3d_DrawText "Smooth: OFF", 10, 450 - 60, 20, 230,41,55,255
+   end if
+   if sOverscan then
+      xt3d_DrawText "Overscan: ON", 10, 450 - 30, 20, 230,41,55,255
+   else
+      xt3d_DrawText "Overscan: OFF", 10, 450 - 30, 20, 230,41,55,255
+   end if
+   xt3d_DrawFPS xt3d_GetScreenWidth() - 95, 10
+end xtExDraw
+
+on xtExFree
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   if sWorldCam > 0 then xt3d_Camera2DFree sWorldCam
+   if sScreenCam > 0 then xt3d_Camera2DFree sScreenCam
+   put 0 into sTarget
+   put 0 into sWorldCam
+   put 0 into sScreenCam
+end xtExFree
