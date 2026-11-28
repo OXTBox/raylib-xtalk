@@ -106,6 +106,20 @@ the mouse in the real raylib window. That needs Windows and the owner.
 4. Batch 4 (started 28 Nov: core/shapes/models; easings from reasings.h written as xTalk functions; text with a
    non-ASCII sign goes as UTF-8 bytes, textEncode(x, "UTF-8"), as raylib reads text as UTF-8): "yes + xTalk" rows, core and shapes first (TextFormat-only ones are nearly free), then models,
    textures, text, shaders (shaders need the `.fs/.vs` files from resources/shaders/glsl330), audio.
+   Batch 5 (28 Nov, 13 more, **119 built**): the rest of the no-bridge rows a hidden run can judge: text writing
+   anim, words alignment, input box, strings management; core random sequence, window web, undo redo, viewport
+   scaling, 3d camera fps, input virtual controls, storage values (values as text lines, not raylib's 4-byte
+   file: the Python engine has no binaryEncode); shapes easings testbed (all 28 easings); textures framebuffer
+   rendering. Left on purpose (8 rows "yes", not built):
+   - need his screen or hardware: core_input_gamepad, core_input_multitouch, core_highdpi_testbed,
+     core_highdpi_demo, core_monitor_detector, core_window_flags, core_keyboard_testbed, textures_clipboard_image;
+   - core_input_gestures, core_input_gestures_testbed: raylib detects gestures from its own mouse/touch events,
+     which a hidden run cannot feed (build them when they can be tried in a shown window);
+   - core_custom_frame_control: needs raylib built with SUPPORT_CUSTOM_FRAME_CONTROL (SwapScreenBuffer,
+     PollInputEvents by hand); the bridge's DLL is not.
+   Traps met: a parameter named `pI` is `pi` (LiveCode refuses it); a one-line `if` before `else if` takes that
+   else; a stepped `repeat with` runs one step past its end (LiveCode does this too); `item 1 of v ^ 2` is
+   (item 1 of v)^2 in LiveCode (the Python parser got it wrong: fixed 28 Nov).
 5. Then the missing rows, in the order of the unlock list above, once the owner adds those bridge calls.
 
 ## The table (all 227)
