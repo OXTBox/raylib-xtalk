@@ -138,6 +138,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | core/core_undo_redo | a 26-state undo ring: move, recolour, undo, redo | arrows, Space, Ctrl+Z, Ctrl+Y |
 | core/core_viewport_scaling | a game picture scaled into the window six ways | click < >, resize, mouse |
 | core/core_3d_camera_fps | a first-person body: speed, jump, crouch, head bob, lean (raymath in xTalk) | mouse look, WASD, Space, Left Ctrl |
+| shapes/shapes_easings_testbed | all 28 reasings.h easings (in xTalk) on a ball, one for x, one for y | arrows, Enter, Space, Q/W, A/S, T |
 
 ## Files (pictures, models, shaders)
 
