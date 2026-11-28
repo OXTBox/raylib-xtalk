@@ -1,0 +1,91 @@
+"""Make one of our xTalk raylib examples from its own part (x1-16, PLAN_OUR_EXAMPLES.md).
+
+    python3 -I tools/make_example_xt.py PART.xtpart [...]
+
+A part file:
+    name: core_scissor_test
+    shows: what it shows, one line
+    keys: the keys, one line ("none." when none)
+    raylib: the folder of raylib's examples (default ~/projects/LIB_BIN/raylib/6.5-dev-master/examples)
+    ---
+    constant ... / local ... / on xtExSetup ... on xtExUpdate ... on xtExDraw ... on xtExFree ...
+
+The header (credit line read from the raylib .c), the frame loop (copied from core_basic_window, the first
+example) and the stack title are written around it: examples_xt/<category>/<name>.livecodescript.
+A part may give its own `on xtExFrame` (an example with its own way to end): it then replaces the shared one.
+"""
+import os, re, sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EX = os.path.join(HERE, 'examples_xt')
+FIRST = os.path.join(EX, 'core', 'core_basic_window.livecodescript')
+MARK = '-------------------------------------------------------------------------- this example'
+
+
+def loop_part():
+    text = open(FIRST, encoding='utf-8').read()
+    start = text.index('constant kFrameMS')
+    end = text.index(MARK) + len(MARK)
+    return text[start:end]
+
+
+def handler(text, name):
+    m = re.search(r'(?ms)^on %s\b.*?^end %s\s*$' % (name, name), text)
+    return m.group(0) if m else None
+
+
+def make(part_path):
+    raw = open(part_path, encoding='utf-8').read()
+    head, _, body = raw.partition('\n---\n')
+    meta = dict(line.split(':', 1) for line in head.splitlines() if ':' in line)
+    meta = {k.strip(): v.strip() for k, v in meta.items()}
+    name = meta['name']
+    cat = name.split('_')[0]
+    src_dir = os.path.expanduser(meta.get('raylib', '~/projects/LIB_BIN/raylib/6.5-dev-master/examples'))
+    c = open(os.path.join(src_dir, cat, name + '.c'), encoding='utf-8', errors='replace').read()
+    cr = re.search(r'Copyright \(c\)[^\n]*', c)
+    credit = cr.group(0).strip() if cr else 'Copyright (c) Ramon Santamaria (@raysan5)'
+    words = name.split('_', 1)[1].replace('_', ' ')
+    title = 'raylib %s %s' % (cat, words)
+    loop = loop_part()
+    own_frame = handler(body, 'xtExFrame')
+    if own_frame:
+        loop = loop.replace(handler(loop, 'xtExFrame'), own_frame)
+        body = body.replace(own_frame, '').strip('\n') + '\n'
+    out = '''script "%(name)s"
+-- ===========================================================================================
+-- %(name)s: our xTalk version of the raylib example "%(name)s" (%(cat)s/%(name)s.c)
+-- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
+--
+-- What it shows: %(shows)s
+-- Keys: %(keys)s
+--       Esc or the raylib window's close box ends it; closing this small stack ends it too.
+--
+-- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
+--   1. Load xt3d once: Tools > Extension Builder > open C:\\xt3d\\extension\\xt3d.lcb > Test.
+--   2. Stop any other xt3d view (test bench, another example): only one raylib window at a time.
+--   3. File > Open Stack > this file. The example starts by itself.
+--      Run it again: type  xtExStart  in the Message Box; stop: xtExStop
+-- Also runs in the Python engine, hidden: xtalk_py/tools/run_example_xt.py %(name)s
+--
+-- Original example: raylib [%(cat)s] example "%(name)s"
+--   %(credit)s, zlib/libpng licence. Thanks to the raylib contributors:
+--   raylib is free to use, copy and change. This xTalk version: GPL-3.0, xAction 2026.
+-- Colours are raylib's named colours spelled as r,g,b,a numbers (the name is in the comment).
+-- ===========================================================================================
+
+''' % dict(name=name, cat=cat, shows=meta.get('shows', ''), keys=meta.get('keys', 'none.'), credit=credit)
+    loop = loop.replace('raylib core basic window', title)
+    out += loop.replace('"FOR OWNER | raylib core basic window', '"FOR OWNER | ' + title)
+    out += '\n\n' + body.strip('\n') + '\n'
+    out = out.replace('set the title of me to "FOR OWNER | raylib core basic window',
+                      'set the title of me to "FOR OWNER | ' + title)
+    dest = os.path.join(EX, cat, name + '.livecodescript')
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    open(dest, 'w', encoding='utf-8', newline='\n').write(out)
+    print('wrote', os.path.relpath(dest, HERE))
+
+
+if __name__ == '__main__':
+    for p in sys.argv[1:]:
+        make(p)
