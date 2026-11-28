@@ -1,0 +1,69 @@
+name: shapes_lines_drawing
+shows: drawing smooth lines with the mouse, the colour running through the rainbow as you move.
+keys: left drag draws, right drag erases, middle click clears, mouse wheel = line thickness.
+---
+constant kLeft = 0
+constant kRight = 1
+constant kMiddle = 2
+
+local sStartText, sPrevX, sPrevY, sCanvas, sTexture, sThick, sHue, sLeftDown
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - lines drawing (xTalk)"
+   xt3d_ClearWindowState 128
+   put true into sStartText
+   put xt3d_GetMouseX() into sPrevX
+   put xt3d_GetMouseY() into sPrevY
+   put xt3d_LoadRenderTexture(800, 450) into sCanvas
+   put xt3d_RenderTextureGetTexture(sCanvas) into sTexture
+   put 8 into sThick
+   put 0 into sHue
+   xtExClear
+end xtExSetup
+
+command xtExClear
+   xt3d_BeginTextureMode sCanvas
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_EndTextureMode
+end xtExClear
+
+on xtExUpdate
+   local tRightDown, tMX, tMY, tC
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   if xt3d_IsMouseButtonPressed(kLeft) and sStartText then put false into sStartText
+   if xt3d_IsMouseButtonPressed(kMiddle) then xtExClear
+   put xt3d_IsMouseButtonDown(kLeft) into sLeftDown
+   put xt3d_IsMouseButtonDown(kRight) into tRightDown
+   if sLeftDown or tRightDown then
+      if sLeftDown then
+         -- the hue moves with the distance the mouse went (Vector2Distance / 3)
+         add sqrt((tMX - sPrevX) ^ 2 + (tMY - sPrevY) ^ 2) / 3 to sHue
+         repeat while sHue >= 360
+            subtract 360 from sHue
+         end repeat
+         put xt3d_ColorFromHSV(sHue, 1, 1) into tC
+      else
+         put "245,245,245,255" into tC   -- RAYWHITE: the eraser
+      end if
+      xt3d_BeginTextureMode sCanvas
+      xt3d_DrawCircleV sPrevX, sPrevY, sThick / 2, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      xt3d_DrawCircleV tMX, tMY, sThick / 2, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      xt3d_DrawLineEx sPrevX, sPrevY, tMX, tMY, sThick, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      xt3d_EndTextureMode
+   end if
+   put max(1, min(500, sThick + xt3d_GetMouseWheelMove())) into sThick   -- Clamp
+   put tMX into sPrevX
+   put tMY into sPrevY
+end xtExUpdate
+
+on xtExDraw
+   xt3d_DrawTextureRec sTexture, 0, 0, 800, -450, 0, 0, 255,255,255,255   -- the canvas, upright
+   if not sLeftDown then xt3d_DrawCircleLinesV xt3d_GetMouseX(), xt3d_GetMouseY(), sThick / 2, 127,127,127,127
+   if sStartText then xt3d_DrawText "try clicking and dragging!", 275, 215, 20, 200,200,200,255   -- LIGHTGRAY
+end xtExDraw
+
+on xtExFree
+   if sCanvas > 0 then xt3d_UnloadRenderTexture sCanvas
+   put 0 into sCanvas
+end xtExFree

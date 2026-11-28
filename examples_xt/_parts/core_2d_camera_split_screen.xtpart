@@ -1,0 +1,100 @@
+name: core_2d_camera_split_screen
+shows: two 2D cameras, each following its own player, side by side in render textures.
+keys: W A S D move player 1 (red); arrow keys move player 2 (blue).
+---
+constant kSize = 40   -- PLAYER_SIZE
+constant kKeyW = 87
+constant kKeyA = 65
+constant kKeyS = 83
+constant kKeyD = 68
+constant kKeyRight = 262
+constant kKeyLeft = 263
+constant kKeyDown = 264
+constant kKeyUp = 265
+
+local sP1X, sP1Y, sP2X, sP2Y, sCam1, sCam2, sRT1, sRT2, sTex1, sTex2
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - 2d camera split screen (xTalk)"
+   xt3d_ClearWindowState 128
+   put 200 into sP1X
+   put 200 into sP1Y
+   put 250 into sP2X
+   put 200 into sP2Y
+   put xt3d_Camera2DCreate(200, 200, sP1X, sP1Y, 0, 1) into sCam1   -- offset, target, rotation, zoom
+   put xt3d_Camera2DCreate(200, 200, sP2X, sP2Y, 0, 1) into sCam2
+   put xt3d_LoadRenderTexture(400, 450) into sRT1
+   put xt3d_LoadRenderTexture(400, 450) into sRT2
+   put xt3d_RenderTextureGetTexture(sRT1) into sTex1
+   put xt3d_RenderTextureGetTexture(sRT2) into sTex2
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyDown(kKeyS) then
+      add 3 to sP1Y
+   else if xt3d_IsKeyDown(kKeyW) then
+      subtract 3 from sP1Y
+   end if
+   if xt3d_IsKeyDown(kKeyD) then
+      add 3 to sP1X
+   else if xt3d_IsKeyDown(kKeyA) then
+      subtract 3 from sP1X
+   end if
+   if xt3d_IsKeyDown(kKeyUp) then
+      subtract 3 from sP2Y
+   else if xt3d_IsKeyDown(kKeyDown) then
+      add 3 to sP2Y
+   end if
+   if xt3d_IsKeyDown(kKeyRight) then
+      add 3 to sP2X
+   else if xt3d_IsKeyDown(kKeyLeft) then
+      subtract 3 from sP2X
+   end if
+   xt3d_Camera2DSet sCam1, 200, 200, sP1X, sP1Y, 0, 1
+   xt3d_Camera2DSet sCam2, 200, 200, sP2X, sP2Y, 0, 1
+   xtExDrawView sRT1, sCam1, "PLAYER1: W/S/A/D to move", "190,33,55,255"   -- MAROON
+   xtExDrawView sRT2, sCam2, "PLAYER2: UP/DOWN/LEFT/RIGHT to move", "0,82,172,255"   -- DARKBLUE
+end xtExUpdate
+
+-- one player's half: the grid with its cell names, both players, the label
+command xtExDrawView pRT, pCam, pLabel, pColor
+   local i, j
+   xt3d_BeginTextureMode pRT
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode2D pCam
+   repeat with i = 0 to 800 div kSize
+      xt3d_DrawLineV kSize * i, 0, kSize * i, 450, 200,200,200,255   -- LIGHTGRAY
+   end repeat
+   repeat with i = 0 to 450 div kSize
+      xt3d_DrawLineV 0, kSize * i, 800, kSize * i, 200,200,200,255
+   end repeat
+   repeat with i = 0 to 800 div kSize - 1
+      repeat with j = 0 to 450 div kSize - 1
+         xt3d_DrawText "[" & i & "," & j & "]", 10 + kSize * i, 15 + kSize * j, 10, 200,200,200,255
+      end repeat
+   end repeat
+   xt3d_DrawRectangleRec sP1X, sP1Y, kSize, kSize, 230,41,55,255   -- RED
+   xt3d_DrawRectangleRec sP2X, sP2Y, kSize, kSize, 0,121,241,255   -- BLUE
+   xt3d_EndMode2D
+   xt3d_DrawRectangle 0, 0, 400, 30, 245,245,245,153   -- Fade(RAYWHITE, 0.6)
+   xt3d_DrawText pLabel, 10, 10, 10, item 1 of pColor, item 2 of pColor, item 3 of pColor, item 4 of pColor
+   xt3d_EndTextureMode
+end xtExDrawView
+
+on xtExDraw
+   xt3d_ClearBackground 0,0,0,255   -- BLACK
+   xt3d_DrawTextureRec sTex1, 0, 0, 400, -450, 0, 0, 255,255,255,255
+   xt3d_DrawTextureRec sTex2, 0, 0, 400, -450, 400, 0, 255,255,255,255
+   xt3d_DrawRectangle 400 - 2, 0, 4, 450, 200,200,200,255   -- LIGHTGRAY
+end xtExDraw
+
+on xtExFree
+   if sRT1 > 0 then xt3d_UnloadRenderTexture sRT1
+   if sRT2 > 0 then xt3d_UnloadRenderTexture sRT2
+   if sCam1 > 0 then xt3d_Camera2DFree sCam1
+   if sCam2 > 0 then xt3d_Camera2DFree sCam2
+   put 0 into sRT1
+   put 0 into sRT2
+   put 0 into sCam1
+   put 0 into sCam2
+end xtExFree
