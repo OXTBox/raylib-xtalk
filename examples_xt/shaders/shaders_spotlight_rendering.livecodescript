@@ -128,9 +128,13 @@ on xtExSetup
    repeat with i = 1 to kStars
       xtExResetStar i
    end repeat
-   repeat with m = 1 to 400   -- run the stars for a while first (screenWidth / 2 steps), so they fill the screen
-      repeat with i = 1 to kStars
-         xtExMoveStar i
+   -- run the stars for a while first (screenWidth / 2 steps), so they fill the screen: one star at a time, its
+   -- 400 steps worked out in one go (the same as stepping all stars 400 times: they do not meet)
+   repeat with i = 1 to kStars
+      repeat with m = 1 to 400
+         add sVX[i] to sSX[i]
+         add sVY[i] to sSY[i]
+         if sSX[i] < 0 or sSX[i] > 800 or sSY[i] < 0 or sSY[i] > 450 then xtExResetStar i
       end repeat
    end repeat
    put 0 into sFrames
@@ -168,17 +172,13 @@ command xtExResetStar i
    add sVY[i] * 8 to sSY[i]
 end xtExResetStar
 
-command xtExMoveStar i
-   add sVX[i] to sSX[i]
-   add sVY[i] to sSY[i]
-   if sSX[i] < 0 or sSX[i] > 800 or sSY[i] < 0 or sSY[i] > 450 then xtExResetStar i
-end xtExMoveStar
-
 on xtExUpdate
    local i
    add 1 to sFrames
    repeat with i = 1 to kStars
-      xtExMoveStar i
+      add sVX[i] to sSX[i]
+      add sVY[i] to sSY[i]
+      if sSX[i] < 0 or sSX[i] > 800 or sSY[i] < 0 or sSY[i] > 450 then xtExResetStar i
    end repeat
    repeat with i = 0 to kSpots - 1
       if i is 0 then   -- the shader counts y from the bottom

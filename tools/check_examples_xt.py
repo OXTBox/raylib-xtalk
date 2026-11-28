@@ -81,6 +81,11 @@ def stubs(man):
         if not f['returns']:
             out += ['on %s' % name, 'end %s' % name]
             continue
+        if name.lower() == 'xt3d_getrandomvalue':   # a real random whole number, as raylib's: a loop that waits
+            out += ['function %s pMin, pMax' % name,   # for a big enough value (spotlight speeds) must end
+                    '   if pMax < pMin then return pMin',
+                    '   return random(pMax - pMin + 1) + pMin - 1', 'end %s' % name]
+            continue
         if name in STUB_ANSWERS:
             v = STUB_ANSWERS[name]
         elif f['returns'] == 'b':
