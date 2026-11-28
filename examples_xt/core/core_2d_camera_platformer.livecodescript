@@ -3,7 +3,7 @@ script "core_2d_camera_platformer"
 -- core_2d_camera_platformer: our xTalk version of the raylib example "core_2d_camera_platformer" (core/core_2d_camera_platformer.c)
 -- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
 --
--- What it shows: a small platformer and five ways a 2D camera can follow the player (centre, clamped to the map, smooth,
+-- What it shows: a small platformer and five ways a 2D camera can follow the player (centre, clamped to the map, smooth, even out on landing, pushed at the edges).
 -- Keys: Left/Right move, Space jumps, wheel zooms, R resets, C changes the camera mode.
 --       Esc or the raylib window's close box ends it; closing this small stack ends it too.
 --

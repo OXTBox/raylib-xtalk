@@ -38,8 +38,14 @@ def handler(text, name):
 def make(part_path):
     raw = open(part_path, encoding='utf-8').read()
     head, _, body = raw.partition('\n---\n')
-    meta = dict(line.split(':', 1) for line in head.splitlines() if ':' in line)
-    meta = {k.strip(): v.strip() for k, v in meta.items()}
+    meta, last = {}, None
+    for line in head.splitlines():          # an indented line goes on with the line above it
+        if line[:1] in (' ', '\t') and last is not None:
+            meta[last] += ' ' + line.strip()
+        elif ':' in line:
+            last, v = line.split(':', 1)
+            last = last.strip()
+            meta[last] = v.strip()
     name = meta['name']
     cat = name.split('_')[0]
     src_dir = os.path.expanduser(meta.get('raylib', '~/projects/LIB_BIN/raylib/6.5-dev-master/examples'))

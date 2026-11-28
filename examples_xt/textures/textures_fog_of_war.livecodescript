@@ -3,7 +3,7 @@ script "textures_fog_of_war"
 -- textures_fog_of_war: our xTalk version of the raylib example "textures_fog_of_war" (textures/textures_fog_of_war.c)
 -- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
 --
--- What it shows: fog of war: a 25 x 15 tile map, black where never seen, dimmed where seen before, clear around the player.
+-- What it shows: fog of war: a 25 x 15 tile map, black where never seen, dimmed where seen before, clear around the player. The fog is a 25 x 15 pixel texture stretched over the map with smoothing, so its edges are soft.
 -- Keys: arrow keys move.
 --       Esc or the raylib window's close box ends it; closing this small stack ends it too.
 --
