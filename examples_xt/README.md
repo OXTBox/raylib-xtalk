@@ -143,6 +143,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | core/core_input_virtual_controls | an on-screen D-pad moving the player | hold left mouse or touch on an arrow |
 | text/text_input_box | a nine-letter input box with a blinking cursor | mouse over it, type, Backspace |
 | core/core_storage_values | two numbers saved beside the stack and loaded back (as text lines) | R, Enter, Space |
+| text/text_strings_management | text pieces to grab, throw, slice, shatter, glue, split at a typed letter | left drag, right click, Shift, Ctrl, middle click, 1-6, letters |
 
 ## Files (pictures, models, shaders)
 
