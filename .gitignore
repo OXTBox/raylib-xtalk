@@ -18,3 +18,4 @@ __pycache__/
 # files the examples write beside themselves when run (core_storage_values, textures_mouse_painting)
 examples_xt/**/storage.data
 examples_xt/**/my_amazing_texture_painting.png
+/storage.data
