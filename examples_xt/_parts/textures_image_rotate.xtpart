@@ -1,0 +1,42 @@
+name: textures_image_rotate
+shows: the logo turned in memory (ImageRotate) by 45, 90 and -90 degrees, one at a time.
+keys: left click or Right shows the next one.
+---
+local sTex
+
+on xtExSetup
+   local tImage, tDeg, i
+   xt3d_InitWindow 800, 450, "raylib [textures] example - image rotate (xTalk)"
+   xt3d_ClearWindowState 128
+   put 0 into i
+   repeat for each item tDeg in "45,90,-90"
+      add 1 to i
+      put xt3d_LoadImage(xtExResource("raylib_logo.png")) into tImage
+      xt3d_ImageRotate tImage, tDeg
+      put xt3d_LoadTextureFromImage(tImage) into sTex[i]
+      xt3d_UnloadImage tImage
+   end repeat
+   put 1 into sTex["now"]
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsMouseButtonPressed(0) or xt3d_IsKeyPressed(262) then   -- MOUSE_BUTTON_LEFT, KEY_RIGHT
+      put sTex["now"] mod 3 + 1 into sTex["now"]
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tTex
+   put sTex[sTex["now"]] into tTex
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture tTex, 400 - (item 2 of xt3d_TextureInfo(tTex)) div 2, 225 - (item 3 of xt3d_TextureInfo(tTex)) div 2, 255,255,255,255
+   xt3d_DrawText "Press LEFT MOUSE BUTTON to rotate the image clockwise", 250, 420, 10, 80,80,80,255   -- DARKGRAY
+end xtExDraw
+
+on xtExFree
+   local i
+   repeat with i = 1 to 3
+      if sTex[i] > 0 then xt3d_UnloadTexture sTex[i]
+   end repeat
+   put empty into sTex
+end xtExFree

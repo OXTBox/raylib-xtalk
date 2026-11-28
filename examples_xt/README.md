@@ -108,6 +108,11 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_to_image | texture read back into an image and made a texture again | - |
 | textures/textures_background_scrolling | three street layers scrolling (parallax) | - |
 | textures/textures_blend_modes | foreground over background in four blend modes | Space |
+| textures/textures_particles_blending | 200 smoke puffs falling from the mouse | mouse, Space |
+| textures/textures_image_rotate | the logo turned 45, 90, -90 degrees in memory | left click, Right |
+| textures/textures_image_channel | a picture split into red, green, blue, alpha | - |
+| textures/textures_srcrec_dstrec | one sprite frame drawn big and spinning | - |
+| textures/textures_npatch_drawing | button pictures stretched by their middles | mouse |
 
 ## Files (pictures, models, shaders)
 

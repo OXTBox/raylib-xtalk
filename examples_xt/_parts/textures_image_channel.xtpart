@@ -1,0 +1,57 @@
+name: textures_image_channel
+shows: a picture split into its red, green, blue and alpha channels (ImageFromChannel), each drawn tinted, over a checked background.
+keys: none.
+---
+local sTex, sW, sH
+
+on xtExSetup
+   local tImage, tAlpha, tChan, i, tBack
+   xt3d_InitWindow 800, 450, "raylib [textures] example - image channel (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadImage(xtExResource("fudesumi.png")) into tImage   -- (c) Fudesumi by Eiden Marsal
+   put item 1 of xt3d_ImageInfo(tImage) into sW
+   put item 2 of xt3d_ImageInfo(tImage) into sH
+   put xt3d_ImageFromChannel(tImage, 3) into tAlpha
+   xt3d_ImageAlphaMask tAlpha, tAlpha
+   repeat with i = 0 to 2   -- red, green, blue
+      put xt3d_ImageFromChannel(tImage, i) into tChan
+      xt3d_ImageAlphaMask tChan, tAlpha
+      put xt3d_LoadTextureFromImage(tChan) into sTex[i]
+      xt3d_UnloadImage tChan
+   end repeat
+   put xt3d_LoadTextureFromImage(tAlpha) into sTex["alpha"]
+   put xt3d_LoadTextureFromImage(tImage) into sTex["whole"]
+   put xt3d_GenImageChecked(800, 450, 800 div 20, 450 div 20, 255,161,0,255, 253,249,0,255) into tBack   -- ORANGE, YELLOW
+   put xt3d_LoadTextureFromImage(tBack) into sTex["back"]
+   xt3d_UnloadImage tBack
+   xt3d_UnloadImage tAlpha
+   xt3d_UnloadImage tImage
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   local tW, tH
+   put sW * 0.8 into tW
+   put sH * 0.8 into tH
+   xt3d_DrawTexture sTex["back"], 0, 0, 255,255,255,255
+   xtExPart sTex["whole"], 50, 10, tW, tH, "255,255,255,255"
+   xtExPart sTex[0], 410, 10, tW / 2, tH / 2, "230,41,55,255"   -- RED
+   xtExPart sTex[1], 600, 10, tW / 2, tH / 2, "0,228,48,255"   -- GREEN
+   xtExPart sTex[2], 410, 230, tW / 2, tH / 2, "0,121,241,255"   -- BLUE
+   xtExPart sTex["alpha"], 600, 230, tW / 2, tH / 2, "255,255,255,255"
+end xtExDraw
+
+command xtExPart pTex, pX, pY, pW, pH, pTint
+   xt3d_DrawTexturePro pTex, 0, 0, sW, sH, pX, pY, pW, pH, 0, 0, 0, \
+         item 1 of pTint, item 2 of pTint, item 3 of pTint, item 4 of pTint
+end xtExPart
+
+on xtExFree
+   local tKey
+   repeat for each key tKey in sTex
+      if sTex[tKey] > 0 then xt3d_UnloadTexture sTex[tKey]
+   end repeat
+   put empty into sTex
+end xtExFree

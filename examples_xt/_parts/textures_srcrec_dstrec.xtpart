@@ -1,0 +1,31 @@
+name: textures_srcrec_dstrec
+shows: one frame cut from a sprite sheet (source rectangle), drawn twice its size and spinning round its middle (destination rectangle + origin).
+keys: none.
+---
+local sTex, sFW, sFH, sRotation
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - srcrec dstrec (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("scarfy.png")) into sTex   -- (c) Scarfy spritesheet by Eiden Marsal
+   put (item 2 of xt3d_TextureInfo(sTex)) div 6 into sFW
+   put item 3 of xt3d_TextureInfo(sTex) into sFH
+   put 0 into sRotation
+end xtExSetup
+
+on xtExUpdate
+   add 1 to sRotation
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexturePro sTex, 0, 0, sFW, sFH, 400, 225, sFW * 2, sFH * 2, sFW, sFH, sRotation, 255,255,255,255
+   xt3d_DrawLine 400, 0, 400, 450, 130,130,130,255   -- GRAY
+   xt3d_DrawLine 0, 225, 800, 225, 130,130,130,255
+   xt3d_DrawText "(c) Scarfy spritesheet by Eiden Marsal", 800 - 220, 450 - 20, 10, 130,130,130,255
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sTex
+end xtExFree

@@ -1,0 +1,77 @@
+name: textures_particles_blending
+shows: a tail of 200 coloured smoke puffs falling from the mouse, fading; alpha or additive blending.
+keys: mouse (the tail follows it), Space switches alpha / additive blending.
+---
+constant kMax = 200
+
+local sTex, sTexW, sTexH, sX, sY, sRed, sGreen, sBlue, sAlpha, sSize, sRot, sActive, sBlend
+
+on xtExSetup
+   local i
+   xt3d_InitWindow 800, 450, "raylib [textures] example - particles blending (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("spark_flame.png")) into sTex
+   put item 2 of xt3d_TextureInfo(sTex) into sTexW
+   put item 3 of xt3d_TextureInfo(sTex) into sTexH
+   repeat with i = 1 to kMax
+      put 0 into sX[i]
+      put 0 into sY[i]
+      put xt3d_GetRandomValue(0, 255) into sRed[i]
+      put xt3d_GetRandomValue(0, 255) into sGreen[i]
+      put xt3d_GetRandomValue(0, 255) into sBlue[i]
+      put 1 into sAlpha[i]
+      put xt3d_GetRandomValue(1, 30) / 20 into sSize[i]
+      put xt3d_GetRandomValue(0, 360) into sRot[i]
+      put false into sActive[i]
+   end repeat
+   put 0 into sBlend   -- BLEND_ALPHA
+end xtExSetup
+
+on xtExUpdate
+   local i
+   -- one new puff a frame, from the first free one
+   repeat with i = 1 to kMax
+      if not sActive[i] then
+         put true into sActive[i]
+         put 1 into sAlpha[i]
+         put xt3d_GetMouseX() into sX[i]
+         put xt3d_GetMouseY() into sY[i]
+         exit repeat
+      end if
+   end repeat
+   repeat with i = 1 to kMax
+      if sActive[i] then
+         add 1.5 to sY[i]   -- gravity 3, halved
+         subtract 0.005 from sAlpha[i]
+         if sAlpha[i] <= 0 then put false into sActive[i]
+         add 2 to sRot[i]
+      end if
+   end repeat
+   if xt3d_IsKeyPressed(32) then put 1 - sBlend into sBlend   -- KEY_SPACE: alpha <-> additive
+end xtExUpdate
+
+on xtExDraw
+   local i, tW, tH
+   xt3d_ClearBackground 80,80,80,255   -- DARKGRAY
+   xt3d_BeginBlendMode sBlend
+   repeat with i = 1 to kMax
+      if sActive[i] then
+         put sTexW * sSize[i] into tW
+         put sTexH * sSize[i] into tH
+         xt3d_DrawTexturePro sTex, 0, 0, sTexW, sTexH, sX[i], sY[i], tW, tH, tW / 2, tH / 2, sRot[i], \
+               sRed[i], sGreen[i], sBlue[i], trunc(255 * sAlpha[i])   -- Fade(colour, alpha)
+      end if
+   end repeat
+   xt3d_EndBlendMode
+   xt3d_DrawText "PRESS SPACE to CHANGE BLENDING MODE", 180, 20, 20, 0,0,0,255   -- BLACK
+   if sBlend is 0 then
+      xt3d_DrawText "ALPHA BLENDING", 290, 450 - 40, 20, 0,0,0,255
+   else
+      xt3d_DrawText "ADDITIVE BLENDING", 280, 450 - 40, 20, 245,245,245,255   -- RAYWHITE
+   end if
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sTex
+end xtExFree
