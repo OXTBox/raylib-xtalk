@@ -99,6 +99,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shaders/shaders_model_shader | a grayscale shader on a 3D model | mouse, wheel |
 | shaders/shaders_custom_uniform | a swirl following the mouse | mouse |
 | shaders/shaders_postprocessing | twelve full-screen looks (bloom, blur, scanlines...) | Left/Right |
+| shaders/shaders_spotlight_rendering | three spotlights cut from the dark | mouse |
 
 ## Files (pictures, models, shaders)
 
