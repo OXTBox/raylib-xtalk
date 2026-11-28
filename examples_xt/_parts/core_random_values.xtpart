@@ -1,0 +1,29 @@
+name: core_random_values
+shows: a new random whole number from -8 to 5 every two seconds (raylib's GetRandomValue).
+keys: none.
+---
+local sValue, sFrames
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - random values (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_GetRandomValue(-8, 5) into sValue   -- both ends included
+   put 0 into sFrames
+end xtExSetup
+
+on xtExUpdate
+   add 1 to sFrames
+   if (sFrames div 120) mod 2 is 1 then   -- every 120 frames
+      put xt3d_GetRandomValue(-8, 5) into sValue
+      put 0 into sFrames
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "Every 2 seconds a new random value is generated:", 130, 100, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawText sValue, 360, 180, 80, 200,200,200,255   -- LIGHTGRAY
+end xtExDraw
+
+on xtExFree
+end xtExFree

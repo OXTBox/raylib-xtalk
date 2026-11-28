@@ -1,0 +1,48 @@
+name: shapes_polygon_lines
+shows: outlines of rectangles, circles and polygons with 3 to 10 sides at any thickness: they should line up.
+keys: Up/Down make the lines thicker or thinner.
+---
+constant kKeyUp = 265
+constant kKeyDown = 264
+
+local sThick, sRotation
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - polygon lines (xTalk)"
+   xt3d_ClearWindowState 128
+   put 2 into sThick
+   put 0 into sRotation
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(kKeyUp) then add 1 to sThick
+   if xt3d_IsKeyPressed(kKeyDown) then subtract 1 from sThick
+   put max(1, min(60, sThick)) into sThick
+   add (360 / 10) * xt3d_GetFrameTime() to sRotation   -- a turn in 10 seconds
+end xtExUpdate
+
+on xtExDraw
+   local tSides, tX, tY
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText format("thick = %d", sThick), 10, 280, 20, 0,158,47,255   -- LIME
+   xt3d_DrawText "These should look identical!", 10, 10, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawRectangle 10, 40, 50, 50, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawRectangleLinesEx 10, 40, 50, 50, sThick, 230,41,55,255   -- RED
+   xt3d_DrawCircle 95, 65, 25, 200,200,200,255
+   xt3d_DrawCircleLinesEx 95, 65, 25, sThick, 230,41,55,255
+   xt3d_DrawText "DrawRectangleLinesEx() and DrawCircleLinesEx()", 130, 60, 10, 0,0,0,255
+   xt3d_DrawPoly 35, 125, 4, 35.355, 45, 200,200,200,255
+   xt3d_DrawPolyLinesEx 35, 125, 4, 35.355, 45, sThick, 230,41,55,255
+   xt3d_DrawPoly 95, 125, 36, 25, 0, 200,200,200,255
+   xt3d_DrawPolyLinesEx 95, 125, 36, 25, 0, sThick, 230,41,55,255
+   xt3d_DrawText "DrawPolyLinesEx()", 130, 120, 10, 0,0,0,255
+   repeat with tSides = 3 to 10   -- two rows of four, turning
+      put 290 + ((tSides - 3) mod 4) * 140 into tX
+      put 220 + ((tSides - 3) div 4) * 140 into tY
+      xt3d_DrawPoly tX, tY, tSides, 60, sRotation, 200,200,200,255
+      xt3d_DrawPolyLinesEx tX, tY, tSides, 60, sRotation, sThick, 0,121,241,255   -- BLUE
+   end repeat
+end xtExDraw
+
+on xtExFree
+end xtExFree

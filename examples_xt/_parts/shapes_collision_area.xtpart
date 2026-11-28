@@ -1,0 +1,60 @@
+name: shapes_collision_area
+shows: two boxes and the rectangle where they overlap, with its area.
+keys: the mouse moves the blue box; Space pauses the gold one.
+---
+constant kTop = 40   -- the bar at the top
+constant kKeySpace = 32
+
+local sAX, sAY, sSpeed, sBX, sBY, sPause, sHit, sHitRec
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - collision area (xTalk)"
+   xt3d_ClearWindowState 128
+   put 10 into sAX   -- box A is 200 x 100, box B 60 x 60
+   put xt3d_GetScreenHeight() / 2 - 50 into sAY
+   put 4 into sSpeed
+   put false into sPause
+end xtExSetup
+
+on xtExUpdate
+   if not sPause then add sSpeed to sAX
+   if sAX + 200 >= xt3d_GetScreenWidth() or sAX <= 0 then put -sSpeed into sSpeed
+   put xt3d_GetMouseX() - 30 into sBX
+   put xt3d_GetMouseY() - 30 into sBY
+   if sBX + 60 >= xt3d_GetScreenWidth() then
+      put xt3d_GetScreenWidth() - 60 into sBX
+   else if sBX <= 0 then
+      put 0 into sBX
+   end if
+   if sBY + 60 >= xt3d_GetScreenHeight() then
+      put xt3d_GetScreenHeight() - 60 into sBY
+   else if sBY <= kTop then
+      put kTop into sBY
+   end if
+   put xt3d_CheckCollisionRecs(sAX, sAY, 200, 100, sBX, sBY, 60, 60) into sHit
+   if sHit then put xt3d_GetCollisionRec(sAX, sAY, 200, 100, sBX, sBY, 60, 60) into sHitRec   -- x,y,width,height
+   if xt3d_IsKeyPressed(kKeySpace) then put not sPause into sPause
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sHit then
+      xt3d_DrawRectangle 0, 0, 800, kTop, 230,41,55,255   -- RED
+   else
+      xt3d_DrawRectangle 0, 0, 800, kTop, 0,0,0,255   -- BLACK
+   end if
+   xt3d_DrawRectangleRec sAX, sAY, 200, 100, 255,203,0,255   -- GOLD
+   xt3d_DrawRectangleRec sBX, sBY, 60, 60, 0,121,241,255   -- BLUE
+   if sHit then
+      xt3d_DrawRectangleRec item 1 of sHitRec, item 2 of sHitRec, item 3 of sHitRec, item 4 of sHitRec, 0,158,47,255   -- LIME
+      xt3d_DrawText "COLLISION!", xt3d_GetScreenWidth() div 2 - xt3d_MeasureText("COLLISION!", 20) div 2, kTop div 2 - 10, \
+            20, 0,0,0,255
+      xt3d_DrawText format("Collision Area: %i", trunc(item 3 of sHitRec) * trunc(item 4 of sHitRec)), \
+            xt3d_GetScreenWidth() div 2 - 100, kTop + 10, 20, 0,0,0,255
+   end if
+   xt3d_DrawText "Press SPACE to PAUSE/RESUME", 20, 450 - 35, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree

@@ -1,0 +1,41 @@
+name: core_world_screen
+shows: a label that follows a 3D cube on the screen (GetWorldToScreen), third-person camera.
+keys: mouse moves the camera around the cube (the pointer is captured; Esc gives it back), W A S D.
+---
+constant kThirdPerson = 4   -- CAMERA_THIRD_PERSON
+
+local sCamera, sScreenX, sScreenY
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - world screen (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(10, 10, 10, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   xt3d_DisableCursor
+end xtExSetup
+
+on xtExUpdate
+   local tAt
+   xt3d_UpdateCamera sCamera, kThirdPerson
+   put xt3d_GetWorldToScreen(0, 2.5, 0, sCamera) into tAt   -- just above the cube
+   put trunc(item 1 of tAt) into sScreenX
+   put trunc(item 2 of tAt) into sScreenY
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawCube 0, 0, 0, 2, 2, 2, 230,41,55,255   -- RED
+   xt3d_DrawCubeWires 0, 0, 0, 2, 2, 2, 190,33,55,255   -- MAROON
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawText "Enemy: 100/100", sScreenX - xt3d_MeasureText("Enemy: 100/100", 20) div 2, sScreenY, 20, 0,0,0,255
+   xt3d_DrawText format("Cube position in screen space coordinates: [%i, %i]", sScreenX, sScreenY), 10, 10, 20, \
+         0,158,47,255   -- LIME
+   xt3d_DrawText "Text 2d should be always on top of the cube", 10, 40, 20, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   xt3d_EnableCursor
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCamera
+end xtExFree

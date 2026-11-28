@@ -1,0 +1,94 @@
+name: shapes_easings_ball
+shows: easing curves: the ball springs in (elastic out), swells (elastic in), then fades (cubic out).
+keys: Enter plays it again at the end; R restarts the step it is on.
+---
+constant kKeyEnter = 257
+constant kKeyR = 82
+
+local sBallX, sRadius, sAlpha, sState, sFrames
+
+-- raylib's reasings.h, the three this example uses: pT = time, pB = start, pC = change, pD = duration
+function xtExElasticOut pT, pB, pC, pD
+   local tP, tS
+   if pT = 0 then return pB
+   put pT / pD into pT
+   if pT = 1 then return pB + pC
+   put pD * 0.3 into tP
+   put tP / 4 into tS
+   return pC * 2 ^ (-10 * pT) * sin((pT * pD - tS) * (2 * pi) / tP) + pC + pB
+end xtExElasticOut
+
+function xtExElasticIn pT, pB, pC, pD
+   local tP, tS, tPost
+   if pT = 0 then return pB
+   put pT / pD into pT
+   if pT = 1 then return pB + pC
+   put pD * 0.3 into tP
+   put tP / 4 into tS
+   subtract 1 from pT
+   put pC * 2 ^ (10 * pT) into tPost
+   return -(tPost * sin((pT * pD - tS) * (2 * pi) / tP)) + pB
+end xtExElasticIn
+
+function xtExCubicOut pT, pB, pC, pD
+   put pT / pD - 1 into pT
+   return pC * (pT * pT * pT + 1) + pB
+end xtExCubicOut
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - easings ball (xTalk)"
+   xt3d_ClearWindowState 128
+   xtExReset
+end xtExSetup
+
+command xtExReset
+   put -100 into sBallX
+   put 20 into sRadius
+   put 0 into sAlpha
+   put 0 into sState
+   put 0 into sFrames
+end xtExReset
+
+on xtExUpdate
+   switch sState
+      case 0   -- the ball comes in
+         add 1 to sFrames
+         put trunc(xtExElasticOut(sFrames, -100, 800 / 2 + 100, 120)) into sBallX
+         if sFrames >= 120 then
+            put 0 into sFrames
+            put 1 into sState
+         end if
+         break
+      case 1   -- it grows
+         add 1 to sFrames
+         put trunc(xtExElasticIn(sFrames, 20, 500, 200)) into sRadius
+         if sFrames >= 200 then
+            put 0 into sFrames
+            put 2 into sState
+         end if
+         break
+      case 2   -- it fades into the green
+         add 1 to sFrames
+         put xtExCubicOut(sFrames, 0, 1, 200) into sAlpha
+         if sFrames >= 200 then
+            put 0 into sFrames
+            put 3 into sState
+         end if
+         break
+      case 3
+         if xt3d_IsKeyPressed(kKeyEnter) then xtExReset
+         break
+   end switch
+   if xt3d_IsKeyPressed(kKeyR) then put 0 into sFrames
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sState >= 2 then xt3d_DrawRectangle 0, 0, 800, 450, 0,228,48,255   -- GREEN
+   -- Fade(RED, 1 - alpha); a radius below 0 draws nothing in raylib, so it is kept at 0 or more
+   xt3d_DrawCircle sBallX, 200, max(0, sRadius), 230,41,55, trunc(255 * max(0, min(1, 1 - sAlpha)))
+   if sState is 3 then xt3d_DrawText "PRESS [ENTER] TO PLAY AGAIN!", 240, 200, 20, 0,0,0,255
+end xtExDraw
+
+on xtExFree
+end xtExFree

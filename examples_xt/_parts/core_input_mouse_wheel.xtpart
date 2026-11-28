@@ -1,0 +1,25 @@
+name: core_input_mouse_wheel
+shows: the mouse wheel moving a box up and down.
+keys: the mouse wheel.
+---
+local sBoxY
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - input mouse wheel (xTalk)"
+   xt3d_ClearWindowState 128
+   put 450 div 2 - 40 into sBoxY
+end xtExSetup
+
+on xtExUpdate
+   subtract trunc(xt3d_GetMouseWheelMove() * 4) from sBoxY   -- 4 pixels a wheel step
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawRectangle 400 - 40, sBoxY, 80, 80, 190,33,55,255   -- MAROON
+   xt3d_DrawText "Use mouse wheel to move the cube up and down!", 10, 10, 20, 130,130,130,255   -- GRAY
+   xt3d_DrawText format("Box position Y: %03i", sBoxY), 10, 40, 20, 200,200,200,255   -- LIGHTGRAY
+end xtExDraw
+
+on xtExFree
+end xtExFree

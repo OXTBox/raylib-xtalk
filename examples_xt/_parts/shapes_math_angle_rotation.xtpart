@@ -1,0 +1,45 @@
+name: shapes_math_angle_rotation
+shows: lines at 0, 30, 60 and 90 degrees (y points down, so angles turn clockwise), and one turning line.
+keys: none.
+---
+constant kLength = 150
+
+local sAngle
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - math angle rotation (xTalk)"
+   xt3d_ClearWindowState 128
+   put 0 into sAngle
+end xtExSetup
+
+on xtExUpdate
+   add 1 to sAngle   -- a degree a frame
+   if sAngle >= 360 then subtract 360 from sAngle
+end xtExUpdate
+
+on xtExDraw
+   local i, tDeg, tRad, tC, tColors, tAnim
+   -- GREEN, ORANGE, BLUE, MAGENTA
+   put "0,228,48,255|255,161,0,255|0,121,241,255|255,0,255,255" into tColors
+   xt3d_ClearBackground 255,255,255,255   -- WHITE
+   xt3d_DrawText "Fixed angles + rotating line", 10, 10, 20, 200,200,200,255   -- LIGHTGRAY
+   repeat with i = 1 to 4
+      put (i - 1) * 30 into tDeg
+      put tDeg * pi / 180 into tRad
+      set the itemDelimiter to "|"
+      put item i of tColors into tC
+      set the itemDelimiter to ","
+      xt3d_DrawLineEx 400, 225, 400 + cos(tRad) * kLength, 225 + sin(tRad) * kLength, 5, \
+            item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      -- raylib reads text as UTF-8: the degree sign goes as its two UTF-8 bytes
+      xt3d_DrawText tDeg & textEncode(numToCodepoint(176), "UTF-8"), trunc(400 + cos(tRad) * (kLength + 20)), \
+            trunc(225 + sin(tRad) * (kLength + 20)), 20, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   end repeat
+   put sAngle * pi / 180 into tRad
+   put xt3d_ColorFromHSV(sAngle mod 360, 0.8, 0.9) into tAnim
+   xt3d_DrawLineEx 400, 225, 400 + cos(tRad) * kLength, 225 + sin(tRad) * kLength, 5, \
+         item 1 of tAnim, item 2 of tAnim, item 3 of tAnim, item 4 of tAnim
+end xtExDraw
+
+on xtExFree
+end xtExFree

@@ -1,0 +1,76 @@
+name: shapes_starfield_effect
+shows: 420 stars rushing towards you, drawn as streaks or as dots.
+keys: mouse wheel changes the speed; Space switches lines and circles.
+---
+constant kStars = 420
+constant kKeySpace = 32
+
+local sBg, sSpeed, sLines, sSX, sSY, sSZ, sPX, sPY   -- star i: sSX[i], sSY[i], sSZ[i]; on screen sPX[i], sPY[i]
+
+on xtExSetup
+   local i
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - starfield effect (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_ColorLerp(0,82,172,255, 0,0,0,255, 0.69) into sBg   -- DARKBLUE towards BLACK
+   put 10 / 9 into sSpeed
+   put true into sLines
+   repeat with i = 1 to kStars
+      xtExNewStar i
+   end repeat
+end xtExSetup
+
+command xtExNewStar i
+   put xt3d_GetRandomValue(-400, 400) into sSX[i]
+   put xt3d_GetRandomValue(-225, 225) into sSY[i]
+   put 1 into sSZ[i]
+end xtExNewStar
+
+on xtExUpdate
+   local i, tWheel, tDt
+   put xt3d_GetMouseWheelMove() into tWheel
+   if trunc(tWheel) is not 0 then add 2 * tWheel / 9 to sSpeed
+   if sSpeed < 0 then
+      put 0.1 into sSpeed
+   else if sSpeed > 2 then
+      put 2 into sSpeed
+   end if
+   if xt3d_IsKeyPressed(kKeySpace) then put not sLines into sLines
+   put xt3d_GetFrameTime() into tDt
+   repeat with i = 1 to kStars
+      subtract tDt * sSpeed from sSZ[i]
+      if sSZ[i] > 0 then   -- (the C divides by z first and tests after; z at or below 0 means a new star anyway)
+         put 400 + sSX[i] / sSZ[i] into sPX[i]
+         put 225 + sSY[i] / sSZ[i] into sPY[i]
+      end if
+      if sSZ[i] <= 0 or sPX[i] < 0 or sPY[i] < 0 or sPX[i] > 800 or sPY[i] > 450 then
+         xtExNewStar i
+         put 400 + sSX[i] into sPX[i]
+         put 225 + sSY[i] into sPY[i]
+      end if
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local i, t
+   xt3d_ClearBackground item 1 of sBg, item 2 of sBg, item 3 of sBg, item 4 of sBg
+   repeat with i = 1 to kStars
+      if sLines then
+         put max(0, min(1, sSZ[i] + 1 / 32)) into t   -- Clamp
+         if t - sSZ[i] > 0.001 then
+            xt3d_DrawLineV 400 + sSX[i] / t, 225 + sSY[i] / t, sPX[i], sPY[i], 245,245,245,255   -- RAYWHITE
+         end if
+      else
+         xt3d_DrawCircleV sPX[i], sPY[i], sSZ[i] + 5 * (1 - sSZ[i]), 245,245,245,255   -- Lerp(z, 1, 5) = z + 5 * (1 - z)
+      end if
+   end repeat
+   xt3d_DrawText format("[MOUSE WHEEL] Current Speed: %.0f", 9 * sSpeed / 2), 10, 40, 20, 245,245,245,255
+   if sLines then
+      xt3d_DrawText "[SPACE] Current draw mode: Lines", 10, 70, 20, 245,245,245,255
+   else
+      xt3d_DrawText "[SPACE] Current draw mode: Circles", 10, 70, 20, 245,245,245,255
+   end if
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree
