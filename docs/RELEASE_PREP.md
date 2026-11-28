@@ -48,10 +48,19 @@ browser reads nothing else), not our working notes.
   script's openStack deleted every control and built them again). Fixed (fe10ae3): the card is built only when it
   has no field "Head". Zip rebuilt and copied to V: again.
 
+## Extension id renamed (his word, 28 Nov): org.xtalk.raylibxtalk
+
+Done here (d7490d3): generator + xt3d.lcb (library org.xtalk.raylibxtalk, title "raylib-xtalk (xt3d)", author
+xAction), copied to C:\xt3d\extension\xt3d.lcb; all scripts accept both ids; xtalk_py answers the new id;
+LIB_SFX cacophony demo on branch raylibxtalk-id. The DLL does not change.
+His steps (Windows, ~5 minutes):
+1. Tools > Extension Manager: uninstall "xtbridge" / "xt3d" if listed (old id; two would clash on every xt3d_ name).
+2. Restart the IDE. Tools > Extension Builder > open C:\xt3d\extension\xt3d.lcb > Test: `put xt3d_Version()`.
+3. In the Extension Builder press Package: it writes org.xtalk.raylibxtalk.0.1.0.lce into C:\xt3d\extension.
+Then I run tools/make_release.py (it checks the new .lce holds this lcb and C:\xt3d\xt3d.dll) and put the zip on V:.
+
 ## Questions for him
 
-- The .lce is still named org.xtalk.xtbridge (its id inside the IDE). Rename it org.xtalk.raylibxtalk? That needs a
-  repackage in the Extension Builder on Windows (his step); the handlers stay the same either way.
 - README.md and README.txt name "LiveCode 9" (as an IDE that loads the extension) and "Built and tested with
   LiveCode 9.6.3" (in "Where it came from"). Keep, or say only OpenXTalk / OXT-Beyond?
 
