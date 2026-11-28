@@ -1,0 +1,32 @@
+name: audio_sound_loading
+shows: two sounds loaded from files, a WAV and an OGG, each played on its own key.
+keys: Space plays the WAV, Enter plays the OGG.
+---
+local sWav, sOgg
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [audio] example - sound loading (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_InitAudioDevice
+   put xt3d_LoadSound(xtExResource("sound.wav")) into sWav
+   put xt3d_LoadSound(xtExResource("target.ogg")) into sOgg
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(32) then xt3d_PlaySound sWav   -- KEY_SPACE
+   if xt3d_IsKeyPressed(257) then xt3d_PlaySound sOgg   -- KEY_ENTER
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "Press SPACE to PLAY the WAV sound!", 200, 180, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText "Press ENTER to PLAY the OGG sound!", 200, 220, 20, 200,200,200,255
+end xtExDraw
+
+on xtExFree
+   if sWav > 0 then xt3d_UnloadSound sWav
+   if sOgg > 0 then xt3d_UnloadSound sOgg
+   if sWav is not empty then xt3d_CloseAudioDevice
+   put empty into sWav
+   put empty into sOgg
+end xtExFree

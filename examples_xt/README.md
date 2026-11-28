@@ -113,6 +113,11 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_image_channel | a picture split into red, green, blue, alpha | - |
 | textures/textures_srcrec_dstrec | one sprite frame drawn big and spinning | - |
 | textures/textures_npatch_drawing | button pictures stretched by their middles | mouse |
+| textures/textures_sprite_button | a three-frame sprite button with a click sound | mouse |
+| textures/textures_sprite_explosion | a sprite-sheet explosion with a boom where you click | left click |
+| audio/audio_sound_loading | a WAV and an OGG sound | Space, Enter |
+| audio/audio_music_stream | streamed MP3 music with pan, volume, time bar | Space, P, arrows |
+| audio/audio_sound_multi | one sound + nine aliases that overlap | Space |
 
 ## Files (pictures, models, shaders)
 

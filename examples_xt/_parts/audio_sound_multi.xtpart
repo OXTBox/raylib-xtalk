@@ -1,0 +1,43 @@
+name: audio_sound_multi
+shows: one sound and nine aliases of it (LoadSoundAlias: same data, own voice), so quick presses overlap instead of restarting.
+keys: Space plays the next voice.
+---
+constant kMax = 10
+
+local sSound, sNow
+
+on xtExSetup
+   local i
+   xt3d_InitWindow 800, 450, "raylib [audio] example - sound multi (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_InitAudioDevice
+   put xt3d_LoadSound(xtExResource("sound.wav")) into sSound[1]
+   repeat with i = 2 to kMax
+      put xt3d_LoadSoundAlias(sSound[1]) into sSound[i]
+   end repeat
+   put 1 into sNow
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(32) then   -- KEY_SPACE
+      xt3d_PlaySound sSound[sNow]
+      put sNow mod kMax + 1 into sNow
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "Press SPACE to PLAY a WAV sound!", 200, 180, 20, 200,200,200,255   -- LIGHTGRAY
+end xtExDraw
+
+on xtExFree
+   local i
+   if sSound is an array then
+      repeat with i = 2 to kMax
+         if sSound[i] > 0 then xt3d_UnloadSoundAlias sSound[i]
+      end repeat
+      if sSound[1] > 0 then xt3d_UnloadSound sSound[1]
+      xt3d_CloseAudioDevice
+   end if
+   put empty into sSound
+end xtExFree

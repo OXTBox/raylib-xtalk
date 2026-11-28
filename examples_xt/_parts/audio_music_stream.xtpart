@@ -1,0 +1,75 @@
+name: audio_music_stream
+shows: music streamed from an MP3 while it plays (UpdateMusicStream every frame), with pan, volume and a time bar.
+keys: Space restarts, P pauses / resumes, Left/Right pan, Up/Down volume.
+---
+local sMusic, sPause, sPan, sVolume
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [audio] example - music stream (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_InitAudioDevice
+   put xt3d_LoadMusicStream(xtExResource("country.mp3")) into sMusic
+   xt3d_PlayMusicStream sMusic
+   put false into sPause
+   put 0 into sPan
+   xt3d_SetMusicPan sMusic, sPan
+   put 0.8 into sVolume
+   xt3d_SetMusicVolume sMusic, sVolume
+end xtExSetup
+
+-- raylib's example runs at 30 frames a second and steps 0.05; this loop runs at 60, so 0.025 a frame
+on xtExUpdate
+   xt3d_UpdateMusicStream sMusic   -- feed the stream
+   if xt3d_IsKeyPressed(32) then   -- KEY_SPACE
+      xt3d_StopMusicStream sMusic
+      xt3d_PlayMusicStream sMusic
+   end if
+   if xt3d_IsKeyPressed(80) then   -- KEY_P
+      put not sPause into sPause
+      if sPause then xt3d_PauseMusicStream sMusic
+      else xt3d_ResumeMusicStream sMusic
+   end if
+   if xt3d_IsKeyDown(263) then   -- KEY_LEFT
+      put max(-1, sPan - 0.025) into sPan
+      xt3d_SetMusicPan sMusic, sPan
+   else if xt3d_IsKeyDown(262) then   -- KEY_RIGHT
+      put min(1, sPan + 0.025) into sPan
+      xt3d_SetMusicPan sMusic, sPan
+   end if
+   if xt3d_IsKeyDown(264) then   -- KEY_DOWN
+      put max(0, sVolume - 0.025) into sVolume
+      xt3d_SetMusicVolume sMusic, sVolume
+   else if xt3d_IsKeyDown(265) then   -- KEY_UP
+      put min(1, sVolume + 0.025) into sVolume
+      xt3d_SetMusicVolume sMusic, sVolume
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tPlayed
+   put min(1, xt3d_GetMusicTimePlayed(sMusic) / max(0.001, xt3d_GetMusicTimeLength(sMusic))) into tPlayed
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "MUSIC SHOULD BE PLAYING!", 255, 150, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText "LEFT-RIGHT for PAN CONTROL", 320, 74, 10, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawRectangle 300, 100, 200, 12, 200,200,200,255
+   xt3d_DrawRectangleLines 300, 100, 200, 12, 130,130,130,255   -- GRAY
+   xt3d_DrawRectangle trunc(300 + (sPan + 1) / 2 * 200 - 5), 92, 10, 28, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawRectangle 200, 200, 400, 12, 200,200,200,255
+   xt3d_DrawRectangle 200, 200, trunc(tPlayed * 400), 12, 190,33,55,255   -- MAROON
+   xt3d_DrawRectangleLines 200, 200, 400, 12, 130,130,130,255
+   xt3d_DrawText "PRESS SPACE TO RESTART MUSIC", 215, 250, 20, 200,200,200,255
+   xt3d_DrawText "PRESS P TO PAUSE/RESUME MUSIC", 208, 280, 20, 200,200,200,255
+   xt3d_DrawText "UP-DOWN for VOLUME CONTROL", 320, 334, 10, 0,117,44,255   -- DARKGREEN
+   xt3d_DrawRectangle 300, 360, 200, 12, 200,200,200,255
+   xt3d_DrawRectangleLines 300, 360, 200, 12, 130,130,130,255
+   xt3d_DrawRectangle trunc(300 + sVolume * 200 - 5), 352, 10, 28, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   if sMusic > 0 then
+      xt3d_StopMusicStream sMusic
+      xt3d_UnloadMusicStream sMusic
+   end if
+   if sMusic is not empty then xt3d_CloseAudioDevice
+   put empty into sMusic
+end xtExFree

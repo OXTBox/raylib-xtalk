@@ -1,0 +1,56 @@
+name: textures_sprite_explosion
+shows: a 5x5 sprite sheet played as an explosion where you click, with a boom.
+keys: left click (one explosion at a time).
+---
+local sTex, sSound, sFW, sFH, sFrame, sLine, sX, sY, sActive, sCounter
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - sprite explosion (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_InitAudioDevice
+   put xt3d_LoadSound(xtExResource("boom.wav")) into sSound
+   put xt3d_LoadTexture(xtExResource("explosion.png")) into sTex
+   put (item 2 of xt3d_TextureInfo(sTex)) / 5 into sFW
+   put (item 3 of xt3d_TextureInfo(sTex)) / 5 into sFH
+   put 0 into sFrame
+   put 0 into sLine
+   put false into sActive
+   put 0 into sCounter
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsMouseButtonPressed(0) and not sActive then   -- MOUSE_BUTTON_LEFT
+      put xt3d_GetMouseX() - sFW / 2 into sX
+      put xt3d_GetMouseY() - sFH / 2 into sY
+      put true into sActive
+      xt3d_PlaySound sSound
+   end if
+   if sActive then
+      add 1 to sCounter
+      if sCounter > 2 then   -- a new picture every third frame
+         add 1 to sFrame
+         if sFrame >= 5 then
+            put 0 into sFrame
+            add 1 to sLine
+            if sLine >= 5 then
+               put 0 into sLine
+               put false into sActive
+            end if
+         end if
+         put 0 into sCounter
+      end if
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sActive then xt3d_DrawTextureRec sTex, sFW * sFrame, sFH * sLine, sFW, sFH, sX, sY, 255,255,255,255
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sSound > 0 then xt3d_UnloadSound sSound
+   if sSound is not empty then xt3d_CloseAudioDevice
+   put 0 into sTex
+   put empty into sSound
+end xtExFree
