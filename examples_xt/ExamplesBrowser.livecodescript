@@ -104,6 +104,7 @@ on xbBuildCard
 
    create field "List"
    set the rect of field "List" to 12, 80, 312, kH - 12
+   set the lockText of field "List" to true
    set the listBehavior of field "List" to true
    set the dontWrap of field "List" to true
    set the vScrollbar of field "List" to true
@@ -121,6 +122,9 @@ on xbBuildCard
    create button "Folder"
    set the label of button "Folder" to "Show folder"
    set the rect of button "Folder" to 684, kH - 48, kW - 12, kH - 16
+   -- the templates back to LiveCode's own, so what the IDE makes next is not blue
+   reset the templateButton
+   reset the templateField
 end xbBuildCard
 
 -------------------------------------------------------------------------- the list
@@ -248,13 +252,20 @@ end xbEnableRun
 -------------------------------------------------------------------------- running
 
 on xbRunXt3d
-   local tName, tRow
+   local tName, tRow, tPath
    put xbPicked() into tName
    put sRowA[tName] into tRow
    set the itemDelimiter to "|"
    if item 2 of tRow is not true then exit xbRunXt3d
-   -- the example starts itself when it opens (and says so if xt3d is not loaded or another view is open)
-   open stack (xbFolder() & item 1 of tRow & "/" & tName & ".livecodescript")
+   -- the example starts itself when it opens (and says so if xt3d is not loaded or another view is open);
+   -- already open (stopped with Esc): opening sends nothing, so it is started again
+   put xbFolder() & item 1 of tRow & "/" & tName & ".livecodescript" into tPath
+   if there is a stack tName and the mode of stack tName > 0 then
+      go stack tName
+      send "xtExStart" to stack tName
+   else
+      open stack tPath
+   end if
 end xbRunXt3d
 
 on xbRunPython
@@ -268,9 +279,10 @@ on xbRunPython
    set the itemDelimiter to ","
    if the platform is "Win32" then
       set the hideConsoleWindows to true
-      put "start " & quote & quote & " /b wsl.exe -d Ubuntu -e sh " & tScript && tName into tCmd
+      -- start ... /b: shell() comes back at once; the output goes to NUL so it has nothing to wait for
+      put "start " & quote & quote & " /b wsl.exe -d Ubuntu -e sh " & tScript && tName & " > NUL 2>&1" into tCmd
    else
-      put "sh " & quote & tScript & quote && tName && "&" into tCmd
+      put "sh " & quote & tScript & quote && tName && "> /dev/null 2>&1 &" into tCmd
    end if
    get shell(tCmd)
 end xbRunPython
@@ -303,6 +315,9 @@ on mouseUp
          break
       case "BuiltOnly"
          xbFillList
+         break
+      case "List"   -- (selectionChanged does this too; a click here as well, for every engine)
+         xbShowInfo
          break
    end switch
 end mouseUp

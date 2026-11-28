@@ -10,8 +10,9 @@ The plan, the list of all 227 examples and what each still needs:
 File > Open Stack > `\\wsl$\Ubuntu\home\igame3d\projects\xt3D_Raylib_Livecode_Bridge\examples_xt\ExamplesBrowser.livecodescript`.
 All 227 raylib examples in one list (category menu, "built only"); the built ones show what they do and their
 keys, the others what they still need. **Run in xt3d** opens the example here (load xt3d first, as below);
-**Run in Python** plays the same file in the Python engine in its own window at 200,32 (through WSL:
-`xtalk_py/tools/play_example_xt.sh`); double-click = Run in xt3d. The browser itself also runs in the Python engine.
+**Run in Python** plays the same file in the Python engine (not yet tried from Windows: a command prompt may flash) in its own window at 200,32 (through WSL:
+`xtalk_py/tools/play_example_xt.sh`); double-click = Run in xt3d. The browser itself also runs in the Python engine:
+`cd ~/projects/xtalk_py && .venv/bin/python -I tools/run_example_xt.py --browser`.
 
 ## Run one (Windows)
 
@@ -54,6 +55,22 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | models/models_waving_cubes | 3375 rainbow cubes waving | - |
 | textures/textures_image_generation | 9 generated pictures | left click, Right |
 | textures/textures_mouse_painting | painting, saving a PNG beside the stack | mouse, wheel, C, S |
+| core/core_input_mouse_wheel | the wheel moves a box | wheel |
+| core/core_random_values | a random number every 2 s | - |
+| core/core_delta_time | frame time vs fixed steps, frame rate you set | wheel, R |
+| core/core_world_screen | a label following a 3D cube | mouse, WASD |
+| core/core_2d_camera_split_screen | two 2D cameras side by side | WASD, arrows |
+| shapes/shapes_collision_area | the overlap of two boxes | mouse, Space |
+| shapes/shapes_math_angle_rotation | fixed angles and a turning line | - |
+| shapes/shapes_polygon_lines | outlines at any thickness | Up/Down |
+| shapes/shapes_easings_ball | elastic and cubic easing | Enter, R |
+| shapes/shapes_easings_rectangles | shrinking, turning squares | Space |
+| shapes/shapes_starfield_effect | stars rushing at you | wheel, Space |
+| shapes/shapes_logo_raylib_anim | the logo drawn as an animation | R |
+| shapes/shapes_dashed_line | a dashed line to the mouse | arrows, C |
+| shapes/shapes_lines_drawing | rainbow line drawing | mouse, wheel |
+| shapes/shapes_clock_of_clocks | the time made of 144 small clocks | Space |
+| models/models_tesseract_view | a 4D cube turning | - |
 
 ## Check here (WSL, no window)
 
