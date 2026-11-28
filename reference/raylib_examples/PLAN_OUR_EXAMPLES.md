@@ -110,7 +110,7 @@ the mouse in the real raylib window. That needs Windows and the owner.
    anim, words alignment, input box, strings management; core random sequence, window web, undo redo, viewport
    scaling, 3d camera fps, input virtual controls, storage values (values as text lines, not raylib's 4-byte
    file: the Python engine has no binaryEncode); shapes easings testbed (all 28 easings); textures framebuffer
-   rendering. Left on purpose (8 rows "yes", not built):
+   rendering. Left on purpose (11 rows "yes", not built):
    - need his screen or hardware: core_input_gamepad, core_input_multitouch, core_highdpi_testbed,
      core_highdpi_demo, core_monitor_detector, core_window_flags, core_keyboard_testbed, textures_clipboard_image;
    - core_input_gestures, core_input_gestures_testbed: raylib detects gestures from its own mouse/touch events,
