@@ -2,7 +2,7 @@
 
 26 Nov 2026. Engine 2 (xt3d): each official raylib example rewritten as an xTalk script that calls the
 xt3d bridge (`xt3d_DrawCube` ...), so the test bench gains a library of working examples.
-Source: the owner's inbox `~/projects/LIB_LLMIN/xt3d/raylib-master/examples` (227 example `.c` files).
+Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (moved from the inbox LIB_LLMIN/xt3d/raylib-master 27 Nov)` (227 example `.c` files).
 
 ## In plain words
 
