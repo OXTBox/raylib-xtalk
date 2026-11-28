@@ -1,0 +1,147 @@
+name: core_undo_redo
+shows: a ring buffer of 26 undo states: move and recolour a square, step back and forward through its history.
+keys: arrows = move, Space = new colour, Ctrl+Z = undo, Ctrl+Y = redo.
+---
+constant kMaxStates = 26, kCell = 24, kCellsX = 30, kCellsY = 13
+constant kGridX = 40, kGridY = 60, kInfoX = 110, kInfoY = 400
+local sPlayer   -- x,y,r,g,b (the C compares the whole struct: here the whole line)
+local sStates   -- sStates[0..25], a ring like the C's array
+local sCurrent, sFirst, sLast, sFrames
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - undo redo (xTalk)"
+   put 0 into sCurrent
+   put 0 into sFirst
+   put 0 into sLast
+   put 0 into sFrames
+   put "10,10,230,41,55" into sPlayer   -- cell 10,10, RED
+   repeat with i = 0 to kMaxStates - 1
+      put sPlayer into sStates[i]
+   end repeat
+end xtExSetup
+
+on xtExUpdate
+   local tX, tY, tNext
+   put item 1 of sPlayer into tX
+   put item 2 of sPlayer into tY
+   if xt3d_IsKeyPressed(262) then   -- KEY_RIGHT
+      add 1 to tX
+   else if xt3d_IsKeyPressed(263) then   -- KEY_LEFT
+      subtract 1 from tX
+   else if xt3d_IsKeyPressed(265) then   -- KEY_UP
+      subtract 1 from tY
+   else if xt3d_IsKeyPressed(264) then   -- KEY_DOWN
+      add 1 to tY
+   end if
+   put max(0, min(kCellsX - 1, tX)) into item 1 of sPlayer
+   put max(0, min(kCellsY - 1, tY)) into item 2 of sPlayer
+
+   if xt3d_IsKeyPressed(32) then   -- KEY_SPACE
+      put xt3d_GetRandomValue(20, 255) into item 3 of sPlayer
+      put xt3d_GetRandomValue(20, 220) into item 4 of sPlayer
+      put xt3d_GetRandomValue(20, 240) into item 5 of sPlayer
+   end if
+
+   -- every 2 frames: a changed player is a new state
+   add 1 to sFrames
+   if sFrames >= 2 then
+      if sStates[sCurrent] is not sPlayer then
+         add 1 to sCurrent
+         if sCurrent >= kMaxStates then put 0 into sCurrent
+         if sCurrent = sFirst then add 1 to sFirst
+         if sFirst >= kMaxStates then put 0 into sFirst
+         put sPlayer into sStates[sCurrent]
+         put sCurrent into sLast
+      end if
+      put 0 into sFrames
+   end if
+
+   if xt3d_IsKeyDown(341) and xt3d_IsKeyPressed(90) then   -- KEY_LEFT_CONTROL + Z: undo
+      if sCurrent <> sFirst then
+         subtract 1 from sCurrent
+         if sCurrent < 0 then put kMaxStates - 1 into sCurrent
+         put sStates[sCurrent] into sPlayer
+      end if
+   end if
+
+   if xt3d_IsKeyDown(341) and xt3d_IsKeyPressed(89) then   -- KEY_LEFT_CONTROL + Y: redo
+      if sCurrent <> sLast then
+         put sCurrent + 1 into tNext
+         if tNext >= kMaxStates then put 0 into tNext
+         if tNext <> sFirst then
+            put tNext into sCurrent
+            put sStates[sCurrent] into sPlayer
+         end if
+      end if
+   end if
+end xtExUpdate
+
+-- a grid cell of an earlier state, light grey
+on xtExTrail pFrom, pTo
+   repeat with i = pFrom to pTo
+      xt3d_DrawRectangle kGridX + item 1 of sStates[i] * kCell, kGridY + item 2 of sStates[i] * kCell, \
+            kCell, kCell, 200,200,200,255   -- LIGHTGRAY
+   end repeat
+end xtExTrail
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "[ARROWS] MOVE PLAYER - [SPACE] CHANGE PLAYER COLOR", 40, 20, 20, 80,80,80,255   -- DARKGRAY
+
+   -- the trail of earlier states (the C's three cases)
+   if sLast > sFirst then
+      xtExTrail sFirst, sCurrent - 1
+   else if sFirst > sLast then
+      if sCurrent < kMaxStates and sCurrent > sLast then
+         xtExTrail sFirst, sCurrent - 1
+      else
+         xtExTrail sFirst, kMaxStates - 1
+         xtExTrail 0, sCurrent - 1
+      end if
+   end if
+
+   repeat with y = 0 to kCellsY
+      xt3d_DrawLine kGridX, kGridY + y * kCell, kGridX + kCellsX * kCell, kGridY + y * kCell, 130,130,130,255   -- GRAY
+   end repeat
+   repeat with x = 0 to kCellsX
+      xt3d_DrawLine kGridX + x * kCell, kGridY, kGridX + x * kCell, kGridY + kCellsY * kCell, 130,130,130,255
+   end repeat
+
+   xt3d_DrawRectangle kGridX + item 1 of sPlayer * kCell, kGridY + item 2 of sPlayer * kCell, kCell + 1, kCell + 1, \
+         item 3 of sPlayer, item 4 of sPlayer, item 5 of sPlayer, 255
+
+   xt3d_DrawText "UNDO STATES:", kInfoX - 85, kInfoY + 9, 10, 80,80,80,255
+   xtExDrawUndoBuffer 24
+end xtExDraw
+
+-- slots pFrom..pTo of the undo bar in one colour with an outline
+on xtExSlots pFrom, pTo, pSize, pFill, pLine
+   repeat with i = pFrom to pTo
+      xt3d_DrawRectangle kInfoX + pSize * i, kInfoY, pSize, pSize, item 1 of pFill, item 2 of pFill, item 3 of pFill, 255
+      xt3d_DrawRectangleLines kInfoX + pSize * i, kInfoY, pSize, pSize, item 1 of pLine, item 2 of pLine, item 3 of pLine, 255
+   end repeat
+end xtExSlots
+
+on xtExDrawUndoBuffer pSize
+   xt3d_DrawRectangle kInfoX + 8 + pSize * sCurrent, kInfoY - 10, 8, 8, 230,41,55,255   -- RED: current
+   xt3d_DrawRectangleLines kInfoX + 2 + pSize * sFirst, kInfoY + 27, 8, 8, 0,0,0,255   -- first
+   xt3d_DrawRectangle kInfoX + 14 + pSize * sLast, kInfoY + 27, 8, 8, 0,0,0,255   -- last
+
+   xtExSlots 0, kMaxStates - 1, pSize, "200,200,200", "130,130,130"   -- LIGHTGRAY / GRAY
+   if sFirst <= sLast then   -- states kept: SKYBLUE / BLUE
+      xtExSlots sFirst, sLast, pSize, "102,191,255", "0,121,241"
+   else
+      xtExSlots sFirst, kMaxStates - 1, pSize, "102,191,255", "0,121,241"
+      xtExSlots 0, sLast, pSize, "102,191,255", "0,121,241"
+   end if
+   if sFirst < sCurrent then   -- states behind the current one: GREEN / LIME
+      xtExSlots sFirst, sCurrent - 1, pSize, "0,228,48", "0,158,47"
+   else if sCurrent < sFirst then
+      xtExSlots sFirst, kMaxStates - 1, pSize, "0,228,48", "0,158,47"
+      xtExSlots 0, sCurrent - 1, pSize, "0,228,48", "0,158,47"
+   end if
+   xtExSlots sCurrent, sCurrent, pSize, "255,203,0", "255,161,0"   -- GOLD / ORANGE
+end xtExDrawUndoBuffer
+
+on xtExFree
+end xtExFree

@@ -135,6 +135,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | text/text_words_alignment | one word a second, aligned in a box nine ways | arrows |
 | core/core_random_sequence | bars of every height in random order (LoadRandomSequence in xTalk) | Space, Up/Down |
 | core/core_window_web | raylib's web frame layout, here a plain window | - |
+| core/core_undo_redo | a 26-state undo ring: move, recolour, undo, redo | arrows, Space, Ctrl+Z, Ctrl+Y |
 
 ## Files (pictures, models, shaders)
 
