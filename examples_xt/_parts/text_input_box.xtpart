@@ -1,0 +1,63 @@
+name: text_input_box
+shows: a nine-letter input box: type while the mouse is over it, a blinking cursor, Backspace to delete.
+keys: mouse over the box, then type; Backspace.
+---
+constant kMax = 9
+constant kBoxX = 300, kBoxY = 180, kBoxW = 225, kBoxH = 50
+local sName, sOnText, sFrames
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [text] example - input box (xTalk)"
+   xt3d_ClearWindowState 128   -- FLAG_WINDOW_HIDDEN off: make sure it shows
+   put empty into sName
+   put false into sOnText
+   put 0 into sFrames
+end xtExSetup
+
+on xtExUpdate
+   local tKey, tMX, tMY
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   put tMX >= kBoxX and tMX < kBoxX + kBoxW and tMY >= kBoxY and tMY < kBoxY + kBoxH into sOnText
+   if sOnText then
+      xt3d_SetMouseCursor 2   -- MOUSE_CURSOR_IBEAM
+      put xt3d_GetCharPressed() into tKey   -- the characters typed this frame, one a call, then 0
+      repeat while tKey > 0
+         if tKey >= 32 and tKey <= 125 and the number of chars of sName < kMax then
+            put numToCodepoint(tKey) after sName
+         end if
+         put xt3d_GetCharPressed() into tKey
+      end repeat
+      if xt3d_IsKeyPressed(259) then delete char -1 of sName   -- KEY_BACKSPACE (nothing happens when empty)
+      add 1 to sFrames
+   else
+      xt3d_SetMouseCursor 0   -- MOUSE_CURSOR_DEFAULT
+      put 0 into sFrames
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "PLACE MOUSE OVER INPUT BOX!", 240, 140, 20, 130,130,130,255   -- GRAY
+   xt3d_DrawRectangleRec kBoxX, kBoxY, kBoxW, kBoxH, 200,200,200,255   -- LIGHTGRAY
+   if sOnText then
+      xt3d_DrawRectangleLines kBoxX, kBoxY, kBoxW, kBoxH, 230,41,55,255   -- RED
+   else
+      xt3d_DrawRectangleLines kBoxX, kBoxY, kBoxW, kBoxH, 80,80,80,255   -- DARKGRAY
+   end if
+   xt3d_DrawText sName, kBoxX + 5, kBoxY + 8, 40, 190,33,55,255   -- MAROON
+   xt3d_DrawText "INPUT CHARS:" && the number of chars of sName & "/" & kMax, 315, 250, 20, 80,80,80,255
+   if sOnText then
+      if the number of chars of sName < kMax then
+         if (sFrames div 20) mod 2 = 0 then   -- the blink
+            xt3d_DrawText "_", kBoxX + 8 + xt3d_MeasureText(sName, 40), kBoxY + 12, 40, 190,33,55,255
+         end if
+      else
+         xt3d_DrawText "Press BACKSPACE to delete chars...", 230, 300, 20, 130,130,130,255
+      end if
+   end if
+end xtExDraw
+
+on xtExFree
+   xt3d_SetMouseCursor 0
+end xtExFree

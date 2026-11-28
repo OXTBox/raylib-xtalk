@@ -141,6 +141,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shapes/shapes_easings_testbed | all 28 reasings.h easings (in xTalk) on a ball, one for x, one for y | arrows, Enter, Space, Q/W, A/S, T |
 | textures/textures_framebuffer_rendering | an observer camera watching an orbiting camera's view prism, two render textures + a crop | mouse look, WASD, wheel, R |
 | core/core_input_virtual_controls | an on-screen D-pad moving the player | hold left mouse or touch on an arrow |
+| text/text_input_box | a nine-letter input box with a blinking cursor | mouse over it, type, Backspace |
 
 ## Files (pictures, models, shaders)
 
