@@ -1,0 +1,47 @@
+name: textures_sprite_stacking
+shows: a fake 3D booth made of 122 flat slices drawn on top of each other, all turning together (sprite stacking).
+keys: A/D or Left/Right change the spin, mouse wheel the slice spacing (the viewing "angle").
+---
+constant kCount = 122
+constant kScale = 3
+
+local sTex, sTexW, sTexH, sSpacing, sSpeed, sRotation
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - sprite stacking (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("booth.png")) into sTex   -- redbooth model (c) kluchek, CC 4.0
+   put item 2 of xt3d_TextureInfo(sTex) into sTexW
+   put item 3 of xt3d_TextureInfo(sTex) into sTexH
+   put 2 into sSpacing
+   put 30 into sSpeed
+   put 0 into sRotation
+end xtExSetup
+
+on xtExUpdate
+   put max(0, min(5, sSpacing + xt3d_GetMouseWheelMove() * 0.1)) into sSpacing   -- Clamp
+   if xt3d_IsKeyDown(263) or xt3d_IsKeyDown(65) then subtract 0.25 from sSpeed   -- Left, A
+   if xt3d_IsKeyDown(262) or xt3d_IsKeyDown(68) then add 0.25 to sSpeed   -- Right, D
+   add sSpeed * xt3d_GetFrameTime() to sRotation
+end xtExUpdate
+
+on xtExDraw
+   local i, tFH, tSW, tSH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   put sTexH / kCount into tFH
+   put sTexW * kScale into tSW
+   put tFH * kScale into tSH
+   repeat with i = kCount - 1 down to 0   -- the bottom slice first
+      xt3d_DrawTexturePro sTex, 0, i * tFH, sTexW, tFH, 400, 225 + i * sSpacing - sSpacing * kCount / 2, tSW, tSH, \
+            tSW / 2, tSH / 2, sRotation, 255,255,255,255
+   end repeat
+   xt3d_DrawText "A/D to spin" & return & "mouse wheel to change separation (aka 'angle')", 10, 10, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText format("current spacing: %.1f", sSpacing), 10, 50, 20, 80,80,80,255
+   xt3d_DrawText format("current speed: %.2f", sSpeed), 10, 70, 20, 80,80,80,255
+   xt3d_DrawText "redbooth model (c) kluchek under cc 4.0", 10, 420, 20, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sTex
+end xtExFree

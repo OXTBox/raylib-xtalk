@@ -1,0 +1,64 @@
+name: models_billboard_rendering
+shows: two billboards (pictures that always face the camera), one turning round its middle; the farther one is drawn first.
+keys: none (the camera circles by itself).
+---
+constant kOrbital = 2
+
+local sCamera, sTex, sTW, sTH, sRotation
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [models] example - billboard rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(5, 4, 5, 0, 2, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadTexture(xtExResource("billboard.png")) into sTex
+   put item 2 of xt3d_TextureInfo(sTex) into sTW
+   put item 3 of xt3d_TextureInfo(sTex) into sTH
+   put 0 into sRotation
+end xtExSetup
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kOrbital
+   add 0.4 to sRotation
+end xtExUpdate
+
+on xtExDraw
+   local tC, tStatic, tTurning
+   put xt3d_CameraGet(sCamera) into tC   -- px,py,pz,...
+   put xtExDistance(tC, 0, 2, 0) into tStatic
+   put xtExDistance(tC, 1, 2, 1) into tTurning
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawGrid 10, 1
+   if tStatic > tTurning then
+      xtExStatic
+      xtExTurning
+   else
+      xtExTurning
+      xtExStatic
+   end if
+   xt3d_EndMode3D
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+command xtExStatic
+   xt3d_DrawBillboard sCamera, sTex, 0, 2, 0, 2, 255,255,255,255
+end xtExStatic
+
+-- DrawBillboardPro: size = (width/height, 1), origin = half the size (Vector2Scale(size, 0.5))
+command xtExTurning
+   local tSizeX
+   put sTW / sTH into tSizeX
+   xt3d_DrawBillboardPro sCamera, sTex, 0, 0, sTW, sTH, 1, 2, 1, 0, 1, 0, tSizeX, 1, tSizeX / 2, 0.5, sRotation, 255,255,255,255
+end xtExTurning
+
+-- Vector3Distance from the camera position (items 1-3 of CameraGet)
+function xtExDistance pC, pX, pY, pZ
+   return sqrt((item 1 of pC - pX) ^ 2 + (item 2 of pC - pY) ^ 2 + (item 3 of pC - pZ) ^ 2)
+end xtExDistance
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sTex
+   put 0 into sCamera
+end xtExFree

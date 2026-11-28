@@ -1,0 +1,52 @@
+name: textures_sprite_animation
+shows: a running character played from a six-frame sprite sheet; the sheet above with the current frame boxed; speed shown as a bar.
+keys: Right / Left change the animation speed (1 to 15 frames a second).
+---
+local sTex, sFW, sFH, sFrame, sCounter, sSpeed
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - sprite animation (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("scarfy.png")) into sTex   -- (c) Scarfy spritesheet by Eiden Marsal
+   put (item 2 of xt3d_TextureInfo(sTex)) / 6 into sFW
+   put item 3 of xt3d_TextureInfo(sTex) into sFH
+   put 0 into sFrame
+   put 0 into sCounter
+   put 8 into sSpeed
+end xtExSetup
+
+on xtExUpdate
+   add 1 to sCounter
+   if sCounter >= 60 div sSpeed then
+      put 0 into sCounter
+      put (sFrame + 1) mod 6 into sFrame
+   end if
+   if xt3d_IsKeyPressed(262) then   -- KEY_RIGHT
+      add 1 to sSpeed
+   else if xt3d_IsKeyPressed(263) then   -- KEY_LEFT
+      subtract 1 from sSpeed
+   end if
+   put max(1, min(15, sSpeed)) into sSpeed
+end xtExUpdate
+
+on xtExDraw
+   local i
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture sTex, 15, 40, 255,255,255,255
+   xt3d_DrawRectangleLines 15, 40, sFW * 6, sFH, 0,158,47,255   -- LIME
+   xt3d_DrawRectangleLines 15 + trunc(sFrame * sFW), 40, trunc(sFW), trunc(sFH), 230,41,55,255   -- RED
+   xt3d_DrawText "FRAME SPEED: ", 165, 210, 10, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText format("%02d FPS", sSpeed), 575, 210, 10, 80,80,80,255
+   xt3d_DrawText "PRESS RIGHT/LEFT KEYS to CHANGE SPEED!", 290, 240, 10, 80,80,80,255
+   repeat with i = 0 to 14
+      if i < sSpeed then xt3d_DrawRectangle 250 + 21 * i, 205, 20, 20, 230,41,55,255
+      xt3d_DrawRectangleLines 250 + 21 * i, 205, 20, 20, 190,33,55,255   -- MAROON
+   end repeat
+   xt3d_DrawTextureRec sTex, sFrame * sFW, 0, sFW, sFH, 350, 280, 255,255,255,255
+   xt3d_DrawText "(c) Scarfy spritesheet by Eiden Marsal", 800 - 220, 450 - 20, 10, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sTex
+end xtExFree

@@ -1,0 +1,67 @@
+name: textures_bunnymark
+shows: bunnies, 100 more each frame the button is held, bouncing round the window: how many can be drawn (a speed test).
+keys: hold the left button to add bunnies (up to 80000), P pauses.
+---
+constant kMax = 80000
+
+local sTex, sTexW, sTexH, sX, sY, sDX, sDY, sCol, sCount, sPaused
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - bunnymark (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("raybunny.png")) into sTex
+   put item 2 of xt3d_TextureInfo(sTex) into sTexW
+   put item 3 of xt3d_TextureInfo(sTex) into sTexH
+   put 0 into sCount
+   put false into sPaused
+end xtExSetup
+
+on xtExUpdate
+   local i, tMX, tMY, tDT, tW, tH
+   if xt3d_IsMouseButtonDown(0) then   -- MOUSE_BUTTON_LEFT
+      put xt3d_GetMouseX() into tMX
+      put xt3d_GetMouseY() into tMY
+      repeat 100 times
+         if sCount >= kMax then exit repeat
+         add 1 to sCount
+         put tMX into sX[sCount]
+         put tMY into sY[sCount]
+         put xt3d_GetRandomValue(-250, 250) into sDX[sCount]
+         put xt3d_GetRandomValue(-250, 250) into sDY[sCount]
+         put xt3d_GetRandomValue(50, 240), xt3d_GetRandomValue(80, 240), xt3d_GetRandomValue(100, 240) into sCol[sCount]
+      end repeat
+   end if
+   if xt3d_IsKeyPressed(80) then put not sPaused into sPaused   -- KEY_P
+   if sPaused then exit xtExUpdate
+   put xt3d_GetFrameTime() into tDT
+   put xt3d_GetScreenWidth() into tW
+   put xt3d_GetScreenHeight() into tH
+   repeat with i = 1 to sCount
+      add sDX[i] * tDT to sX[i]
+      add sDY[i] * tDT to sY[i]
+      if sX[i] + sTexW / 2 > tW or sX[i] + sTexW / 2 < 0 then multiply sDX[i] by -1
+      if sY[i] + sTexH / 2 > tH or sY[i] + sTexH / 2 - 40 < 0 then multiply sDY[i] by -1
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local i
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat with i = 1 to sCount
+      xt3d_DrawTexture sTex, trunc(sX[i]), trunc(sY[i]), item 1 of sCol[i], item 2 of sCol[i], item 3 of sCol[i], 255
+   end repeat
+   xt3d_DrawRectangle 0, 0, 800, 40, 0,0,0,255   -- BLACK
+   xt3d_DrawText "bunnies: " & sCount, 120, 10, 20, 0,228,48,255   -- GREEN
+   xt3d_DrawText "batched draw calls: " & 1 + sCount div 8192, 320, 10, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sTex
+   put empty into sX
+   put empty into sY
+   put empty into sDX
+   put empty into sDY
+   put empty into sCol
+end xtExFree

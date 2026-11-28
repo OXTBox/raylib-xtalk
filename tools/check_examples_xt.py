@@ -53,6 +53,7 @@ STUB_ANSWERS = {
     'xt3d_GetScreenWidth': '800', 'xt3d_GetScreenHeight': '450', 'xt3d_GetRenderWidth': '800',
     'xt3d_GetRenderHeight': '450', 'xt3d_GetMouseWheelMove': '1', 'xt3d_GetFrameTime': '0.016',
     'xt3d_Version': '"xt3d stub"',
+    'xt3d_TextureInfo': '"1,256,256,1,7"', 'xt3d_ImageInfo': '"256,256,1,7"',   # id,w,h,mipmaps,format: a real size
 }
 SMOKE = """
 global gXtStubTrue

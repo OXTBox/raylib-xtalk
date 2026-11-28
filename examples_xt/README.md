@@ -118,6 +118,10 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | audio/audio_sound_loading | a WAV and an OGG sound | Space, Enter |
 | audio/audio_music_stream | streamed MP3 music with pan, volume, time bar | Space, P, arrows |
 | audio/audio_sound_multi | one sound + nine aliases that overlap | Space |
+| textures/textures_sprite_animation | a six-frame running character, speed bar | Left/Right |
+| textures/textures_bunnymark | bouncing bunnies, 100 more a frame: a speed test | hold left button, P |
+| textures/textures_sprite_stacking | a fake 3D booth from 122 stacked slices | A/D, wheel |
+| models/models_billboard_rendering | two billboards facing the camera, one turning | - |
 
 ## Files (pictures, models, shaders)
 
