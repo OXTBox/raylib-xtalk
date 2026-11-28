@@ -42,6 +42,12 @@ does; a failed open is handled), so a PC without C:\xt3d is fine. The leak check
 zip, the .lcb and manifest inside the .lce, and the DLL's strings. The zip carries only the plan's 227 rows (the
 browser reads nothing else), not our working notes.
 
+## His V: test (28 Nov, afternoon)
+
+- "the install works". Found: GUI edits in a .livecode he saved from the browser vanished on reopen (its stack
+  script's openStack deleted every control and built them again). Fixed (fe10ae3): the card is built only when it
+  has no field "Head". Zip rebuilt and copied to V: again.
+
 ## Questions for him
 
 - The .lce is still named org.xtalk.xtbridge (its id inside the IDE). Rename it org.xtalk.raylibxtalk? That needs a
