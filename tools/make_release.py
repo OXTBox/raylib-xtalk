@@ -50,6 +50,9 @@ REWRITES = (
      "the authors' WSL copy of examples_xt"),
 )
 
+# the owner's launcher stack (28 Nov): opening it opens ExamplesBrowser.livecodescript beside it, then closes itself
+LAUNCHERS = ("ExamplesBrowser_Launcher.livecode",)
+
 LOAD_LINE = re.compile(r"^--( +)\d\. Load xt3d once: Tools > Extension Builder > open C:\\xt3d\\extension\\xt3d\.lcb > Test\.$", re.M)
 
 
@@ -96,7 +99,7 @@ def main():
             continue
         if ":Zone.Identifier" in p.name:
             continue   # Windows download markers
-        if p.suffix != ".livecodescript" and "resources" not in rel.parts:
+        if p.suffix != ".livecodescript" and "resources" not in rel.parts and p.name not in LAUNCHERS:
             continue   # only scripts and resources/: never a file an example wrote beside itself
         data = p.read_bytes()
         if p.suffix == ".livecodescript":
@@ -135,8 +138,11 @@ def main():
     problems += leaks("README.txt", readme)
     files["README.txt"] = readme.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
 
-    for path, data in files.items():   # every text file in the zip, and the .lcb and manifest inside the .lce
-        if path.endswith((".livecodescript", ".dll", ".lce")):
+    for path, data in files.items():
+        if path.endswith(LAUNCHERS):   # a binary stack: its readable strings
+            problems += leaks(path, " ".join(m.decode() for m in re.findall(rb"[ -~]{4,}", data)))
+    for path, data in list(files.items()):   # every text file in the zip, and the .lcb and manifest inside the .lce
+        if path.endswith((".livecodescript", ".dll", ".lce") + LAUNCHERS):
             continue   # scripts were checked above; the DLL's strings and the .lce are checked below
         problems += leaks(path, data.decode("utf-8", "replace"))
     for inner in lce.namelist():

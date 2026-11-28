@@ -77,7 +77,13 @@ on xbBuildCard
    set the foregroundColor of the templateField to 30,30,30
    set the borderColor of the templateField to 200,200,200
    set the backgroundColor of the templateButton to 0,121,241   -- BLUE
-   set the foregroundColor of the templateButton to 255,255,255
+   -- button text: LiveCode draws its own button face here, so black reads; OXT-Beyond paints the blue, so white
+   -- (owner, 28 Nov; OXT-Beyond's engine says "9.7.1-BeyondEngine" in the version)
+   if the version contains "Beyond" then
+      set the foregroundColor of the templateButton to 255,255,255
+   else
+      set the foregroundColor of the templateButton to 0,0,0
+   end if
    set the hiliteColor of the templateButton to 0,82,172       -- DARKBLUE
    set the textFont of the templateButton to "Segoe UI"
    set the textSize of the templateButton to 12

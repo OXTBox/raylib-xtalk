@@ -44,7 +44,8 @@ https://aka.ms/vs/17/release/vc_redist.x64.exe).
 THE EXAMPLES
 ------------
 examples_xt holds 119 of raylib's official examples rewritten in xTalk: same window, same keys,
-same drawing. Start with File > Open Stack > examples_xt\ExamplesBrowser.livecodescript:
+same drawing. Start by opening examples_xt\ExamplesBrowser_Launcher.livecode (double-click it, or File > Open Stack);
+it opens the browser, examples_xt\ExamplesBrowser.livecodescript:
 all 227 raylib examples in one list, the built ones with what they show and their keys.
 Pick one, press "Run in xt3d". Esc in the raylib window ends it. One raylib window at a time.
 ("Run in Python" is for the authors' own machine and stays greyed out.)
