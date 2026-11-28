@@ -1,0 +1,22 @@
+name: text_format_text
+shows: numbers formatted into text (raylib's TextFormat is xTalk's format()): zero padding, decimals.
+keys: none.
+---
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [text] example - format text (xTalk)"
+   xt3d_ClearWindowState 128
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText format("Score: %08i", 100020), 200, 80, 20, 230,41,55,255   -- RED
+   xt3d_DrawText format("HiScore: %08i", 200450), 200, 120, 20, 0,228,48,255   -- GREEN
+   xt3d_DrawText format("Lives: %02i", 5), 200, 160, 40, 0,121,241,255   -- BLUE
+   xt3d_DrawText format("Elapsed Time: %02.02f ms", xt3d_GetFrameTime() * 1000), 200, 220, 20, 0,0,0,255
+end xtExDraw
+
+on xtExFree
+end xtExFree

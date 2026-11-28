@@ -1,0 +1,82 @@
+name: shapes_vector_angle
+shows: the angle between two vectors (mode 0) or of one line against the horizontal (mode 1), as a green slice.
+keys: move the mouse (v2); right drag moves v1 in mode 0; Space switches mode.
+---
+constant kRight = 1
+constant kKeySpace = 32
+
+local sV1X, sV1Y, sV2X, sV2Y, sAngle, sMode, sStart   -- v0 is the middle of the window
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - vector angle (xTalk)"
+   xt3d_ClearWindowState 128
+   put 400 + 100 into sV1X
+   put 225 + 80 into sV1Y
+   put 0 into sMode
+end xtExSetup
+
+-- raymath: Vector2LineAngle = -atan2(dy, dx); Vector2Angle = atan2(cross, dot)
+function xtExLineAngle pX1, pY1, pX2, pY2
+   return -atan2(pY2 - pY1, pX2 - pX1)
+end xtExLineAngle
+
+on xtExUpdate
+   local tAX, tAY, tBX, tBY, tLen
+   if sMode is 0 then
+      put -xtExLineAngle(400, 225, sV1X, sV1Y) * 180 / pi into sStart
+   else
+      put 0 into sStart
+   end if
+   put xt3d_GetMouseX() into sV2X
+   put xt3d_GetMouseY() into sV2Y
+   if xt3d_IsKeyPressed(kKeySpace) then put 1 - sMode into sMode
+   if sMode is 0 and xt3d_IsMouseButtonDown(kRight) then
+      put sV2X into sV1X
+      put sV2Y into sV1Y
+   end if
+   if sMode is 0 then
+      put sV1X - 400 into tAX   -- both normalised (a zero vector stays zero, as in raymath)
+      put sV1Y - 225 into tAY
+      put sqrt(tAX ^ 2 + tAY ^ 2) into tLen
+      if tLen > 0 then
+         divide tAX by tLen
+         divide tAY by tLen
+      end if
+      put sV2X - 400 into tBX
+      put sV2Y - 225 into tBY
+      put sqrt(tBX ^ 2 + tBY ^ 2) into tLen
+      if tLen > 0 then
+         divide tBX by tLen
+         divide tBY by tLen
+      end if
+      put atan2(tAX * tBY - tAY * tBX, tAX * tBX + tAY * tBY) * 180 / pi into sAngle
+   else
+      put xtExLineAngle(400, 225, sV2X, sV2Y) * 180 / pi into sAngle
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sMode is 0 then
+      xt3d_DrawText "MODE 0: Angle between V1 and V2", 10, 10, 20, 0,0,0,255
+      xt3d_DrawText "Right Click to Move V2", 10, 30, 20, 80,80,80,255   -- DARKGRAY
+      xt3d_DrawLineEx 400, 225, sV1X, sV1Y, 2, 0,0,0,255
+      xt3d_DrawLineEx 400, 225, sV2X, sV2Y, 2, 230,41,55,255   -- RED
+      xt3d_DrawCircleSector 400, 225, 40, sStart, sStart + sAngle, 32, 0,228,48,153   -- Fade(GREEN, 0.6)
+   else
+      xt3d_DrawText "MODE 1: Angle formed by line V1 to V2", 10, 10, 20, 0,0,0,255
+      xt3d_DrawLine 0, 225, 800, 225, 200,200,200,255   -- LIGHTGRAY
+      xt3d_DrawLineEx 400, 225, sV2X, sV2Y, 2, 230,41,55,255
+      xt3d_DrawCircleSector 400, 225, 40, sStart, sStart - sAngle, 32, 0,228,48,153
+   end if
+   xt3d_DrawText "v0", 400, 225, 10, 80,80,80,255
+   if sMode is 0 and 225 - sV1Y > 0 then xt3d_DrawText "v1", trunc(sV1X), trunc(sV1Y) - 10, 10, 80,80,80,255
+   if sMode is 0 and 225 - sV1Y < 0 then xt3d_DrawText "v1", trunc(sV1X), trunc(sV1Y), 10, 80,80,80,255
+   if sMode is 1 then xt3d_DrawText "v1", 400 + 40, 225, 10, 80,80,80,255
+   xt3d_DrawText "v2", trunc(sV2X) - 10, trunc(sV2Y) - 10, 10, 80,80,80,255
+   xt3d_DrawText "Press SPACE to change MODE", 460, 10, 20, 80,80,80,255
+   xt3d_DrawText format("ANGLE: %2.2f", sAngle), 10, 70, 20, 0,158,47,255   -- LIME
+end xtExDraw
+
+on xtExFree
+end xtExFree

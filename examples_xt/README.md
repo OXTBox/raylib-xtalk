@@ -76,6 +76,9 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shapes/shapes_easings_box | five easings on one box | Space |
 | shapes/shapes_ball_physics | throwable bouncing balls | mouse, wheel |
 | core/core_3d_camera_first_person | camera modes in a room of columns | mouse, WASD, 1-4, P, wheel |
+| text/text_format_text | numbers formatted into text | - |
+| shapes/shapes_vector_angle | angle between vectors, or of a line | mouse, right drag, Space |
+| core/core_2d_camera_platformer | platformer, five camera follow modes | arrows, Space, wheel, R, C |
 
 ## Check here (WSL, no window)
 
