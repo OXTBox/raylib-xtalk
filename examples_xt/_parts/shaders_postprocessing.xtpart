@@ -1,0 +1,79 @@
+name: shaders_postprocessing
+shows: twelve full-screen looks over a turning 3D scene, each one shader: grayscale, posterize, dream, pixelize,
+  cross hatching, cross stitching, predator, scanlines, fisheye, sobel edges, bloom, blur.
+keys: Left/Right change the look.
+---
+constant kOrbital = 2
+constant kKeyRight = 262
+constant kKeyLeft = 263
+constant kNames = "GRAYSCALE,POSTERIZATION,DREAM_VISION,PIXELIZER,CROSS_HATCHING,CROSS_STITCHING,PREDATOR_VIEW,SCANLINES,FISHEYE,SOBEL,BLOOM,BLUR"
+constant kFiles = "grayscale,posterization,dream_vision,pixelizer,cross_hatching,cross_stitching,predator,scanlines,fisheye,sobel,bloom,blur"
+
+local sCamera, sModel, sTex, sShaderA, sCurrent, sTarget, sView
+
+on xtExSetup
+   local i
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - postprocessing (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(2, 3, 2, 0, 1, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/church.obj")) into sModel   -- (c) Alberto Cano, CC-BY-NC
+   put xt3d_LoadTexture(xtExResource("models/church_diffuse.png")) into sTex
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex
+   repeat with i = 1 to 12
+      put xt3d_LoadShader("", xtExResource("shaders/glsl330/" & item i of kFiles & ".fs")) into sShaderA[i]
+   end repeat
+   put 1 into sCurrent
+   put xt3d_LoadRenderTexture(800, 450) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sView
+end xtExSetup
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kOrbital
+   if xt3d_IsKeyPressed(kKeyRight) then
+      add 1 to sCurrent
+   else if xt3d_IsKeyPressed(kKeyLeft) then
+      subtract 1 from sCurrent
+   end if
+   if sCurrent > 12 then
+      put 1 into sCurrent
+   else if sCurrent < 1 then
+      put 12 into sCurrent
+   end if
+   xt3d_BeginTextureMode sTarget   -- the scene, into a texture
+   xt3d_ClearBackground 245,245,245,255
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, 0, 0, 0.1, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShaderA[sCurrent]   -- the texture through the chosen look
+   xt3d_DrawTextureRec sView, 0, 0, 800, -450, 0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawRectangle 0, 9, 580, 30, 200,200,200,178   -- Fade(LIGHTGRAY, 0.7)
+   xt3d_DrawText "(c) Church 3D model by Alberto Cano", 800 - 200, 450 - 20, 10, 130,130,130,255
+   xt3d_DrawText "CURRENT POSTPRO SHADER:", 10, 15, 20, 0,0,0,255
+   xt3d_DrawText item sCurrent of kNames, 330, 15, 20, 230,41,55,255   -- RED
+   xt3d_DrawText "< >", 540, 10, 30, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawFPS 700, 15
+end xtExDraw
+
+on xtExFree
+   local i
+   repeat with i = 1 to 12
+      if sShaderA[i] > 0 then xt3d_UnloadShader sShaderA[i]
+   end repeat
+   put empty into sShaderA
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sTarget
+   put 0 into sModel
+   put 0 into sTex
+   put 0 into sCamera
+end xtExFree
