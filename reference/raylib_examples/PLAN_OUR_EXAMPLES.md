@@ -100,10 +100,9 @@ the mouse in the real raylib window. That needs Windows and the owner.
 3. Batch 3: "yes" rows that load files (models heightmap/cubicmap, textures, audio). The files are in the
    inbox under `<category>/resources/` (all 240 referenced files are there); copy the needed ones into the
    repo (e.g. `examples_xt/<category>/resources/`) when the batch is built. Images are copied, not opened.
-   Under way 28 Nov (22 built): pictures, models and sounds are NOT copied (some CC-BY-NC or unknown licence):
-   xtExResource() reads them from raylib's folder in LIB_BIN; only our shader files sit in resources/.
-   Left: textures_tiled_drawing, core_text_file_loading, models directional billboard, yaw pitch roll,
-   loading gltf / iqm, animation gpu skinning, mesh picking, audio sound positioning, core input gamepad.
+   Done 28 Nov (31 built, 106 in all): pictures, models and sounds are NOT copied (some CC-BY-NC or unknown
+   licence): xtExResource() reads them from raylib's folder in LIB_BIN; only our shader files sit in resources/.
+   Left: core_input_gamepad (needs a real gamepad to check).
 4. Batch 4 (started 28 Nov: core/shapes/models; easings from reasings.h written as xTalk functions; text with a
    non-ASCII sign goes as UTF-8 bytes, textEncode(x, "UTF-8"), as raylib reads text as UTF-8): "yes + xTalk" rows, core and shapes first (TextFormat-only ones are nearly free), then models,
    textures, text, shaders (shaders need the `.fs/.vs` files from resources/shaders/glsl330), audio.
