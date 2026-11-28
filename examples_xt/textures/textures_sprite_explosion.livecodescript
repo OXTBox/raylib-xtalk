@@ -182,6 +182,10 @@ function xtExResource pRel
    put item -1 of tFolder into tCat   -- core, shapes, shaders...
    put tFolder & "/resources/" & pRel into tPath
    if there is not a file tPath then
+      -- a downloaded copy: raylib's own "examples" folder put in examples_xt/raylib_examples (see examples_xt/README)
+      put item 1 to -2 of tFolder & "/raylib_examples/" & tCat & "/resources/" & pRel into tPath
+   end if
+   if there is not a file tPath then
       -- examples_xt/<category> -> xt3D_Raylib_Livecode_Bridge -> projects/LIB_BIN/raylib/6.5-dev-master/examples
       put item 1 to -4 of tFolder & "/LIB_BIN/raylib/6.5-dev-master/examples/" & tCat & "/resources/" & pRel into tPath
    end if
