@@ -24,7 +24,7 @@ examples read straight across:   DrawCube  ->  xt3d_DrawCube
        send "frame" to me in 16 milliseconds
     end frame
 
-(This is examples_xt\core\hello_raylib_readme.livecodescript. A timer drives the frames, so the IDE
+(This is examples_xt\hello_raylib_readme.livecodescript. A timer drives the frames, so the IDE
 stays free between them.)
 
 

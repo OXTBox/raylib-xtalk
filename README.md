@@ -35,7 +35,7 @@ on frame
 end frame
 ```
 
-(`examples_xt/core/hello_raylib_readme.livecodescript`. A timer drives the frames, so the IDE stays free between them.)
+(`examples_xt/hello_raylib_readme.livecodescript`. A timer drives the frames, so the IDE stays free between them.)
 
 ## Examples
 
