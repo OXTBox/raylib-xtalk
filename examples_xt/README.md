@@ -142,6 +142,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_framebuffer_rendering | an observer camera watching an orbiting camera's view prism, two render textures + a crop | mouse look, WASD, wheel, R |
 | core/core_input_virtual_controls | an on-screen D-pad moving the player | hold left mouse or touch on an arrow |
 | text/text_input_box | a nine-letter input box with a blinking cursor | mouse over it, type, Backspace |
+| core/core_storage_values | two numbers saved beside the stack and loaded back (as text lines) | R, Enter, Space |
 
 ## Files (pictures, models, shaders)
 
