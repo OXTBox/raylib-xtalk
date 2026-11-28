@@ -1,0 +1,52 @@
+name: models_cubicmap_rendering
+shows: a small black-and-white picture turned into a maze of walls (GenMeshCubicmap) with an atlas texture, the camera circling.
+keys: P pauses the camera.
+---
+constant kOrbital = 2
+
+local sCamera, sTexMap, sTexAtlas, sModel, sPause
+
+on xtExSetup
+   local tImage
+   xt3d_InitWindow 800, 450, "raylib [models] example - cubicmap rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(16, 14, 16, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadImage(xtExResource("cubicmap.png")) into tImage
+   put xt3d_LoadTextureFromImage(tImage) into sTexMap
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCubicmap(tImage, 1, 1, 1)) into sModel
+   put xt3d_LoadTexture(xtExResource("cubicmap_atlas.png")) into sTexAtlas
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTexAtlas   -- MATERIAL_MAP_DIFFUSE
+   xt3d_UnloadImage tImage
+   put false into sPause
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(80) then put not sPause into sPause   -- KEY_P
+   if not sPause then xt3d_UpdateCamera sCamera, kOrbital
+end xtExUpdate
+
+on xtExDraw
+   local tW, tH
+   put item 2 of xt3d_TextureInfo(sTexMap) into tW
+   put item 3 of xt3d_TextureInfo(sTexMap) into tH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, -16, 0, -8, 1, 255,255,255,255
+   xt3d_EndMode3D
+   xt3d_DrawTextureEx sTexMap, 800 - tW * 4 - 20, 20, 0, 4, 255,255,255,255
+   xt3d_DrawRectangleLines 800 - tW * 4 - 20, 20, tW * 4, tH * 4, 0,228,48,255   -- GREEN
+   xt3d_DrawText "cubicmap image used to", 658, 90, 10, 130,130,130,255   -- GRAY
+   xt3d_DrawText "generate map 3d model", 658, 104, 10, 130,130,130,255
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sTexMap > 0 then xt3d_UnloadTexture sTexMap
+   if sTexAtlas > 0 then xt3d_UnloadTexture sTexAtlas
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sTexMap
+   put 0 into sTexAtlas
+   put 0 into sCamera
+end xtExFree

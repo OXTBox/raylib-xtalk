@@ -1,0 +1,32 @@
+name: textures_to_image
+shows: a round trip: picture file -> image -> texture -> image again (read back from the graphics card) -> texture, then drawn.
+keys: none.
+---
+local sTex
+
+on xtExSetup
+   local tImage
+   xt3d_InitWindow 800, 450, "raylib [textures] example - to image (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadImage(xtExResource("raylib_logo.png")) into tImage
+   put xt3d_LoadTextureFromImage(tImage) into sTex
+   xt3d_UnloadImage tImage
+   put xt3d_LoadImageFromTexture(sTex) into tImage   -- back from the graphics card
+   xt3d_UnloadTexture sTex
+   put xt3d_LoadTextureFromImage(tImage) into sTex
+   xt3d_UnloadImage tImage
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture sTex, 400 - (item 2 of xt3d_TextureInfo(sTex)) div 2, 225 - (item 3 of xt3d_TextureInfo(sTex)) div 2, 255,255,255,255
+   xt3d_DrawText "this IS a texture loaded from an image!", 300, 370, 10, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sTex
+end xtExFree

@@ -1,0 +1,40 @@
+name: textures_blend_modes
+shows: the street's foreground drawn over its background in four blend modes (alpha, additive, multiplied, add colors).
+keys: Space changes the blend mode.
+---
+local sBack, sFore, sMode
+
+on xtExSetup
+   local tImage
+   xt3d_InitWindow 800, 450, "raylib [textures] example - blend modes (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadImage(xtExResource("cyberpunk_street_background.png")) into tImage
+   put xt3d_LoadTextureFromImage(tImage) into sBack
+   xt3d_UnloadImage tImage
+   put xt3d_LoadImage(xtExResource("cyberpunk_street_foreground.png")) into tImage
+   put xt3d_LoadTextureFromImage(tImage) into sFore
+   xt3d_UnloadImage tImage
+   put 0 into sMode
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(32) then put (sMode + 1) mod 4 into sMode   -- KEY_SPACE
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture sBack, 400 - (item 2 of xt3d_TextureInfo(sBack)) div 2, 225 - (item 3 of xt3d_TextureInfo(sBack)) div 2, 255,255,255,255
+   xt3d_BeginBlendMode sMode
+   xt3d_DrawTexture sFore, 400 - (item 2 of xt3d_TextureInfo(sFore)) div 2, 225 - (item 3 of xt3d_TextureInfo(sFore)) div 2, 255,255,255,255
+   xt3d_EndBlendMode
+   xt3d_DrawText "Press SPACE to change blend modes.", 310, 350, 10, 130,130,130,255   -- GRAY
+   xt3d_DrawText "Current: " & item sMode + 1 of "BLEND_ALPHA,BLEND_ADDITIVE,BLEND_MULTIPLIED,BLEND_ADD_COLORS", 400 - 60, 370, 10, 130,130,130,255
+   xt3d_DrawText "(c) Cyberpunk Street Environment by Luis Zuno (@ansimuz)", 800 - 330, 450 - 20, 10, 130,130,130,255
+end xtExDraw
+
+on xtExFree
+   if sBack > 0 then xt3d_UnloadTexture sBack
+   if sFore > 0 then xt3d_UnloadTexture sFore
+   put 0 into sBack
+   put 0 into sFore
+end xtExFree

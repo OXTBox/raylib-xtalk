@@ -1,0 +1,50 @@
+name: textures_background_scrolling
+shows: three layers of a street scrolling at different speeds (parallax), each drawn twice to wrap round.
+keys: none.
+---
+local sBack, sMid, sFore, sScrollBack, sScrollMid, sScrollFore
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - background scrolling (xTalk)"
+   xt3d_ClearWindowState 128
+   -- (c) Cyberpunk Street Environment by Luis Zuno (@ansimuz)
+   put xt3d_LoadTexture(xtExResource("cyberpunk_street_background.png")) into sBack
+   put xt3d_LoadTexture(xtExResource("cyberpunk_street_midground.png")) into sMid
+   put xt3d_LoadTexture(xtExResource("cyberpunk_street_foreground.png")) into sFore
+   put 0 into sScrollBack
+   put 0 into sScrollMid
+   put 0 into sScrollFore
+end xtExSetup
+
+on xtExUpdate
+   subtract 0.1 from sScrollBack
+   subtract 0.5 from sScrollMid
+   subtract 1 from sScrollFore
+   if sScrollBack <= -(item 2 of xt3d_TextureInfo(sBack)) * 2 then put 0 into sScrollBack
+   if sScrollMid <= -(item 2 of xt3d_TextureInfo(sMid)) * 2 then put 0 into sScrollMid
+   if sScrollFore <= -(item 2 of xt3d_TextureInfo(sFore)) * 2 then put 0 into sScrollFore
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 5,44,70,255   -- GetColor(0x052c46ff)
+   xtExLayer sBack, sScrollBack, 20
+   xtExLayer sMid, sScrollMid, 20
+   xtExLayer sFore, sScrollFore, 70
+   xt3d_DrawText "BACKGROUND SCROLLING & PARALLAX", 10, 10, 20, 230,41,55,255   -- RED
+   xt3d_DrawText "(c) Cyberpunk Street Environment by Luis Zuno (@ansimuz)", 800 - 330, 450 - 20, 10, 245,245,245,255   -- RAYWHITE
+end xtExDraw
+
+-- one layer, twice its size, and again right after it
+command xtExLayer pTex, pScroll, pY
+   xt3d_DrawTextureEx pTex, pScroll, pY, 0, 2, 255,255,255,255
+   xt3d_DrawTextureEx pTex, (item 2 of xt3d_TextureInfo(pTex)) * 2 + pScroll, pY, 0, 2, 255,255,255,255
+end xtExLayer
+
+on xtExFree
+   if sBack > 0 then xt3d_UnloadTexture sBack
+   if sMid > 0 then xt3d_UnloadTexture sMid
+   if sFore > 0 then xt3d_UnloadTexture sFore
+   put 0 into sBack
+   put 0 into sMid
+   put 0 into sFore
+end xtExFree

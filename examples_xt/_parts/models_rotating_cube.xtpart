@@ -1,0 +1,44 @@
+name: models_rotating_cube
+shows: a cube wearing one square of a texture atlas (cut out with ImageFromImage), turning on a slanted axis.
+keys: none.
+---
+local sCamera, sTex, sModel, sRotation
+
+on xtExSetup
+   local tImg, tCrop, tW, tH
+   xt3d_InitWindow 800, 450, "raylib [models] example - rotating cube (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(0, 3, 3, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(1, 1, 1)) into sModel
+   put xt3d_LoadImage(xtExResource("cubicmap_atlas.png")) into tImg
+   put item 1 of xt3d_ImageInfo(tImg) into tW
+   put item 2 of xt3d_ImageInfo(tImg) into tH
+   put xt3d_ImageFromImage(tImg, 0, tH / 2, tW / 2, tH / 2) into tCrop   -- the bottom left quarter
+   put xt3d_LoadTextureFromImage(tCrop) into sTex
+   xt3d_UnloadImage tImg
+   xt3d_UnloadImage tCrop
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex   -- MATERIAL_MAP_DIFFUSE
+   put 0 into sRotation
+end xtExSetup
+
+on xtExUpdate
+   add 1 to sRotation
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModelEx sModel, 0, 0, 0, 0.5, 1, 0, sRotation, 1, 1, 1, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sTex
+   put 0 into sCamera
+end xtExFree

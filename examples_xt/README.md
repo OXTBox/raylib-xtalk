@@ -100,6 +100,14 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shaders/shaders_custom_uniform | a swirl following the mouse | mouse |
 | shaders/shaders_postprocessing | twelve full-screen looks (bloom, blur, scanlines...) | Left/Right |
 | shaders/shaders_spotlight_rendering | three spotlights cut from the dark | mouse |
+| models/models_heightmap_rendering | a grey picture made into hills, camera circling | - |
+| models/models_rotating_cube | a textured cube turning on a slanted axis | - |
+| models/models_cubicmap_rendering | a black-and-white picture made into a maze of walls | P |
+| textures/textures_logo_raylib | the logo from a PNG file | - |
+| textures/textures_image_loading | picture file -> image -> texture | - |
+| textures/textures_to_image | texture read back into an image and made a texture again | - |
+| textures/textures_background_scrolling | three street layers scrolling (parallax) | - |
+| textures/textures_blend_modes | foreground over background in four blend modes | Space |
 
 ## Files (pictures, models, shaders)
 

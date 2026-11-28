@@ -1,0 +1,25 @@
+name: textures_logo_raylib
+shows: the raylib logo loaded from a PNG file and drawn in the middle.
+keys: none.
+---
+local sTex
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - logo raylib (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("raylib_logo.png")) into sTex
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture sTex, 400 - (item 2 of xt3d_TextureInfo(sTex)) div 2, 225 - (item 3 of xt3d_TextureInfo(sTex)) div 2, 255,255,255,255
+   xt3d_DrawText "this IS a texture!", 360, 370, 10, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sTex
+end xtExFree

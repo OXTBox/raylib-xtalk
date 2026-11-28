@@ -1,0 +1,46 @@
+name: models_heightmap_rendering
+shows: a grey picture turned into hills (GenMeshHeightmap), the camera circling it; the picture itself top right.
+keys: none (the camera turns by itself).
+---
+constant kOrbital = 2
+
+local sCamera, sTex, sModel
+
+on xtExSetup
+   local tImage
+   xt3d_InitWindow 800, 450, "raylib [models] example - heightmap rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(18, 21, 18, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadImage(xtExResource("heightmap.png")) into tImage   -- in memory
+   put xt3d_LoadTextureFromImage(tImage) into sTex                  -- on the graphics card
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshHeightmap(tImage, 16, 8, 16)) into sModel
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex   -- MATERIAL_MAP_DIFFUSE
+   xt3d_UnloadImage tImage
+end xtExSetup
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kOrbital
+end xtExUpdate
+
+on xtExDraw
+   local tW, tH
+   put item 2 of xt3d_TextureInfo(sTex) into tW
+   put item 3 of xt3d_TextureInfo(sTex) into tH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, -8, 0, -8, 1, 230,41,55,255   -- RED
+   xt3d_DrawGrid 20, 1
+   xt3d_EndMode3D
+   xt3d_DrawTexture sTex, 800 - tW - 20, 20, 255,255,255,255
+   xt3d_DrawRectangleLines 800 - tW - 20, 20, tW, tH, 0,228,48,255   -- GREEN
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sTex
+   put 0 into sCamera
+end xtExFree
