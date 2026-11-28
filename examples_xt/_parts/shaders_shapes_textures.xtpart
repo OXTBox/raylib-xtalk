@@ -1,0 +1,44 @@
+name: shaders_shapes_textures
+shows: the same kinds of shapes drawn with raylib's default shader and with a grayscale one, and a picture too.
+keys: none.
+---
+local sTex, sShader
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - shapes textures (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("fudesumi.png")) into sTex
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/grayscale.fs")) into sShader
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "USING DEFAULT SHADER", 20, 40, 10, 230,41,55,255   -- RED
+   xt3d_DrawCircle 80, 120, 35, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawCircleGradient 80, 220, 60, 0,228,48,255, 102,191,255,255   -- GREEN to SKYBLUE
+   xt3d_DrawCircleLines 80, 340, 80, 0,82,172,255
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawText "USING CUSTOM SHADER", 190, 40, 10, 230,41,55,255
+   xt3d_DrawRectangle 250 - 60, 90, 120, 60, 230,41,55,255
+   xt3d_DrawRectangleGradientH 250 - 90, 170, 180, 130, 190,33,55,255, 255,203,0,255   -- MAROON to GOLD
+   xt3d_DrawRectangleLines 250 - 40, 320, 80, 60, 255,161,0,255   -- ORANGE
+   xt3d_EndShaderMode
+   xt3d_DrawText "USING DEFAULT SHADER", 370, 40, 10, 230,41,55,255
+   xt3d_DrawTriangle 430, 80, 430 - 60, 150, 430 + 60, 150, 135,60,190,255   -- VIOLET
+   xt3d_DrawTriangleLines 430, 160, 430 - 20, 230, 430 + 20, 230, 0,82,172,255
+   xt3d_DrawPoly 430, 320, 6, 80, 0, 127,106,79,255   -- BROWN
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTexture sTex, 500, -30, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawText "(c) Fudesumi sprite by Eiden Marsal", 380, 450 - 20, 10, 130,130,130,255
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sShader
+   put 0 into sTex
+end xtExFree

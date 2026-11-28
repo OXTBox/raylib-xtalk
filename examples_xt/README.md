@@ -91,6 +91,19 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shaders/shaders_raymarching_rendering | a raymarched 3D scene, all in a shader | mouse, WASD |
 | shaders/shaders_mandelbrot_set | the Mandelbrot set, six deep zooms | 1-6, Up/Down, mouse, R, F1 |
 | shaders/shaders_rounded_rectangle | rounded rects, shadows, borders in one shader | - |
+| shaders/shaders_texture_outline | outline round a picture's shape | wheel |
+| shaders/shaders_texture_waves | a picture rippling | - |
+| shaders/shaders_texture_tiling | a picture tiled 3 x 3 on a cube | mouse, wheel, Z |
+| shaders/shaders_shapes_textures | default vs grayscale shader | - |
+
+## Files (pictures, models, shaders)
+
+An example that loads files asks `xtExResource("name")`: first `examples_xt/<category>/resources/` (the shader
+files, zlib like raylib), else raylib's own examples folder in `~/projects/LIB_BIN/raylib/6.5-dev-master/examples/`.
+raylib's pictures and models are NOT copied into this public repository: some are CC-BY-NC (fudesumi, the
+watermill/barracks/church models) and some have no known licence (space.png); see that folder's
+`resources/LICENSE.md`. On Windows a file on `\\wsl$` is first copied to LiveCode's temporary folder
+(`xt3d_examples/`), as the raylib DLL may not open `\\wsl$` paths itself.
 
 ## Check here (WSL, no window)
 

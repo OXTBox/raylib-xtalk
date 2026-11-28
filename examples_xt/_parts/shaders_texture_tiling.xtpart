@@ -1,0 +1,53 @@
+name: shaders_texture_tiling
+shows: a cube whose picture repeats 3 x 3 on each face: the tiling done by a shader (tiling.fs) on the model.
+keys: mouse moves the free camera (the pointer is captured; Esc gives it back), wheel zooms, Z looks at the cube.
+---
+constant kFree = 1
+constant kKeyZ = 90
+
+local sCamera, sModel, sTex, sShader
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - texture tiling (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(4, 4, 4, 0, 0.5, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(1, 1, 1)) into sModel
+   put xt3d_LoadTexture(xtExResource("cubicmap_atlas.png")) into sTex
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex   -- material 0, MATERIAL_MAP_DIFFUSE
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/tiling.fs")) into sShader
+   xt3d_SetTextureWrap sTex, 0   -- TEXTURE_WRAP_REPEAT
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "tiling"), 2, 3, 3, 0, 0
+   xt3d_ModelSetMaterialShader sModel, 0, sShader
+   xt3d_DisableCursor
+end xtExSetup
+
+on xtExUpdate
+   local tC
+   xt3d_UpdateCamera sCamera, kFree
+   if xt3d_IsKeyPressed(kKeyZ) then
+      put xt3d_CameraGet(sCamera) into tC
+      xt3d_CameraSet sCamera, item 1 of tC, item 2 of tC, item 3 of tC, 0, 0.5, 0, item 7 of tC, item 8 of tC, \
+            item 9 of tC, item 10 of tC, item 11 of tC
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawModel sModel, 0, 0, 0, 2, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawText "Use mouse to rotate the camera", 10, 10, 20, 80,80,80,255   -- DARKGRAY
+end xtExDraw
+
+on xtExFree
+   xt3d_EnableCursor
+   if sModel > 0 then xt3d_UnloadModel sModel   -- (its material shader goes with it in raylib; ours is freed below)
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sTex
+   put 0 into sCamera
+end xtExFree

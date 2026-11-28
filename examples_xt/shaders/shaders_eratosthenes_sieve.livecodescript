@@ -148,15 +148,22 @@ end xtExFree
 
 -------------------------------------------------------------------------- its files
 
--- a file of this example (beside it, in resources/), as a path raylib can open. On Windows, when this stack
--- was opened from \\wsl$\... (or any \\server path), the file is copied once into LiveCode's temporary folder
--- first: LiveCode reads such paths, the raylib DLL may not.
+-- a file of this example, as a path raylib can open: first resources/ beside it (the shader files, zlib like
+-- raylib), else raylib's own examples folder in LIB_BIN (its pictures and models: some are CC-BY-NC or of unknown
+-- licence, so they are not copied into this public repository). On Windows, when the file sits on \\wsl$\...
+-- (or any \\server path), it is copied once into LiveCode's temporary folder first: LiveCode reads such paths,
+-- the raylib DLL may not.
 function xtExResource pRel
-   local tFolder, tPath, tLocal
+   local tFolder, tPath, tLocal, tCat
    put the effective filename of me into tFolder
    set the itemDelimiter to "/"
    delete item -1 of tFolder
+   put item -1 of tFolder into tCat   -- core, shapes, shaders...
    put tFolder & "/resources/" & pRel into tPath
+   if there is not a file tPath then
+      -- examples_xt/<category> -> xt3D_Raylib_Livecode_Bridge -> projects/LIB_BIN/raylib/6.5-dev-master/examples
+      put item 1 to -4 of tFolder & "/LIB_BIN/raylib/6.5-dev-master/examples/" & tCat & "/resources/" & pRel into tPath
+   end if
    if the platform is not "Win32" or not (tPath begins with "//") then return tPath
    put specialFolderPath("temporary") & "/xt3d_examples/" & pRel into tLocal
    if there is not a file tLocal then

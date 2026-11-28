@@ -1,0 +1,46 @@
+name: shaders_texture_waves
+shows: a picture rippling like water, the waves made by a shader (wave.fs) from the time xTalk sends it.
+keys: none.
+---
+local sTex, sTexW, sShader, sSecLoc, sSeconds
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - texture waves (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("space.png")) into sTex
+   put item 2 of xt3d_TextureInfo(sTex) into sTexW
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/wave.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "seconds") into sSecLoc
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "size"), 2, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 0, 0
+   xtExSet "freqX", 25
+   xtExSet "freqY", 25
+   xtExSet "ampX", 5
+   xtExSet "ampY", 5
+   xtExSet "speedX", 8
+   xtExSet "speedY", 8
+   put 0 into sSeconds
+end xtExSetup
+
+command xtExSet pName, pValue
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, pName), 1, pValue, 0, 0, 0
+end xtExSet
+
+on xtExUpdate
+   add xt3d_GetFrameTime() to sSeconds
+   xt3d_SetShaderValueFloats sShader, sSecLoc, 1, sSeconds, 0, 0, 0
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTexture sTex, 0, 0, 255,255,255,255
+   xt3d_DrawTexture sTex, sTexW, 0, 255,255,255,255
+   xt3d_EndShaderMode
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sShader
+   put 0 into sTex
+end xtExFree
