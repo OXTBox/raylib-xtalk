@@ -1,0 +1,19 @@
+name: core_window_web
+shows: the frame-by-frame layout raylib uses for the web (one handler draws a frame); on the desktop, a plain window.
+keys: none.
+---
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - window web (xTalk)"
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+-- raylib's UpdateDrawFrame: every frame is one call (our frame loop already works this way)
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "Welcome to raylib web structure!", 220, 200, 20, 102,191,255,255   -- SKYBLUE
+end xtExDraw
+
+on xtExFree
+end xtExFree

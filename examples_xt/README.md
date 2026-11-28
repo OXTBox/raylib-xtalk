@@ -132,6 +132,9 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | models/models_animation_gpu_skinning | an animated glTF man skinned by a shader on the graphics card | Left/Right |
 | models/models_mesh_picking | a mouse ray against ground, triangle, sphere, box, turret mesh | mouse, right click |
 | text/text_writing_anim | a message typed out letter by letter | Space, Enter |
+| text/text_words_alignment | one word a second, aligned in a box nine ways | arrows |
+| core/core_random_sequence | bars of every height in random order (LoadRandomSequence in xTalk) | Space, Up/Down |
+| core/core_window_web | raylib's web frame layout, here a plain window | - |
 
 ## Files (pictures, models, shaders)
 
