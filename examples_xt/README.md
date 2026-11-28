@@ -130,6 +130,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_tiled_drawing | a pattern tiled, scaled and turned (DrawTextureTiled in xTalk) | click, arrows, Space |
 | models/models_directional_billboard | a robot billboard showing the side that faces the camera | - |
 | models/models_animation_gpu_skinning | an animated glTF man skinned by a shader on the graphics card | Left/Right |
+| models/models_mesh_picking | a mouse ray against ground, triangle, sphere, box, turret mesh | mouse, right click |
 
 ## Files (pictures, models, shaders)
 
