@@ -136,6 +136,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | core/core_random_sequence | bars of every height in random order (LoadRandomSequence in xTalk) | Space, Up/Down |
 | core/core_window_web | raylib's web frame layout, here a plain window | - |
 | core/core_undo_redo | a 26-state undo ring: move, recolour, undo, redo | arrows, Space, Ctrl+Z, Ctrl+Y |
+| core/core_viewport_scaling | a game picture scaled into the window six ways | click < >, resize, mouse |
 
 ## Files (pictures, models, shaders)
 
