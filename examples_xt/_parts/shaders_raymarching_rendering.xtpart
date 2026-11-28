@@ -1,0 +1,53 @@
+name: shaders_raymarching_rendering
+shows: a whole 3D scene drawn by raymarching in one shader (Inigo Quilez's, MIT): xTalk only sends the camera.
+keys: mouse looks (the pointer is captured; Esc gives it back), W A S D move. The window can be resized.
+---
+constant kFirstPerson = 3
+
+local sCamera, sShader, sEyeLoc, sCenterLoc, sTimeLoc, sResLoc, sRunTime
+
+on xtExSetup
+   xt3d_SetConfigFlags 4   -- FLAG_WINDOW_RESIZABLE
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - raymarching rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(2.5, 2.5, 3, 0, 0, 0.7, 0, 1, 0, 65, 0) into sCamera
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/raymarching.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "viewEye") into sEyeLoc
+   put xt3d_GetShaderLocation(sShader, "viewCenter") into sCenterLoc
+   put xt3d_GetShaderLocation(sShader, "runTime") into sTimeLoc
+   put xt3d_GetShaderLocation(sShader, "resolution") into sResLoc
+   xt3d_SetShaderValueFloats sShader, sResLoc, 2, 800, 450, 0, 0
+   put 0 into sRunTime
+   xt3d_DisableCursor
+end xtExSetup
+
+on xtExUpdate
+   local tC
+   xt3d_UpdateCamera sCamera, kFirstPerson
+   put xt3d_CameraGet(sCamera) into tC   -- px,py,pz,tx,ty,tz,...
+   add xt3d_GetFrameTime() to sRunTime
+   xt3d_SetShaderValueFloats sShader, sEyeLoc, 3, item 1 of tC, item 2 of tC, item 3 of tC, 0
+   xt3d_SetShaderValueFloats sShader, sCenterLoc, 3, item 4 of tC, item 5 of tC, item 6 of tC, 0
+   xt3d_SetShaderValueFloats sShader, sTimeLoc, 1, sRunTime, 0, 0, 0
+   if xt3d_IsWindowResized() then
+      xt3d_SetShaderValueFloats sShader, sResLoc, 2, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 0, 0
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawRectangle 0, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 255,255,255,255
+   xt3d_EndShaderMode
+   -- the n with a tilde goes as UTF-8 (raylib reads text as UTF-8)
+   xt3d_DrawText textEncode("(c) Raymarching shader by I" & numToCodepoint(241) & "igo Quilez. MIT License.", "UTF-8"), \
+         xt3d_GetScreenWidth() - 280, xt3d_GetScreenHeight() - 20, 10, 0,0,0,255
+end xtExDraw
+
+on xtExFree
+   xt3d_EnableCursor
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree

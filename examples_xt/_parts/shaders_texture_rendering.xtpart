@@ -1,0 +1,36 @@
+name: shaders_texture_rendering
+shows: a blank texture painted and animated entirely by a shader (cubes_panning.fs), given the time each frame.
+keys: none.
+---
+local sTex, sShader, sTimeLoc
+
+on xtExSetup
+   local tImage
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - texture rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_GenImageColor(1024, 1024, 0,0,0,0) into tImage   -- BLANK: the shader fills it
+   put xt3d_LoadTextureFromImage(tImage) into sTex
+   xt3d_UnloadImage tImage
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/cubes_panning.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "uTime") into sTimeLoc
+   xt3d_SetShaderValueFloats sShader, sTimeLoc, 1, 0, 0, 0, 0
+end xtExSetup
+
+on xtExUpdate
+   xt3d_SetShaderValueFloats sShader, sTimeLoc, 1, xt3d_GetTime(), 0, 0, 0
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTexture sTex, 0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawText "BACKGROUND is PAINTED and ANIMATED on SHADER!", 10, 10, 20, 190,33,55,255   -- MAROON
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   put 0 into sShader
+   put 0 into sTex
+end xtExFree

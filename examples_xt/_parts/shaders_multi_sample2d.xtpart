@@ -1,0 +1,52 @@
+name: shaders_multi_sample2d
+shows: a shader reading two textures at once (red and blue) and mixing them; xTalk moves the mix.
+keys: Left/Right move the mix.
+---
+constant kKeyRight = 262
+constant kKeyLeft = 263
+
+local sRed, sBlue, sShader, sBlueLoc, sDivLoc, sDivider
+
+on xtExSetup
+   local tImage
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - multi sample2d (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_GenImageColor(800, 450, 255,0,0,255) into tImage
+   put xt3d_LoadTextureFromImage(tImage) into sRed
+   xt3d_UnloadImage tImage
+   put xt3d_GenImageColor(800, 450, 0,0,255,255) into tImage
+   put xt3d_LoadTextureFromImage(tImage) into sBlue
+   xt3d_UnloadImage tImage
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/color_mix.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "texture1") into sBlueLoc
+   put xt3d_GetShaderLocation(sShader, "divider") into sDivLoc
+   put 0.5 into sDivider
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyDown(kKeyRight) then
+      add 0.01 to sDivider
+   else if xt3d_IsKeyDown(kKeyLeft) then
+      subtract 0.01 from sDivider
+   end if
+   put max(0, min(1, sDivider)) into sDivider
+   xt3d_SetShaderValueFloats sShader, sDivLoc, 1, sDivider, 0, 0, 0
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_SetShaderValueTexture sShader, sBlueLoc, sBlue   -- set again every frame (EndShaderMode resets it)
+   xt3d_DrawTexture sRed, 0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawText "Use KEY_LEFT/KEY_RIGHT to move texture mixing in shader!", 80, xt3d_GetScreenHeight() - 40, 20, 245,245,245,255
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sRed > 0 then xt3d_UnloadTexture sRed
+   if sBlue > 0 then xt3d_UnloadTexture sBlue
+   put 0 into sShader
+   put 0 into sRed
+   put 0 into sBlue
+end xtExFree

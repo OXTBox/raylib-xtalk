@@ -86,6 +86,11 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shapes/shapes_penrose_tile | a Penrose tiling from an L-system | Up/Down |
 | shaders/shaders_eratosthenes_sieve | primes found by a shader (matches raylib's screenshot) | - |
 | shaders/shaders_julia_set | Julia set fractal, values sent from xTalk | 1-6, arrows, Space, mouse, R, F1 |
+| shaders/shaders_texture_rendering | a blank texture painted by a shader | - |
+| shaders/shaders_multi_sample2d | a shader mixing two textures | Left/Right |
+| shaders/shaders_raymarching_rendering | a raymarched 3D scene, all in a shader | mouse, WASD |
+| shaders/shaders_mandelbrot_set | the Mandelbrot set, six deep zooms | 1-6, Up/Down, mouse, R, F1 |
+| shaders/shaders_rounded_rectangle | rounded rects, shadows, borders in one shader | - |
 
 ## Check here (WSL, no window)
 

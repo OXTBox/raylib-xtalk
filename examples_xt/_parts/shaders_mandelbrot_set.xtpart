@@ -1,0 +1,113 @@
+name: shaders_mandelbrot_set
+shows: the Mandelbrot set drawn by a shader, with six deep zooms to jump to; xTalk sends zoom, offset and iterations.
+keys: 1-6 points of interest, Up/Down more/fewer iterations, hold left/right mouse to zoom in/out towards the pointer,
+  R recentres, F1 hides the help.
+---
+constant kZoomSpeed = 1.01
+constant kOffsetMul = 2
+constant kStartZoom = 0.6
+constant kLeft = 0
+constant kRight = 1
+constant kKeyR = 82
+constant kKeyF1 = 290
+constant kKeyUp = 265
+constant kKeyDown = 264
+
+local sShader, sTarget, sTex, sOffX, sOffY, sZoom, sIter, sIterMul, sZoomLoc, sOffLoc, sIterLoc, sHelp, sPoints
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - mandelbrot set (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/mandelbrot_set.fs")) into sShader
+   put xt3d_LoadRenderTexture(xt3d_GetScreenWidth(), xt3d_GetScreenHeight()) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sTex
+   -- x, y, zoom
+   put "-1.76826775,-0.00422996283,28435.9238" & cr & "0.322004497,-0.0357099883,56499.7266" & cr & \
+         "-0.748880744,-0.0562955774,9237.59082" & cr & "-1.78385007,-0.0156200649,14599.5283" & cr & \
+         "-0.0985441282,-0.924688697,26259.8535" & cr & "0.317785531,-0.0322612226,29297.9258" into sPoints
+   put -0.5 into sOffX
+   put 0 into sOffY
+   put kStartZoom into sZoom
+   put 333 into sIter      -- the desktop values
+   put 166.5 into sIterMul
+   put xt3d_GetShaderLocation(sShader, "zoom") into sZoomLoc
+   put xt3d_GetShaderLocation(sShader, "offset") into sOffLoc
+   put xt3d_GetShaderLocation(sShader, "maxIterations") into sIterLoc
+   xtExSend
+   put true into sHelp
+end xtExSetup
+
+command xtExSend
+   xt3d_SetShaderValueFloats sShader, sZoomLoc, 1, sZoom, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, sOffLoc, 2, sOffX, sOffY, 0, 0
+   xt3d_SetShaderValueInt sShader, sIterLoc, sIter
+end xtExSend
+
+on xtExUpdate
+   local i, tChanged, tMX, tMY
+   put false into tChanged
+   repeat with i = 1 to 6
+      if xt3d_IsKeyPressed(48 + i) then
+         put item 1 of line i of sPoints into sOffX
+         put item 2 of line i of sPoints into sOffY
+         put item 3 of line i of sPoints into sZoom
+         put true into tChanged
+         exit repeat
+      end if
+   end repeat
+   if xt3d_IsKeyPressed(kKeyR) then
+      put -0.5 into sOffX
+      put 0 into sOffY
+      put kStartZoom into sZoom
+      put true into tChanged
+   end if
+   if xt3d_IsKeyPressed(kKeyF1) then put not sHelp into sHelp
+   if xt3d_IsKeyPressed(kKeyUp) then
+      put sIterMul * 1.4 into sIterMul
+      put true into tChanged
+   else if xt3d_IsKeyPressed(kKeyDown) then
+      put sIterMul / 1.4 into sIterMul
+      put true into tChanged
+   end if
+   if xt3d_IsMouseButtonDown(kLeft) or xt3d_IsMouseButtonDown(kRight) then
+      if xt3d_IsMouseButtonDown(kLeft) then
+         put sZoom * kZoomSpeed into sZoom
+      else
+         put sZoom / kZoomSpeed into sZoom
+      end if
+      put xt3d_GetMouseX() into tMX
+      put xt3d_GetMouseY() into tMY
+      add xt3d_GetFrameTime() * (tMX / 800 - 0.5) * kOffsetMul / sZoom to sOffX
+      add xt3d_GetFrameTime() * (tMY / 450 - 0.5) * kOffsetMul / sZoom to sOffY
+      put true into tChanged
+   end if
+   if tChanged then
+      put trunc(sqrt(2 * sqrt(abs(1 - sqrt(37.5 * sZoom)))) * sIterMul) into sIter
+      xtExSend
+   end if
+   xt3d_BeginTextureMode sTarget
+   xt3d_ClearBackground 0,0,0,255
+   xt3d_DrawRectangle 0, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 0,0,0,255
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 0,0,0,255
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTextureEx sTex, 0, 0, 0, 1, 255,255,255,255
+   xt3d_EndShaderMode
+   if sHelp then
+      xt3d_DrawText "Press Mouse buttons right/left to zoom in/out and move", 10, 15, 10, 245,245,245,255
+      xt3d_DrawText "Press F1 to toggle these controls", 10, 30, 10, 245,245,245,255
+      xt3d_DrawText "Press [1 - 6] to change point of interest", 10, 45, 10, 245,245,245,255
+      xt3d_DrawText "Press UP | DOWN to change number of iterations", 10, 60, 10, 245,245,245,255
+      xt3d_DrawText "Press R to recenter the camera", 10, 75, 10, 245,245,245,255
+   end if
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   put 0 into sShader
+   put 0 into sTarget
+end xtExFree

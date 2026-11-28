@@ -1,0 +1,73 @@
+name: shaders_rounded_rectangle
+shows: rounded rectangles, their soft shadows and borders, all drawn by one shader (a signed distance field by
+  Inigo Quilez, MIT): the look of a LiveCode roundRect with a dropShadow, in one pass.
+keys: none.
+---
+local sShader, sRectLoc, sColorLoc, sShadowColorLoc, sBorderColorLoc
+
+on xtExSetup
+   local tRadiusLoc
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - rounded rectangle (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/base.vs"), xtExResource("shaders/glsl330/rounded_rectangle.fs")) \
+         into sShader
+   put xt3d_GetShaderLocation(sShader, "rectangle") into sRectLoc
+   put xt3d_GetShaderLocation(sShader, "color") into sColorLoc
+   put xt3d_GetShaderLocation(sShader, "shadowColor") into sShadowColorLoc
+   put xt3d_GetShaderLocation(sShader, "borderColor") into sBorderColorLoc
+   -- corner radii (top-left, top-right, bottom-left, bottom-right), shadow radius / offset / scale, border thickness
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "radius"), 4, 5, 10, 15, 20
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "shadowRadius"), 1, 20, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "shadowOffset"), 2, 0, -5, 0, 0
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "shadowScale"), 1, 0.95, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "borderThickness"), 1, 5, 0, 0, 0
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+-- one rectangle through the shader: pFill / pShadow / pBorder say which parts show (BLUE, DARKBLUE, SKYBLUE)
+command xtExRounded pX, pY, pW, pH, pFill, pShadow, pBorder
+   xt3d_SetShaderValueFloats sShader, sRectLoc, 4, pX, 450 - pY - pH, pW, pH   -- the shader counts y from the bottom
+   if pFill then
+      xt3d_SetShaderValueFloats sShader, sColorLoc, 4, 0, 121 / 255, 241 / 255, 1
+   else
+      xt3d_SetShaderValueFloats sShader, sColorLoc, 4, 0, 0, 0, 0
+   end if
+   if pShadow then
+      xt3d_SetShaderValueFloats sShader, sShadowColorLoc, 4, 0, 82 / 255, 172 / 255, 1
+   else
+      xt3d_SetShaderValueFloats sShader, sShadowColorLoc, 4, 0, 0, 0, 0
+   end if
+   if pBorder then
+      xt3d_SetShaderValueFloats sShader, sBorderColorLoc, 4, 102 / 255, 191 / 255, 1, 1
+   else
+      xt3d_SetShaderValueFloats sShader, sBorderColorLoc, 4, 0, 0, 0, 0
+   end if
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawRectangle 0, 0, 800, 450, 255,255,255,255
+   xt3d_EndShaderMode
+end xtExRounded
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawRectangleLines 50 - 20, 70 - 20, 110 + 40, 60 + 40, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "Rounded rectangle", 50 - 20, 70 - 35, 10, 80,80,80,255
+   xtExRounded 50, 70, 110, 60, true, false, false
+   xt3d_DrawRectangleLines 50 - 20, 200 - 20, 110 + 40, 60 + 40, 80,80,80,255
+   xt3d_DrawText "Rounded rectangle shadow", 50 - 20, 200 - 35, 10, 80,80,80,255
+   xtExRounded 50, 200, 110, 60, false, true, false
+   xt3d_DrawRectangleLines 50 - 20, 330 - 20, 110 + 40, 60 + 40, 80,80,80,255
+   xt3d_DrawText "Rounded rectangle border", 50 - 20, 330 - 35, 10, 80,80,80,255
+   xtExRounded 50, 330, 110, 60, false, false, true
+   xt3d_DrawRectangleLines 240 - 30, 80 - 30, 500 + 60, 300 + 60, 80,80,80,255
+   xt3d_DrawText "Rectangle with all three combined", 240 - 30, 80 - 45, 10, 80,80,80,255
+   xtExRounded 240, 80, 500, 300, true, true, true
+   xt3d_DrawText textEncode("(c) Rounded rectangle SDF by I" & numToCodepoint(241) & "igo Quilez. MIT License.", "UTF-8"), \
+         800 - 300, 450 - 20, 10, 0,0,0,255
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   put 0 into sShader
+end xtExFree
