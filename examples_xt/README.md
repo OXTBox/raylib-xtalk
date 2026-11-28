@@ -137,6 +137,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | core/core_window_web | raylib's web frame layout, here a plain window | - |
 | core/core_undo_redo | a 26-state undo ring: move, recolour, undo, redo | arrows, Space, Ctrl+Z, Ctrl+Y |
 | core/core_viewport_scaling | a game picture scaled into the window six ways | click < >, resize, mouse |
+| core/core_3d_camera_fps | a first-person body: speed, jump, crouch, head bob, lean (raymath in xTalk) | mouse look, WASD, Space, Left Ctrl |
 
 ## Files (pictures, models, shaders)
 
