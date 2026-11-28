@@ -122,6 +122,9 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_bunnymark | bouncing bunnies, 100 more a frame: a speed test | hold left button, P |
 | textures/textures_sprite_stacking | a fake 3D booth from 122 stacked slices | A/D, wheel |
 | models/models_billboard_rendering | two billboards facing the camera, one turning | - |
+| core/core_text_file_loading | a text file word-wrapped in xTalk, scrolled with a 2D camera | wheel |
+| models/models_yaw_pitch_roll | a WWI plane turned by pitch, yaw, roll (matrix in xTalk) | arrows, A/S |
+| audio/audio_sound_positioning | a coin sound from a circling ball: volume and pan by position | mouse look, WASD |
 
 ## Files (pictures, models, shaders)
 

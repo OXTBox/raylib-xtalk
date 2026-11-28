@@ -1,0 +1,87 @@
+name: models_yaw_pitch_roll
+shows: a WWI plane turned by pitch, yaw and roll (MatrixRotateXYZ worked out in xTalk and set as the model's transform); it levels out when you let go.
+keys: Up/Down pitch, Left/Right roll, A/S yaw.
+---
+local sCamera, sModel, sTex, sPitch, sRoll, sYaw
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [models] example - yaw pitch roll (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(0, 50, -120, 0, 0, 0, 0, 1, 0, 30, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/obj/plane.obj")) into sModel   -- (c) GiaHanLam
+   put xt3d_LoadTexture(xtExResource("models/obj/plane_diffuse.png")) into sTex
+   xt3d_SetTextureWrap sTex, 0   -- TEXTURE_WRAP_REPEAT
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex   -- MATERIAL_MAP_DIFFUSE
+   put 0 into sPitch
+   put 0 into sRoll
+   put 0 into sYaw
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyDown(264) then   -- KEY_DOWN
+      add 0.6 to sPitch
+   else if xt3d_IsKeyDown(265) then   -- KEY_UP
+      subtract 0.6 from sPitch
+   else if sPitch > 0.3 then
+      subtract 0.3 from sPitch
+   else if sPitch < -0.3 then
+      add 0.3 to sPitch
+   end if
+   if xt3d_IsKeyDown(83) then   -- KEY_S
+      subtract 1 from sYaw
+   else if xt3d_IsKeyDown(65) then   -- KEY_A
+      add 1 to sYaw
+   else if sYaw > 0 then
+      subtract 0.5 from sYaw
+   else if sYaw < 0 then
+      add 0.5 to sYaw
+   end if
+   if xt3d_IsKeyDown(263) then   -- KEY_LEFT
+      subtract 1 from sRoll
+   else if xt3d_IsKeyDown(262) then   -- KEY_RIGHT
+      add 1 to sRoll
+   else if sRoll > 0 then
+      subtract 0.5 from sRoll
+   else if sRoll < 0 then
+      add 0.5 to sRoll
+   end if
+   xtExRotateXYZ sPitch * pi / 180, sYaw * pi / 180, sRoll * pi / 180
+end xtExUpdate
+
+-- raymath's MatrixRotateXYZ, written out; the 16 numbers go in raylib's field order m0..m15
+command xtExRotateXYZ pX, pY, pZ
+   local cz, sz, cy, sy, cx, sx
+   put cos(-pZ) into cz
+   put sin(-pZ) into sz
+   put cos(-pY) into cy
+   put sin(-pY) into sy
+   put cos(-pX) into cx
+   put sin(-pX) into sx
+   xt3d_ModelSetTransform sModel, cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx, 0, \
+         sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx, 0, \
+         -sy, cy * sx, cy * cx, 0, \
+         0, 0, 0, 1
+end xtExRotateXYZ
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, -8, 0, 1, 255,255,255,255
+   xt3d_DrawGrid 10, 10
+   xt3d_EndMode3D
+   xt3d_DrawRectangle 30, 370, 260, 70, 0,228,48,127   -- Fade(GREEN, 0.5)
+   xt3d_DrawRectangleLines 30, 370, 260, 70, 0,117,44,127   -- Fade(DARKGREEN, 0.5)
+   xt3d_DrawText "Pitch controlled with: KEY_UP / KEY_DOWN", 40, 380, 10, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "Roll controlled with: KEY_LEFT / KEY_RIGHT", 40, 400, 10, 80,80,80,255
+   xt3d_DrawText "Yaw controlled with: KEY_A / KEY_S", 40, 420, 10, 80,80,80,255
+   xt3d_DrawText "(c) WWI Plane Model created by GiaHanLam", 800 - 240, 450 - 20, 10, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sTex
+   put 0 into sCamera
+end xtExFree

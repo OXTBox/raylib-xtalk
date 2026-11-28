@@ -1,0 +1,78 @@
+name: core_text_file_loading
+shows: a text file read and word-wrapped to the window width (MeasureText in xTalk), scrolled through a 2D camera, with a scroll bar.
+keys: mouse wheel scrolls.
+---
+constant kFont = 20
+
+local sLines, sCount, sTextTop, sTextHeight, sCam, sCamY, sBarH, sFileName
+
+on xtExSetup
+   local tText, i, tLine
+   xt3d_InitWindow 800, 450, "raylib [core] example - text file loading (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_Camera2DCreate(0, 0, 0, 0, 0, 1) into sCam
+   put 0 into sCamY
+   put "resources/text_file.txt" into sFileName
+   put url ("file:" & xtExResource("text_file.txt")) into tText   -- LoadFileText
+   put 0 into sCount
+   repeat for each line tLine in tText   -- LoadTextLines
+      add 1 to sCount
+      put xtExWrap(tLine, 800 - 20) into sLines[sCount]
+   end repeat
+   put 25 + kFont into sTextTop
+   put 0 into sTextHeight
+   repeat with i = 1 to sCount
+      add trunc(item 2 of xt3d_MeasureTextEx(xt3d_GetFontDefault(), sLines[i], kFont, 2)) + 10 to sTextHeight
+   end repeat
+   put 450 * 100 / (sTextHeight - 450) into sBarH
+end xtExSetup
+
+-- a space becomes a line break where the words so far are wider than pWidth (raylib's own loop)
+function xtExWrap pLine, pWidth
+   local j, tLastSpace, tStart, tLen
+   put the number of chars of pLine into tLen
+   put 0 into tLastSpace
+   put 1 into tStart
+   repeat with j = 1 to tLen + 1
+      if j > tLen or char j of pLine is space then
+         if xt3d_MeasureText(char tStart to j - 1 of pLine, kFont) > pWidth and tLastSpace > 0 then
+            put return into char tLastSpace of pLine
+            put tLastSpace + 1 into tStart
+         end if
+         put j into tLastSpace
+      end if
+   end repeat
+   return pLine
+end xtExWrap
+
+on xtExUpdate
+   subtract xt3d_GetMouseWheelMove() * kFont * 1.5 from sCamY
+   if sCamY > sTextHeight - 450 + sTextTop then put sTextHeight - 450 + sTextTop into sCamY
+   if sCamY < 0 then put 0 into sCamY
+   xt3d_Camera2DSet sCam, 0, 0, 0, sCamY, 0, 1
+end xtExUpdate
+
+on xtExDraw
+   local i, t, tLine, tBarY
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode2D sCam
+   put sTextTop into t
+   repeat with i = 1 to sCount
+      put sLines[i] into tLine
+      xt3d_DrawText tLine, 10, t, kFont, 230,41,55,255   -- RED
+      if tLine is empty then put space into tLine
+      add trunc(item 2 of xt3d_MeasureTextEx(xt3d_GetFontDefault(), tLine, kFont, 2)) + 10 to t
+   end repeat
+   xt3d_EndMode2D
+   xt3d_DrawRectangle 0, 0, 800, sTextTop - 10, 211,176,131,255   -- BEIGE
+   xt3d_DrawText "File: " & sFileName, 10, 10, kFont, 190,33,55,255   -- MAROON
+   -- Lerp(textTop, height - bar, (camera y - textTop) / (textHeight - height))
+   put sTextTop + (450 - sBarH - sTextTop) * (sCamY - sTextTop) / (sTextHeight - 450) into tBarY
+   xt3d_DrawRectangleRec 800 - 5, tBarY, 5, sBarH, 190,33,55,255
+end xtExDraw
+
+on xtExFree
+   if sCam > 0 then xt3d_Camera2DFree sCam
+   put 0 into sCam
+   put empty into sLines
+end xtExFree

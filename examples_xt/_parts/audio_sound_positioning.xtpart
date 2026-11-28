@@ -1,0 +1,85 @@
+name: audio_sound_positioning
+shows: a coin sound coming from a red ball circling you: louder when near, panned left/right by where it is (worked out in xTalk from the camera).
+keys: mouse looks round and WASD moves (raylib's free camera; the pointer is captured, Esc gives it back).
+---
+constant kFree = 1
+
+local sCamera, sSound, sAt
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [audio] example - sound positioning (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_InitAudioDevice
+   put xt3d_LoadSound(xtExResource("coin.wav")) into sSound
+   put xt3d_CameraCreate(0, 5, 5, 0, 0, 0, 0, 1, 0, 60, 0) into sCamera
+   xt3d_DisableCursor
+end xtExSetup
+
+on xtExUpdate
+   local tTh
+   xt3d_UpdateCamera sCamera, kFree
+   put xt3d_GetTime() into tTh
+   put 5 * cos(tTh), 0, 5 * sin(tTh) into sAt
+   xtExSoundPosition sAt, 1
+   if not xt3d_IsSoundPlaying(sSound) then xt3d_PlaySound sSound
+end xtExUpdate
+
+-- the example's SetSoundPosition: volume falls with distance (and behind you), pan = how far to the right
+command xtExSoundPosition pAt, pMaxDist
+   local tC, tDir, tDist, tAtt, tFwd, tRight, tDot
+   put xt3d_CameraGet(sCamera) into tC   -- px,py,pz,tx,ty,tz,ux,uy,uz,...
+   put xtExSub(pAt, item 1 to 3 of tC) into tDir
+   put xtExLen(tDir) into tDist
+   put max(0, min(1, 1 / (1 + tDist / pMaxDist))) into tAtt
+   put xtExNorm(tDir) into tDir
+   put xtExNorm(xtExSub(item 4 to 6 of tC, item 1 to 3 of tC)) into tFwd
+   put xtExNorm(xtExCross(tFwd, item 7 to 9 of tC)) into tRight
+   put xtExDot(tFwd, tDir) into tDot
+   if tDot < 0 then multiply tAtt by 1 + tDot * 0.5
+   xt3d_SetSoundVolume sSound, tAtt
+   xt3d_SetSoundPan sSound, xtExDot(tDir, tRight)
+end xtExSoundPosition
+
+function xtExSub pA, pB
+   return (item 1 of pA - item 1 of pB), (item 2 of pA - item 2 of pB), (item 3 of pA - item 3 of pB)
+end xtExSub
+
+function xtExDot pA, pB
+   return item 1 of pA * item 1 of pB + item 2 of pA * item 2 of pB + item 3 of pA * item 3 of pB
+end xtExDot
+
+function xtExLen pA
+   return sqrt(xtExDot(pA, pA))
+end xtExLen
+
+function xtExNorm pA
+   local tL
+   put xtExLen(pA) into tL
+   if tL = 0 then return pA
+   return item 1 of pA / tL, item 2 of pA / tL, item 3 of pA / tL
+end xtExNorm
+
+function xtExCross pA, pB
+   return (item 2 of pA * item 3 of pB - item 3 of pA * item 2 of pB), \
+         (item 3 of pA * item 1 of pB - item 1 of pA * item 3 of pB), \
+         (item 1 of pA * item 2 of pB - item 2 of pA * item 1 of pB)
+end xtExCross
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawGrid 10, 2
+   xt3d_DrawSphere item 1 of sAt, item 2 of sAt, item 3 of sAt, 0.5, 230,41,55,255   -- RED
+   xt3d_EndMode3D
+end xtExDraw
+
+on xtExFree
+   xt3d_EnableCursor
+   if sSound > 0 then
+      xt3d_UnloadSound sSound
+      xt3d_CloseAudioDevice
+   end if
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put empty into sSound
+   put 0 into sCamera
+end xtExFree
