@@ -1,0 +1,100 @@
+name: shapes_logo_raylib_anim
+shows: raylib's logo drawn as an animation: a blinking box, the sides growing, the letters one by one, a fade.
+keys: R plays it again at the end.
+---
+constant kKeyR = 82
+
+local sX, sY, sFrames, sLetters, sTop, sLeft, sBottom, sRight, sState, sAlpha
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - logo raylib anim (xTalk)"
+   xt3d_ClearWindowState 128
+   put 400 - 128 into sX
+   put 225 - 128 into sY
+   xtExReset
+end xtExSetup
+
+command xtExReset
+   put 0 into sFrames
+   put 0 into sLetters
+   put 16 into sTop
+   put 16 into sLeft
+   put 16 into sBottom
+   put 16 into sRight
+   put 1 into sAlpha
+   put 0 into sState
+end xtExReset
+
+on xtExUpdate
+   switch sState
+      case 0   -- the small box blinks for two seconds
+         add 1 to sFrames
+         if sFrames is 120 then
+            put 1 into sState
+            put 0 into sFrames
+         end if
+         break
+      case 1   -- top and left grow
+         add 4 to sTop
+         add 4 to sLeft
+         if sTop is 256 then put 2 into sState
+         break
+      case 2   -- bottom and right grow
+         add 4 to sBottom
+         add 4 to sRight
+         if sBottom is 256 then put 3 into sState
+         break
+      case 3   -- a letter every 12 frames, then everything fades
+         add 1 to sFrames
+         if sFrames div 12 is not 0 then
+            add 1 to sLetters
+            put 0 into sFrames
+         end if
+         if sLetters >= 10 then
+            subtract 0.02 from sAlpha
+            if sAlpha <= 0 then
+               put 0 into sAlpha
+               put 4 into sState
+            end if
+         end if
+         break
+      case 4
+         if xt3d_IsKeyPressed(kKeyR) then xtExReset
+         break
+   end switch
+end xtExUpdate
+
+on xtExDraw
+   local tA
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   put trunc(255 * sAlpha) into tA   -- Fade(colour, alpha)
+   switch sState
+      case 0
+         if (sFrames div 15) mod 2 is 1 then xt3d_DrawRectangle sX, sY, 16, 16, 0,0,0,255
+         break
+      case 1
+         xt3d_DrawRectangle sX, sY, sTop, 16, 0,0,0,255
+         xt3d_DrawRectangle sX, sY, 16, sLeft, 0,0,0,255
+         break
+      case 2
+         xt3d_DrawRectangle sX, sY, sTop, 16, 0,0,0,255
+         xt3d_DrawRectangle sX, sY, 16, sLeft, 0,0,0,255
+         xt3d_DrawRectangle sX + 240, sY, 16, sRight, 0,0,0,255
+         xt3d_DrawRectangle sX, sY + 240, sBottom, 16, 0,0,0,255
+         break
+      case 3
+         xt3d_DrawRectangle sX, sY, sTop, 16, 0,0,0,tA
+         xt3d_DrawRectangle sX, sY + 16, 16, sLeft - 32, 0,0,0,tA
+         xt3d_DrawRectangle sX + 240, sY + 16, 16, sRight - 32, 0,0,0,tA
+         xt3d_DrawRectangle sX, sY + 240, sBottom, 16, 0,0,0,tA
+         xt3d_DrawRectangle 400 - 112, 225 - 112, 224, 224, 245,245,245,tA
+         xt3d_DrawText char 1 to sLetters of "raylib", 400 - 44, 225 + 48, 50, 0,0,0,tA   -- TextSubtext
+         break
+      case 4
+         xt3d_DrawText "[R] REPLAY", 340, 200, 20, 130,130,130,255   -- GRAY
+         break
+   end switch
+end xtExDraw
+
+on xtExFree
+end xtExFree

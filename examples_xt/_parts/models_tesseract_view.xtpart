@@ -1,0 +1,60 @@
+name: models_tesseract_view
+shows: a tesseract (a 4D cube) turning in its fourth dimension, shown in 3D: 16 corners, 32 edges.
+keys: none.
+---
+local sCamera, sCornerA, sEdges   -- sCornerA[i] = "x,y,z,w" (each 1 or -1); sEdges = "i,j" lines
+
+on xtExSetup
+   local i, j, tA, tB, tSame, k
+   xt3d_InitWindow 800, 450, "raylib [models] example - tesseract view (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(4, 4, 4, 0, 0, 0, 0, 0, 1, 50, 0) into sCamera   -- up is z
+   repeat with i = 0 to 15   -- the C's order: x changes slowest, w fastest
+      put item (i div 8) + 1 of "1,-1", item ((i div 4) mod 2) + 1 of "1,-1", item ((i div 2) mod 2) + 1 of "1,-1", \
+            item (i mod 2) + 1 of "1,-1" into sCornerA[i]
+   end repeat
+   -- an edge joins two corners that differ in one place only (worked out once, not every frame as in the C)
+   repeat with i = 0 to 15
+      repeat with j = i + 1 to 15
+         put sCornerA[i] into tA
+         put sCornerA[j] into tB
+         put 0 into tSame
+         repeat with k = 1 to 4
+            if item k of tA = item k of tB then add 1 to tSame
+         end repeat
+         if tSame is 3 then put i & "," & j & cr after sEdges
+      end repeat
+   end repeat
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   local i, tRot, tP, tX, tW, tC, tPos, tWA, tE
+   put 45 * pi / 180 * xt3d_GetTime() into tRot
+   repeat with i = 0 to 15
+      put sCornerA[i] into tP
+      -- turn x and w together (Vector2Rotate), then the 4D -> 3D projection
+      put item 1 of tP * cos(tRot) - item 4 of tP * sin(tRot) into tX
+      put item 1 of tP * sin(tRot) + item 4 of tP * cos(tRot) into tW
+      put 3 / (3 - tW) into tC
+      put tC * tX, tC * item 2 of tP, tC * item 3 of tP into tPos[i]
+      put tW into tWA[i]
+   end repeat
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   repeat with i = 0 to 15
+      xt3d_DrawSphere item 1 of tPos[i], item 2 of tPos[i], item 3 of tPos[i], abs(tWA[i] * 0.1), 230,41,55,255   -- RED
+   end repeat
+   repeat for each line tE in sEdges
+      xt3d_DrawLine3D item 1 of tPos[item 1 of tE], item 2 of tPos[item 1 of tE], item 3 of tPos[item 1 of tE], \
+            item 1 of tPos[item 2 of tE], item 2 of tPos[item 2 of tE], item 3 of tPos[item 2 of tE], 190,33,55,255   -- MAROON
+   end repeat
+   xt3d_EndMode3D
+end xtExDraw
+
+on xtExFree
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCamera
+end xtExFree

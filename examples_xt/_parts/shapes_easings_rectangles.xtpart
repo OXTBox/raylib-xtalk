@@ -1,0 +1,58 @@
+name: shapes_easings_rectangles
+shows: a grid of squares shrinking (circular ease out) while turning once (linear), all together.
+keys: Space plays it again at the end.
+---
+constant kSize = 50
+constant kPlay = 240   -- frames: 4 seconds
+constant kKeySpace = 32
+
+local sFrames, sState, sW, sH, sRotation   -- every square has the same size, so one width and height do
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - easings rectangles (xTalk)"
+   xt3d_ClearWindowState 128
+   put 0 into sFrames
+   put 0 into sState
+   put kSize into sW
+   put kSize into sH
+   put 0 into sRotation
+end xtExSetup
+
+-- reasings.h: circular ease out and linear (pT time, pB start, pC change, pD duration)
+function xtExCircOut pT, pB, pC, pD
+   put pT / pD - 1 into pT
+   return pC * sqrt(max(0, 1 - pT * pT)) + pB
+end xtExCircOut
+
+on xtExUpdate
+   if sState is 0 then
+      add 1 to sFrames
+      put max(0, xtExCircOut(sFrames, kSize, -kSize, kPlay)) into sH
+      put max(0, xtExCircOut(sFrames, kSize, -kSize, kPlay)) into sW
+      if sH = 0 and sW = 0 then put 1 into sState
+      put 360 * sFrames / kPlay into sRotation   -- EaseLinearIn
+   else if sState is 1 and xt3d_IsKeyPressed(kKeySpace) then
+      put 0 into sFrames
+      put kSize into sW
+      put kSize into sH
+      put 0 into sState
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local x, y
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sState is 0 then
+      repeat with y = 0 to 450 div kSize - 1
+         repeat with x = 0 to 800 div kSize - 1
+            xt3d_DrawRectanglePro kSize / 2 + kSize * x, kSize / 2 + kSize * y, sW, sH, sW / 2, sH / 2, sRotation, \
+                  230,41,55,255   -- RED
+         end repeat
+      end repeat
+   else
+      xt3d_DrawText "PRESS [SPACE] TO PLAY AGAIN!", 240, 200, 20, 130,130,130,255   -- GRAY
+   end if
+end xtExDraw
+
+on xtExFree
+end xtExFree

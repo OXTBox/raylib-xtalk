@@ -1,0 +1,57 @@
+name: shapes_dashed_line
+shows: a dashed line from a corner to the mouse, dash and gap lengths you set.
+keys: Up/Down dash length, Left/Right gap length, C next colour; move the mouse.
+---
+constant kKeyRight = 262
+constant kKeyLeft = 263
+constant kKeyDown = 264
+constant kKeyUp = 265
+constant kKeyC = 67
+
+local sEndX, sEndY, sDash, sGap, sColorA, sColor
+
+on xtExSetup
+   local i, tList
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - dashed line (xTalk)"
+   xt3d_ClearWindowState 128
+   put 780 into sEndX
+   put 400 into sEndY
+   put 25 into sDash
+   put 15 into sGap
+   -- RED ORANGE GOLD GREEN BLUE VIOLET PINK BLACK
+   put "230,41,55|255,161,0|255,203,0|0,228,48|0,121,241|135,60,190|255,109,194|0,0,0" into tList
+   set the itemDelimiter to "|"
+   repeat with i = 1 to 8
+      put item i of tList & ",255" into sColorA[i - 1]
+   end repeat
+   set the itemDelimiter to ","
+   put 0 into sColor
+end xtExSetup
+
+on xtExUpdate
+   put xt3d_GetMouseX() into sEndX
+   put xt3d_GetMouseY() into sEndY
+   if xt3d_IsKeyDown(kKeyUp) then add 1 to sDash
+   if xt3d_IsKeyDown(kKeyDown) and sDash > 1 then subtract 1 from sDash
+   if xt3d_IsKeyDown(kKeyRight) then add 1 to sGap
+   if xt3d_IsKeyDown(kKeyLeft) and sGap > 1 then subtract 1 from sGap
+   if xt3d_IsKeyPressed(kKeyC) then put (sColor + 1) mod 8 into sColor
+end xtExUpdate
+
+on xtExDraw
+   local tC
+   put sColorA[sColor] into tC
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawLineDashed 20, 50, sEndX, sEndY, trunc(sDash), trunc(sGap), item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   xt3d_DrawRectangle 5, 5, 265, 95, 102,191,255,127   -- Fade(SKYBLUE, 0.5)
+   xt3d_DrawRectangleLines 5, 5, 265, 95, 0,121,241,255   -- BLUE
+   xt3d_DrawText "CONTROLS:", 15, 15, 10, 0,0,0,255
+   xt3d_DrawText "UP/DOWN: Change Dash Length", 15, 35, 10, 0,0,0,255
+   xt3d_DrawText "LEFT/RIGHT: Change Space Length", 15, 55, 10, 0,0,0,255
+   xt3d_DrawText "C: Cycle Color", 15, 75, 10, 0,0,0,255
+   xt3d_DrawText format("Dash: %.0f | Space: %.0f", sDash, sGap), 15, 115, 10, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawFPS 800 - 80, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree
