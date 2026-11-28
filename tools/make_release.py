@@ -94,8 +94,10 @@ def main():
         rel = p.relative_to(ex)
         if p.is_dir() or rel.parts[0] in ("_parts", "raylib_examples") or p.name == "README.md":
             continue
-        if ":Zone.Identifier" in p.name or p.suffix in (".data", ".png") and "resources" not in rel.parts:
-            continue   # Windows download markers; files an example wrote beside itself
+        if ":Zone.Identifier" in p.name:
+            continue   # Windows download markers
+        if p.suffix != ".livecodescript" and "resources" not in rel.parts:
+            continue   # only scripts and resources/: never a file an example wrote beside itself
         data = p.read_bytes()
         if p.suffix == ".livecodescript":
             text = package_script(data.decode("utf-8"))
@@ -114,8 +116,15 @@ def main():
         "   examples_xt\\raylib_examples\\textures\\resources\\raylib_logo.png\r\n\r\n"
         "These files are raylib's, each under its own licence (see each resources\\LICENSE.md):\r\n"
         "some are CC0, some need a credit, a few are non-commercial. That is why they are not in this zip.\r\n").encode()
-    plan = (ROOT / "reference/raylib_examples/PLAN_OUR_EXAMPLES.md").read_text(encoding="utf-8")
-    files["reference/raylib_examples/PLAN_OUR_EXAMPLES.md"] = plan.encode("utf-8")
+    # the browser reads only the numbered rows of the plan's big table: ship those (the rest is our working notes)
+    plan = (ROOT / "reference/raylib_examples/PLAN_OUR_EXAMPLES.md").read_text(encoding="utf-8").splitlines()
+    head = next(l for l in plan if l.startswith("| # | category | example |"))
+    rows = [l for l in plan if l.count("|") > 2 and l.split("|")[1].strip().isdigit()]
+    if len(rows) != 227:
+        die(f"the plan has {len(rows)} numbered rows, expected 227")
+    files["reference/raylib_examples/PLAN_OUR_EXAMPLES.md"] = "\n".join(
+        ["# raylib's 227 examples and our xTalk versions (read by examples_xt/ExamplesBrowser)", "", head,
+         "|" + "---|" * (head.count("|") - 1)] + rows + [""]).encode("utf-8")
     files["xt3d_raylib_manifest.json"] = (ROOT / "xt3d_raylib_manifest.json").read_bytes()
     files[f"extension/org.xtalk.xtbridge.{VERSION}.lce"] = LCE.read_bytes()
     files["extension/xt3d.lcb"] = lce_lcb
@@ -126,6 +135,14 @@ def main():
     problems += leaks("README.txt", readme)
     files["README.txt"] = readme.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
 
+    for path, data in files.items():   # every text file in the zip, and the .lcb and manifest inside the .lce
+        if path.endswith((".livecodescript", ".dll", ".lce")):
+            continue   # scripts were checked above; the DLL's strings and the .lce are checked below
+        problems += leaks(path, data.decode("utf-8", "replace"))
+    for inner in lce.namelist():
+        if not inner.endswith(".dll"):
+            problems += leaks(f"{LCE.name}:{inner}", lce.read(inner).decode("utf-8", "replace"))
+    problems += leaks("xt3d.dll strings", " ".join(m.decode() for m in re.findall(rb"[ -~]{6,}", lce_dll)))
     if problems:
         die("not built:\n  " + "\n  ".join(problems))
 

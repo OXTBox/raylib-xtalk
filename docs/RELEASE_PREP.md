@@ -27,11 +27,27 @@
 ## NOT checked yet (his test on V:, ~10 minutes)
 
 The zip is at V:\Users\Public\Desktop\raylib-xtalk-0.1.0-win64.zip.
-1. Unzip it on V:. Tools > Extension Manager > "+" > `extension\org.xtalk.xtbridge.0.1.0.lce`.
-   (Unknown: whether this clashes with the xt3d loaded from C:\xt3d by the Extension Builder; restart the IDE first.)
+0. Close the IDE. Restart it WITHOUT loading C:\xt3d\extension\xt3d.lcb in the Extension Builder, and if
+   Tools > Extension Manager already lists an "xtbridge" (packaged 12 or 15 Nov), remove it, so the test proves the zip.
+1. Unzip on V:. Tools > Extension Manager > "+" > `extension\org.xtalk.xtbridge.0.1.0.lce`.
 2. Message Box: `put xt3d_Version()` -> `xt3d 0.1.0 / raylib 6.2`.
-3. Open `examples_xt\ExamplesBrowser.livecodescript`, run shapes_bouncing_ball, then textures_logo_raylib (should
-   say it is missing the logo), copy raylib's examples folders into `examples_xt\raylib_examples`, run it again.
+3. Open `examples_xt\hello_raylib_readme.livecodescript` (the README snippet; never run on the real bridge yet:
+   the real examples also call xt3d_ClearWindowState 128 "to make sure it shows"; does the window appear?).
+4. Open `examples_xt\ExamplesBrowser.livecodescript`, run shapes_bouncing_ball; then textures_logo_raylib: with
+   no raylib files it opens a window WITHOUT the logo (no error message; raylib's log says the file is missing).
+   Copy raylib's examples folders into `examples_xt\raylib_examples`, run it again: the logo appears.
+
+Checked here since: the DLL writes its log file only when a script asks (xt3d_SetTraceLogFile, only the bench demo
+does; a failed open is handled), so a PC without C:\xt3d is fine. The leak check now reads every text file in the
+zip, the .lcb and manifest inside the .lce, and the DLL's strings. The zip carries only the plan's 227 rows (the
+browser reads nothing else), not our working notes.
+
+## Questions for him
+
+- The .lce is still named org.xtalk.xtbridge (its id inside the IDE). Rename it org.xtalk.raylibxtalk? That needs a
+  repackage in the Extension Builder on Windows (his step); the handlers stay the same either way.
+- README.md and README.txt name "LiveCode 9" (as an IDE that loads the extension) and "Built and tested with
+  LiveCode 9.6.3" (in "Where it came from"). Keep, or say only OpenXTalk / OXT-Beyond?
 
 ## Waits for his word (outward-facing)
 
