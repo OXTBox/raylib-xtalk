@@ -1,0 +1,34 @@
+name: shapes_outlines_thickness
+shows: three outlines (rectangle, rounded rectangle, circle) drawn with one line thickness from a slider; below zero the line grows inwards differently per shape, as in raylib.
+keys: drag the Thickness slider with the left mouse button (raylib's raygui slider, drawn in xTalk).
+---
+local sThick
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - outlines thickness (xTalk)"
+   xt3d_ClearWindowState 128
+   put 5 into sThick
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xtGuiSliderBar 290, 50, 220, 24, "Thickness", format("%.2f", sThick), sThick, -30, 30
+
+   xt3d_DrawRectangle 35, 180, 220, 220, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawRectangleLinesEx 35, 180, 220, 220, sThick, 0,121,241,255   -- BLUE
+   xt3d_DrawText "DrawRectangleLinesEx()", 35, 160, 10, 0,0,0,255   -- BLACK
+
+   xt3d_DrawRectangleRounded 290, 180, 220, 220, 0.2, 9, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawRectangleRoundedLinesEx 290, 180, 220, 220, 0.2, 9, sThick, 0,121,241,255   -- BLUE
+   xt3d_DrawText "DrawRectangleRoundedLinesEx()", 290, 160, 10, 0,0,0,255   -- BLACK
+
+   xt3d_DrawCircle 655, 290, 110, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawCircleLinesEx 655, 290, 110, sThick, 0,121,241,255   -- BLUE
+   xt3d_DrawText "DrawCircleLinesEx()", 545, 160, 10, 0,0,0,255   -- BLACK
+end xtExDraw
+
+on xtExFree
+end xtExFree

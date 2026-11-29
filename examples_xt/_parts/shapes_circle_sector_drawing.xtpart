@@ -1,0 +1,45 @@
+name: shapes_circle_sector_drawing
+shows: a circle sector (filled and outlined) set by four sliders: start angle, end angle, radius, segments.
+keys: drag the sliders with the left mouse button (raylib's raygui sliders, drawn in xTalk).
+---
+local sCX, sCY, sRadius, sStart, sEnd, sSegments
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - circle sector drawing (xTalk)"
+   xt3d_ClearWindowState 128
+   put (xt3d_GetScreenWidth() - 300) / 2 into sCX
+   put xt3d_GetScreenHeight() / 2 into sCY
+   put 180 into sRadius
+   put 0 into sStart
+   put 180 into sEnd
+   put 10 into sSegments
+end xtExSetup
+
+on xtExUpdate
+   -- all values change inside the GUI controls, as in the C
+end xtExUpdate
+
+on xtExDraw
+   local tMin
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawLine 500, 0, 500, xt3d_GetScreenHeight(), 200,200,200,153   -- Fade(LIGHTGRAY, 0.6)
+   xt3d_DrawRectangle 500, 0, xt3d_GetScreenWidth() - 500, xt3d_GetScreenHeight(), 200,200,200,76   -- Fade(LIGHTGRAY, 0.3)
+   xt3d_DrawCircleSector sCX, sCY, sRadius, sStart, sEnd, trunc(sSegments), 190,33,55,76   -- Fade(MAROON, 0.3)
+   xt3d_DrawCircleSectorLines sCX, sCY, sRadius, sStart, sEnd, trunc(sSegments), 190,33,55,153   -- Fade(MAROON, 0.6)
+
+   xtGuiSliderBar 600, 40, 120, 20, "StartAngle", format("%.2f", sStart), sStart, 0, 720
+   xtGuiSliderBar 600, 70, 120, 20, "EndAngle", format("%.2f", sEnd), sEnd, 0, 720
+   xtGuiSliderBar 600, 140, 120, 20, "Radius", format("%.2f", sRadius), sRadius, 0, 200
+   xtGuiSliderBar 600, 170, 120, 20, "Segments", format("%.2f", sSegments), sSegments, 0, 100
+
+   put trunc(ceiling((sEnd - sStart) / 90)) into tMin
+   if sSegments >= tMin then
+      xt3d_DrawText "MODE: MANUAL", 600, 200, 10, 190,33,55,255   -- MAROON
+   else
+      xt3d_DrawText "MODE: AUTO", 600, 200, 10, 80,80,80,255   -- DARKGRAY
+   end if
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree

@@ -1,0 +1,53 @@
+name: shapes_ring_drawing
+shows: a ring (and its outlines) set by sliders: start and end angle, inner and outer radius, segments; three checkboxes pick what is drawn.
+keys: drag the sliders and click the checkboxes with the left mouse button (raylib's raygui controls, drawn in xTalk).
+---
+local sCX, sCY, sInner, sOuter, sStart, sEnd, sSegments, sDrawRing, sDrawRingLines, sDrawCircleLines
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - ring drawing (xTalk)"
+   xt3d_ClearWindowState 128
+   put (xt3d_GetScreenWidth() - 300) / 2 into sCX
+   put xt3d_GetScreenHeight() / 2 into sCY
+   put 80 into sInner
+   put 190 into sOuter
+   put 0 into sStart
+   put 360 into sEnd
+   put 0 into sSegments
+   put true into sDrawRing
+   put false into sDrawRingLines
+   put false into sDrawCircleLines
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   local tMin
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawLine 500, 0, 500, xt3d_GetScreenHeight(), 200,200,200,153   -- Fade(LIGHTGRAY, 0.6)
+   xt3d_DrawRectangle 500, 0, xt3d_GetScreenWidth() - 500, xt3d_GetScreenHeight(), 200,200,200,76   -- Fade(LIGHTGRAY, 0.3)
+   if sDrawRing then xt3d_DrawRing sCX, sCY, sInner, sOuter, sStart, sEnd, trunc(sSegments), 190,33,55,76   -- Fade(MAROON, 0.3)
+   if sDrawRingLines then xt3d_DrawRingLines sCX, sCY, sInner, sOuter, sStart, sEnd, trunc(sSegments), 0,0,0,102   -- Fade(BLACK, 0.4)
+   if sDrawCircleLines then xt3d_DrawCircleSectorLines sCX, sCY, sOuter, sStart, sEnd, trunc(sSegments), 0,0,0,102   -- Fade(BLACK, 0.4)
+
+   xtGuiSliderBar 600, 40, 120, 20, "StartAngle", format("%.2f", sStart), sStart, -450, 450
+   xtGuiSliderBar 600, 70, 120, 20, "EndAngle", format("%.2f", sEnd), sEnd, -450, 450
+   xtGuiSliderBar 600, 140, 120, 20, "InnerRadius", format("%.2f", sInner), sInner, 0, 100
+   xtGuiSliderBar 600, 170, 120, 20, "OuterRadius", format("%.2f", sOuter), sOuter, 0, 200
+   xtGuiSliderBar 600, 240, 120, 20, "Segments", format("%.2f", sSegments), sSegments, 0, 100
+   xtGuiCheckBox 600, 320, 20, 20, "Draw Ring", sDrawRing
+   xtGuiCheckBox 600, 350, 20, 20, "Draw RingLines", sDrawRingLines
+   xtGuiCheckBox 600, 380, 20, 20, "Draw CircleLines", sDrawCircleLines
+
+   put trunc(ceiling((sEnd - sStart) / 90)) into tMin
+   if sSegments >= tMin then
+      xt3d_DrawText "MODE: MANUAL", 600, 270, 10, 190,33,55,255   -- MAROON
+   else
+      xt3d_DrawText "MODE: AUTO", 600, 270, 10, 80,80,80,255   -- DARKGRAY
+   end if
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree

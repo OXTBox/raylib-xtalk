@@ -1,0 +1,63 @@
+name: shapes_triangle_strip
+shows: a star-like ring made as a triangle strip, each triangle its own hue; a slider sets how many segments, a checkbox the black outlines.
+keys: drag the Segments slider and click Outline with the left mouse button (raylib's raygui controls, drawn in xTalk).
+---
+local sCX, sCY, sSegments, sInside, sOutside, sOutline
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - triangle strip (xTalk)"
+   xt3d_ClearWindowState 128
+   put 800 / 2 - 125 into sCX
+   put 450 / 2 into sCY
+   put 6 into sSegments
+   put 100 into sInside
+   put 150 into sOutside
+   put true into sOutline
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+-- the strip's points: inside and outside radius in turn (raylib's points[], x,y a line; the first two again at the end)
+function xtExPoints pCount, pStep
+   local i, tA, tOut
+   repeat with i = 0 to pCount - 1
+      put i * pStep into tA
+      put sCX + cos(tA) * sInside & "," & sCY + sin(tA) * sInside & cr after tOut
+      put tA + pStep / 2 into tA
+      put sCX + cos(tA) * sOutside & "," & sCY + sin(tA) * sOutside & cr after tOut
+   end repeat
+   put line 1 to 2 of tOut after tOut
+   return tOut
+end xtExPoints
+
+on xtExDraw
+   local tCount, tStep, tPts, i, tA, tB, tC, tD, tCol, tDeg
+   put trunc(sSegments) into tCount
+   put (360 / tCount) * (pi / 180) into tStep
+   put xtExPoints(tCount, tStep) into tPts
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat with i = 0 to tCount - 1
+      put line i * 2 + 1 of tPts into tA
+      put line i * 2 + 2 of tPts into tB
+      put line i * 2 + 3 of tPts into tC
+      put line i * 2 + 4 of tPts into tD
+      put i * tStep * 180 / pi into tDeg
+      put xt3d_ColorFromHSV(tDeg, 1, 1) into tCol
+      xt3d_DrawTriangle item 1 of tC, item 2 of tC, item 1 of tB, item 2 of tB, item 1 of tA, item 2 of tA, item 1 of tCol, item 2 of tCol, item 3 of tCol, item 4 of tCol
+      put xt3d_ColorFromHSV(tDeg + tStep / 2 * 180 / pi, 1, 1) into tCol
+      xt3d_DrawTriangle item 1 of tD, item 2 of tD, item 1 of tB, item 2 of tB, item 1 of tC, item 2 of tC, item 1 of tCol, item 2 of tCol, item 3 of tCol, item 4 of tCol
+      if sOutline then
+         xt3d_DrawTriangleLines item 1 of tA, item 2 of tA, item 1 of tB, item 2 of tB, item 1 of tC, item 2 of tC, 0,0,0,255   -- BLACK
+         xt3d_DrawTriangleLines item 1 of tC, item 2 of tC, item 1 of tB, item 2 of tB, item 1 of tD, item 2 of tD, 0,0,0,255   -- BLACK
+      end if
+   end repeat
+   xt3d_DrawLine 580, 0, 580, xt3d_GetScreenHeight(), 218,218,218,255
+   xt3d_DrawRectangle 580, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 232,232,232,255
+   xtGuiSliderBar 640, 40, 120, 20, "Segments", format("%.0f", sSegments), sSegments, 6, 60
+   xtGuiCheckBox 640, 70, 20, 20, "Outline", sOutline
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree

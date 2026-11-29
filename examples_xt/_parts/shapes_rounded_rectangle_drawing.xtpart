@@ -1,0 +1,52 @@
+name: shapes_rounded_rectangle_drawing
+shows: a rounded rectangle (filled, outlined, or a plain rectangle under it) set by sliders: width, height, roundness, line thickness, segments; three checkboxes pick what is drawn.
+keys: drag the sliders and click the checkboxes with the left mouse button (raylib's raygui controls, drawn in xTalk).
+---
+local sRound, sW, sH, sSegments, sThick, sDrawRect, sDrawRounded, sDrawLines
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - rounded rectangle drawing (xTalk)"
+   xt3d_ClearWindowState 128
+   put 0.2 into sRound
+   put 200 into sW
+   put 100 into sH
+   put 0 into sSegments
+   put 1 into sThick
+   put false into sDrawRect
+   put true into sDrawRounded
+   put false into sDrawLines
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   local tX, tY
+   put (xt3d_GetScreenWidth() - sW - 250) / 2 into tX
+   put (xt3d_GetScreenHeight() - sH) / 2 into tY
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawLine 560, 0, 560, xt3d_GetScreenHeight(), 200,200,200,153   -- Fade(LIGHTGRAY, 0.6)
+   xt3d_DrawRectangle 560, 0, xt3d_GetScreenWidth() - 500, xt3d_GetScreenHeight(), 200,200,200,76   -- Fade(LIGHTGRAY, 0.3)
+   if sDrawRect then xt3d_DrawRectangleRec tX, tY, sW, sH, 255,203,0,153   -- Fade(GOLD, 0.6)
+   if sDrawRounded then xt3d_DrawRectangleRounded tX, tY, sW, sH, sRound, trunc(sSegments), 190,33,55,51   -- Fade(MAROON, 0.2)
+   if sDrawLines then xt3d_DrawRectangleRoundedLinesEx tX, tY, sW, sH, sRound, trunc(sSegments), sThick, 190,33,55,102   -- Fade(MAROON, 0.4)
+
+   xtGuiSliderBar 640, 40, 105, 20, "Width", format("%.2f", sW), sW, 0, xt3d_GetScreenWidth() - 300
+   xtGuiSliderBar 640, 70, 105, 20, "Height", format("%.2f", sH), sH, 0, xt3d_GetScreenHeight() - 50
+   xtGuiSliderBar 640, 140, 105, 20, "Roundness", format("%.2f", sRound), sRound, 0, 1
+   xtGuiSliderBar 640, 170, 105, 20, "Thickness", format("%.2f", sThick), sThick, 0, 20
+   xtGuiSliderBar 640, 240, 105, 20, "Segments", format("%.2f", sSegments), sSegments, 0, 60
+   xtGuiCheckBox 640, 320, 20, 20, "DrawRoundedRect", sDrawRounded
+   xtGuiCheckBox 640, 350, 20, 20, "DrawRoundedLines", sDrawLines
+   xtGuiCheckBox 640, 380, 20, 20, "DrawRect", sDrawRect
+
+   if sSegments >= 4 then
+      xt3d_DrawText "MODE: MANUAL", 640, 280, 10, 190,33,55,255   -- MAROON
+   else
+      xt3d_DrawText "MODE: AUTO", 640, 280, 10, 80,80,80,255   -- DARKGRAY
+   end if
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree
