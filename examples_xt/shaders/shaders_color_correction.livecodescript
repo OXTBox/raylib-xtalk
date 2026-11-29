@@ -241,6 +241,18 @@ local sGuiOpen       -- the dropdown box open now ("x,y,w,h"), empty when none
 local sGuiEdit       -- the text box being typed in ("x,y,w,h"), empty when none
 local sGuiTextSize   -- raygui's TEXT_SIZE (10 when empty): xtGuiSetTextSize 20 = GuiSetStyle(DEFAULT, TEXT_SIZE, 20)
 
+local sGuiLabel      -- GuiSetStyle(LABEL, TEXT_COLOR_NORMAL, ...): the names' colour when nothing is over them
+
+command xtGuiSetLabelColor pColor
+   put pColor into sGuiLabel
+end xtGuiSetLabelColor
+
+-- the colour of a control's name (slider, checkbox, label, spinner, progress bar): raygui draws them as labels
+function xtGuiLabelColor pState
+   if pState = 0 and sGuiLabel is not empty then return sGuiLabel
+   return xtGuiColor("text", pState)
+end xtGuiLabelColor
+
 command xtGuiSetTextSize pSize
    put pSize into sGuiTextSize
 end xtGuiSetTextSize
@@ -350,7 +362,7 @@ end xtGuiButton
 
 -- GuiLabel: text, left aligned
 command xtGuiLabel pX, pY, pW, pH, pText
-   xtGuiText pText, pX, pY, pW, pH, "left", xtGuiColor("text", xtGuiOff())
+   xtGuiText pText, pX, pY, pW, pH, "left", xtGuiLabelColor(xtGuiOff())
 end xtGuiLabel
 
 -- GuiCheckBox: the box, its text on the right; a click on either flips pChecked
@@ -364,7 +376,7 @@ command xtGuiCheckBox pX, pY, pW, pH, pText, @pChecked
    if pChecked is true then
       xtGuiRect pX + 2, pY + 2, pW - 4, pH - 4, 0, empty, xtGuiColor("text", tState)
    end if
-   xtGuiText pText, pX + pW + 4, pY, tTW, pH, "left", xtGuiColor("text", tState)
+   xtGuiText pText, pX + pW + 4, pY, tTW, pH, "left", xtGuiLabelColor(tState)
 end xtGuiCheckBox
 
 -- GuiSliderBar: a bar filled from the left to pValue (pMin..pMax), names left and right of it
@@ -417,10 +429,10 @@ function xtGuiSliderMove pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, pKno
       xtGuiRect tSX, pY + 2, tSW, pH - 4, 0, empty, xtGuiColor("text", tState)
    end if
    if pLeft is not empty then
-      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, xtGuiSize()) - 4, pY, xt3d_MeasureText(pLeft, xtGuiSize()), pH, "right", xtGuiColor("text", tState)
+      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, xtGuiSize()) - 4, pY, xt3d_MeasureText(pLeft, xtGuiSize()), pH, "right", xtGuiLabelColor(tState)
    end if
    if pRight is not empty then
-      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, xtGuiSize()), pH, "left", xtGuiColor("text", tState)
+      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, xtGuiSize()), pH, "left", xtGuiLabelColor(tState)
    end if
    return pValue
 end xtGuiSliderMove
@@ -432,10 +444,10 @@ command xtGuiProgressBar pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax
    xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", 0), empty
    xtGuiRect pX + 1, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
    if pLeft is not empty then
-      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, xtGuiSize()) - 4, pY, xt3d_MeasureText(pLeft, xtGuiSize()), pH, "right", xtGuiColor("text", 0)
+      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, xtGuiSize()) - 4, pY, xt3d_MeasureText(pLeft, xtGuiSize()), pH, "right", xtGuiLabelColor(0)
    end if
    if pRight is not empty then
-      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, xtGuiSize()), pH, "left", xtGuiColor("text", 0)
+      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, xtGuiSize()), pH, "left", xtGuiLabelColor(0)
    end if
 end xtGuiProgressBar
 
@@ -494,7 +506,7 @@ command xtGuiSpinner pX, pY, pW, pH, pText, @pValue, pMin, pMax
    xtGuiRect tBoxX, pY, tBoxW, pH, 1, xtGuiColor("border", tState), xtGuiColor("base", tState)
    xtGuiText pValue, tBoxX, pY, tBoxW, pH, "center", xtGuiColor("text", tState)
    if pText is not empty then
-      xtGuiText pText, pX - xt3d_MeasureText(pText, xtGuiSize()) - 4, pY, xt3d_MeasureText(pText, xtGuiSize()), pH, "right", xtGuiColor("text", tState)
+      xtGuiText pText, pX - xt3d_MeasureText(pText, xtGuiSize()) - 4, pY, xt3d_MeasureText(pText, xtGuiSize()), pH, "right", xtGuiLabelColor(tState)
    end if
 end xtGuiSpinner
 

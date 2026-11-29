@@ -238,6 +238,28 @@ local sGuiDrag       -- the slider being dragged ("x,y,w,h"), empty when none (r
 local sGuiDisabled   -- true between xtGuiDisable and xtGuiEnable
 local sGuiOpen       -- the dropdown box open now ("x,y,w,h"), empty when none
 local sGuiEdit       -- the text box being typed in ("x,y,w,h"), empty when none
+local sGuiTextSize   -- raygui's TEXT_SIZE (10 when empty): xtGuiSetTextSize 20 = GuiSetStyle(DEFAULT, TEXT_SIZE, 20)
+
+local sGuiLabel      -- GuiSetStyle(LABEL, TEXT_COLOR_NORMAL, ...): the names' colour when nothing is over them
+
+command xtGuiSetLabelColor pColor
+   put pColor into sGuiLabel
+end xtGuiSetLabelColor
+
+-- the colour of a control's name (slider, checkbox, label, spinner, progress bar): raygui draws them as labels
+function xtGuiLabelColor pState
+   if pState = 0 and sGuiLabel is not empty then return sGuiLabel
+   return xtGuiColor("text", pState)
+end xtGuiLabelColor
+
+command xtGuiSetTextSize pSize
+   put pSize into sGuiTextSize
+end xtGuiSetTextSize
+
+function xtGuiSize
+   if sGuiTextSize is empty then return 10
+   return sGuiTextSize
+end xtGuiSize
 
 -- raygui's default colours: border, base, text; one line a state (normal, focused, pressed, disabled)
 function xtGuiColor pPart, pState
@@ -287,7 +309,7 @@ end xtGuiRect
 command xtGuiText pText, pX, pY, pW, pH, pAlign, pColor
    local tW, tX
    if pText is empty then exit xtGuiText
-   put xt3d_MeasureText(pText, 10) into tW
+   put xt3d_MeasureText(pText, xtGuiSize()) into tW
    switch pAlign
       case "center"
          put pX + pW / 2 - tW / 2 into tX
@@ -298,7 +320,7 @@ command xtGuiText pText, pX, pY, pW, pH, pAlign, pColor
       default
          put pX into tX
    end switch
-   xt3d_DrawText pText, trunc(tX), trunc(pY + pH / 2 - 5), 10, item 1 of pColor, item 2 of pColor, item 3 of pColor, item 4 of pColor
+   xt3d_DrawText pText, trunc(tX), trunc(pY + pH / 2 - xtGuiSize() / 2), xtGuiSize(), item 1 of pColor, item 2 of pColor, item 3 of pColor, item 4 of pColor
 end xtGuiText
 
 -- 3 (disabled) between xtGuiDisable and xtGuiEnable, else 0
@@ -339,21 +361,21 @@ end xtGuiButton
 
 -- GuiLabel: text, left aligned
 command xtGuiLabel pX, pY, pW, pH, pText
-   xtGuiText pText, pX, pY, pW, pH, "left", xtGuiColor("text", xtGuiOff())
+   xtGuiText pText, pX, pY, pW, pH, "left", xtGuiLabelColor(xtGuiOff())
 end xtGuiLabel
 
 -- GuiCheckBox: the box, its text on the right; a click on either flips pChecked
 command xtGuiCheckBox pX, pY, pW, pH, pText, @pChecked
    local tTW, tState
    put 0 into tTW
-   if pText is not empty then put xt3d_MeasureText(pText, 10) + 2 into tTW
+   if pText is not empty then put xt3d_MeasureText(pText, xtGuiSize()) + 2 into tTW
    put xtGuiState(pX, pY, pW + tTW + 4, pH) into tState
    if tState is among the items of "1,2" and xt3d_IsMouseButtonReleased(0) then put not (pChecked is true) into pChecked
    xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", tState), empty
    if pChecked is true then
       xtGuiRect pX + 2, pY + 2, pW - 4, pH - 4, 0, empty, xtGuiColor("text", tState)
    end if
-   xtGuiText pText, pX + pW + 4, pY, tTW, pH, "left", xtGuiColor("text", tState)
+   xtGuiText pText, pX + pW + 4, pY, tTW, pH, "left", xtGuiLabelColor(tState)
 end xtGuiCheckBox
 
 -- GuiSliderBar: a bar filled from the left to pValue (pMin..pMax), names left and right of it
@@ -406,10 +428,10 @@ function xtGuiSliderMove pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, pKno
       xtGuiRect tSX, pY + 2, tSW, pH - 4, 0, empty, xtGuiColor("text", tState)
    end if
    if pLeft is not empty then
-      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, 10) - 4, pY, xt3d_MeasureText(pLeft, 10), pH, "right", xtGuiColor("text", tState)
+      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, xtGuiSize()) - 4, pY, xt3d_MeasureText(pLeft, xtGuiSize()), pH, "right", xtGuiLabelColor(tState)
    end if
    if pRight is not empty then
-      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, 10), pH, "left", xtGuiColor("text", tState)
+      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, xtGuiSize()), pH, "left", xtGuiLabelColor(tState)
    end if
    return pValue
 end xtGuiSliderMove
@@ -421,10 +443,10 @@ command xtGuiProgressBar pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax
    xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", 0), empty
    xtGuiRect pX + 1, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
    if pLeft is not empty then
-      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, 10) - 4, pY, xt3d_MeasureText(pLeft, 10), pH, "right", xtGuiColor("text", 0)
+      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, xtGuiSize()) - 4, pY, xt3d_MeasureText(pLeft, xtGuiSize()), pH, "right", xtGuiLabelColor(0)
    end if
    if pRight is not empty then
-      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, 10), pH, "left", xtGuiColor("text", 0)
+      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, xtGuiSize()), pH, "left", xtGuiLabelColor(0)
    end if
 end xtGuiProgressBar
 
@@ -438,7 +460,7 @@ command xtGuiLine pX, pY, pW, pH, pText
       xtGuiRect pX, tMid, pW, 1, 0, empty, tC
       exit xtGuiLine
    end if
-   put xt3d_MeasureText(pText, 10) + 2 into tTW
+   put xt3d_MeasureText(pText, xtGuiSize()) + 2 into tTW
    xtGuiRect pX, tMid, 8, 1, 0, empty, tC
    xtGuiText pText, pX + 12, pY, tTW, pH, "left", tC
    xtGuiRect pX + 12 + tTW + 4, tMid, pW - tTW - 16, 1, 0, empty, tC
@@ -483,7 +505,7 @@ command xtGuiSpinner pX, pY, pW, pH, pText, @pValue, pMin, pMax
    xtGuiRect tBoxX, pY, tBoxW, pH, 1, xtGuiColor("border", tState), xtGuiColor("base", tState)
    xtGuiText pValue, tBoxX, pY, tBoxW, pH, "center", xtGuiColor("text", tState)
    if pText is not empty then
-      xtGuiText pText, pX - xt3d_MeasureText(pText, 10) - 4, pY, xt3d_MeasureText(pText, 10), pH, "right", xtGuiColor("text", tState)
+      xtGuiText pText, pX - xt3d_MeasureText(pText, xtGuiSize()) - 4, pY, xt3d_MeasureText(pText, xtGuiSize()), pH, "right", xtGuiLabelColor(tState)
    end if
 end xtGuiSpinner
 
@@ -528,7 +550,7 @@ function xtGuiTextBox pX, pY, pW, pH, @pText, pMax
    put false into tEnded
    if sGuiEdit is tId then
       put 2 into tState
-      repeat
+      repeat 32 times   -- GetCharPressed answers 0 when the queue is empty (at most 32 a frame, like raylib's queue)
          put xt3d_GetCharPressed() into tC
          if tC is empty or tC = 0 then exit repeat
          if the number of chars of pText < pMax then put numToCodepoint(tC) after pText

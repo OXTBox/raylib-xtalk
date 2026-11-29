@@ -1,0 +1,178 @@
+name: shapes_outlines_testbed
+shows: eight shapes in three rows (thin outlines; thick outlines in world pixels; thick outlines in screen pixels) on a 2D camera you can move and zoom; ten sliders change the line and the shapes.
+keys: W A S D = move, Up / Down = zoom, C = back to the start, Z = zoom 1; drag with the left mouse button to move, mouse wheel to zoom; the sliders on the right (raylib's raygui controls, drawn in xTalk).
+---
+constant kShape = 46        -- SHAPE_SIZE
+constant kSpacing = 14      -- SHAPE_SPACING
+constant kBox = 10          -- BOX_SPACING
+constant kMinZoom = 0.1
+constant kMaxZoom = 1000
+local sCamera, sZoom, sTX, sTY, sOpacity, sThick, sRound, sRectSeg, sEllipseY, sStart, sEnd, sCircleSeg, sRingScale, sSides
+local sNoMouse, sPrevMX, sPrevMY
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - outlines testbed (xTalk)"
+   xt3d_ClearWindowState 128
+   put 1 into sZoom
+   put 0 into sTX
+   put 0 into sTY
+   put xt3d_Camera2DCreate(0, 0, 0, 0, 0, 1) into sCamera
+   put 130 into sOpacity
+   put 4 into sThick
+   put 0.4 into sRound
+   put 9 into sRectSeg
+   put 0.5 into sEllipseY
+   put 20 into sStart
+   put 270 into sEnd
+   put 36 into sCircleSeg
+   put 0.3 into sRingScale
+   put 6 into sSides
+   put false into sNoMouse
+   put xt3d_GetMouseX() into sPrevMX
+   put xt3d_GetMouseY() into sPrevMY
+   xtGuiSetLabelColor "255,255,255,255"   -- GuiSetStyle(LABEL, TEXT_COLOR_NORMAL, WHITE)
+end xtExSetup
+
+-- zoom by pFactor keeping the zoom point (the middle of the left part) still; the camera's offset is 0,0 so
+-- GetScreenToWorld2D is screen / zoom + target
+on xtExZoomBy pFactor, pSet
+   local tPX, tPY, tWasX, tWasY
+   put (800 - 290) / 2 into tPX
+   put 450 / 2 into tPY
+   put tPX / sZoom + sTX into tWasX
+   put tPY / sZoom + sTY into tWasY
+   if pSet is not empty then put pSet into sZoom
+   else put max(kMinZoom, min(kMaxZoom, sZoom * pFactor)) into sZoom
+   add tWasX - (tPX / sZoom + sTX) to sTX
+   add tWasY - (tPY / sZoom + sTY) to sTY
+end xtExZoomBy
+
+on xtExUpdate
+   local tMX, tMY, tWheel, tNX, tNY
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   put item 2 of xt3d_GetMouseWheelMoveV() into tWheel
+   if xt3d_IsMouseButtonPressed(0) and xt3d_CheckCollisionPointRec(tMX, tMY, 510, 0, 290, 450) then put true into sNoMouse
+   if xt3d_IsMouseButtonReleased(0) then put false into sNoMouse
+   if not sNoMouse then
+      if tWheel <> 0 then xtExZoomBy 2 ^ (0.3 * tWheel)   -- MOUSE_CAMERA_ZOOM_SPEED
+      if xt3d_IsMouseButtonDown(0) then
+         subtract (tMX - sPrevMX) / sZoom from sTX   -- GetMouseDelta
+         subtract (tMY - sPrevMY) / sZoom from sTY
+         -- the pointer wraps round inside the left part while dragging
+         put trunc(tMX) into tNX
+         put trunc(tMY) into tNY
+         put (tNX mod 510 + 510) mod 510 into tNX
+         put (tNY mod 450 + 450) mod 450 into tNY
+         if tNX <> trunc(tMX) or tNY <> trunc(tMY) then
+            xt3d_SetMousePosition tNX, tNY
+            put tNX into tMX
+            put tNY into tMY
+         end if
+      end if
+   end if
+   put tMX into sPrevMX
+   put tMY into sPrevMY
+   if xt3d_IsKeyDown(65) then subtract 10 / sZoom from sTX   -- KEY_A, KEYBOARD_CAMERA_MOVE_SPEED
+   if xt3d_IsKeyDown(68) then add 10 / sZoom to sTX   -- KEY_D
+   if xt3d_IsKeyDown(87) then subtract 10 / sZoom from sTY   -- KEY_W
+   if xt3d_IsKeyDown(83) then add 10 / sZoom to sTY   -- KEY_S
+   if xt3d_IsKeyDown(265) then xtExZoomBy 2 ^ 0.1   -- KEY_UP, KEYBOARD_CAMERA_ZOOM_SPEED
+   if xt3d_IsKeyDown(264) then xtExZoomBy 2 ^ -0.1   -- KEY_DOWN
+   if xt3d_IsKeyPressed(90) then xtExZoomBy 1, 1   -- KEY_Z
+   if xt3d_IsKeyPressed(67) then   -- KEY_C
+      put 0 into sTX
+      put 0 into sTY
+   end if
+   xt3d_Camera2DSet sCamera, 0, 0, sTX, sTY, 0, sZoom
+end xtExUpdate
+
+-- one row of the eight shapes at pY; pThick empty = the thin Draw*Lines() calls
+on xtExRow pY, pThick, pTitle
+   local tOff, tX, tCX, tCY, tRX, tRY, tOuter, tInner, tA
+   put trunc(sOpacity) into tA
+   put kBox * 2 into tOff
+   put kShape / 2 into tRX
+   put tRX * sEllipseY into tRY
+   put kShape / 2 into tOuter
+   put tOuter * sRingScale into tInner
+   put pY + kShape / 2 into tCY
+
+   put tOff into tX   -- rectangle
+   xt3d_DrawRectangleRec tX, pY, kShape, kShape, 0,82,172,255   -- DARKBLUE
+   if pThick is empty then xt3d_DrawRectangleLines tX, pY, kShape, kShape, 253,249,0,tA   -- YELLOW
+   else xt3d_DrawRectangleLinesEx tX, pY, kShape, kShape, pThick, 253,249,0,tA
+
+   put tOff + (kShape + kSpacing) * 1 into tX   -- rounded rectangle
+   xt3d_DrawRectangleRounded tX, pY, kShape, kShape, sRound, trunc(sRectSeg), 0,82,172,255
+   if pThick is empty then xt3d_DrawRectangleRoundedLines tX, pY, kShape, kShape, sRound, trunc(sRectSeg), 253,249,0,tA
+   else xt3d_DrawRectangleRoundedLinesEx tX, pY, kShape, kShape, sRound, trunc(sRectSeg), pThick, 253,249,0,tA
+
+   put tOff + (kShape + kSpacing) * 2 + kShape / 2 into tCX   -- circle
+   xt3d_DrawCircleV tCX, tCY, tRX, 0,82,172,255
+   if pThick is empty then xt3d_DrawCircleLinesV tCX, tCY, tRX, 253,249,0,tA
+   else xt3d_DrawCircleLinesEx tCX, tCY, tRX, pThick, 253,249,0,tA
+
+   put tOff + (kShape + kSpacing) * 3 + kShape / 2 into tCX   -- ellipse
+   xt3d_DrawEllipseV tCX, tCY, tRX, tRY, 0,82,172,255
+   if pThick is empty then xt3d_DrawEllipseLinesV tCX, tCY, tRX, tRY, 253,249,0,tA
+   else xt3d_DrawEllipseLinesEx tCX, tCY, tRX, tRY, pThick, 253,249,0,tA
+
+   put tOff + (kShape + kSpacing) * 4 + kShape / 2 into tCX   -- circle sector
+   xt3d_DrawCircleSector tCX, tCY, tRX, sStart, sEnd, trunc(sCircleSeg), 0,82,172,255
+   if pThick is empty then xt3d_DrawCircleSectorLines tCX, tCY, tRX, sStart, sEnd, trunc(sCircleSeg), 253,249,0,tA
+   else xt3d_DrawCircleSectorLinesEx tCX, tCY, tRX, sStart, sEnd, trunc(sCircleSeg), pThick, 253,249,0,tA
+
+   put tOff + (kShape + kSpacing) * 5 + kShape / 2 into tCX   -- ring
+   xt3d_DrawRing tCX, tCY, tInner, tOuter, sStart, sEnd, trunc(sCircleSeg), 0,82,172,255
+   if pThick is empty then xt3d_DrawRingLines tCX, tCY, tInner, tOuter, sStart, sEnd, trunc(sCircleSeg), 253,249,0,tA
+   else xt3d_DrawRingLinesEx tCX, tCY, tInner, tOuter, sStart, sEnd, trunc(sCircleSeg), pThick, 253,249,0,tA
+
+   put tOff + (kShape + kSpacing) * 6 into tX   -- triangle (0, 0.8) (0.6, 1) (1, 0) of the shape size
+   xt3d_DrawTriangle tX, pY + kShape * 0.8, tX + kShape * 0.6, pY + kShape, tX + kShape, pY, 0,82,172,255
+   if pThick is empty then xt3d_DrawTriangleLines tX, pY + kShape * 0.8, tX + kShape * 0.6, pY + kShape, tX + kShape, pY, 253,249,0,tA
+   else xt3d_DrawTriangleLinesEx tX, pY + kShape * 0.8, tX + kShape * 0.6, pY + kShape, tX + kShape, pY, pThick, 253,249,0,tA
+
+   put tOff + (kShape + kSpacing) * 7 + kShape / 2 into tCX   -- polygon
+   xt3d_DrawPoly tCX, tCY, trunc(sSides), tRX, 0, 0,82,172,255
+   if pThick is empty then xt3d_DrawPolyLines tCX, tCY, trunc(sSides), tRX, 0, 253,249,0,tA
+   else xt3d_DrawPolyLinesEx tCX, tCY, trunc(sSides), tRX, 0, pThick, 253,249,0,tA
+
+   xtGuiGroupBox tOff - kBox, pY - kBox, kShape * 8 + kSpacing * 7 + kBox * 2, kShape + kBox * 2, pTitle
+end xtExRow
+
+on xtExDraw
+   local tRowH
+   put kShape + kSpacing + kBox * 2 into tRowH
+   xt3d_ClearBackground 50,50,55,255
+   xt3d_BeginMode2D sCamera
+   xtExRow kBox * 2, empty, "Draw*Lines()"
+   xtExRow kBox * 2 + tRowH, sThick, "Draw*LinesEx() with *world space* pixel thickness"
+   xtExRow kBox * 2 + tRowH * 2, sThick / sZoom, "Draw*LinesEx() with *screen space* pixel thickness"
+   xt3d_EndMode2D
+
+   xt3d_DrawRectangleRec 510, 0, 290, 450, 80,80,80,191   -- Fade(DARKGRAY, 0.75)
+   xt3d_DrawRectangleRec 510, 360, 290, 90, 0,0,0,102   -- Fade(BLACK, 0.4)
+   xt3d_DrawLineEx 510, 360, 800, 360, 1, 0,0,0,255   -- BLACK
+   xt3d_DrawText "Move with the mouse or WASD keys", 520, 370, 10, 255,161,0,255   -- ORANGE
+   xt3d_DrawText "Zoom with the mouse or UP and DOWN keys", 520, 390, 10, 255,161,0,255
+   xt3d_DrawText "Press C to reset position", 520, 410, 10, 255,161,0,255
+   xt3d_DrawText "Press Z to reset zoom", 520, 430, 10, 255,161,0,255
+   xt3d_DrawLineEx 510, 0, 510, 450, 1, 0,0,0,255
+
+   xtGuiSliderBar 605, 10, 150, 25, "Line Opacity", format("%d", trunc(sOpacity)), sOpacity, 0, 255
+   xtGuiSliderBar 605, 45, 150, 25, "Thickness", format("%.2f", sThick), sThick, -20, 40
+   xtGuiSliderBar 605, 80, 150, 25, "Rect Roundness", format("%.2f", sRound), sRound, -1, 2
+   xtGuiSliderBar 605, 115, 150, 25, "Rect Segments", format("%d", trunc(sRectSeg)), sRectSeg, -1, 100
+   xtGuiSliderBar 605, 150, 150, 25, "Ellipse Radius Y", format("%.2f", sEllipseY), sEllipseY, 0, 1.25
+   xtGuiSliderBar 605, 185, 150, 25, "Start Angle", format("%.2f", sStart), sStart, -360, 360
+   xtGuiSliderBar 605, 220, 150, 25, "End Angle", format("%.2f", sEnd), sEnd, -360, 360
+   xtGuiSliderBar 605, 255, 150, 25, "Circle Segments", format("%d", trunc(sCircleSeg)), sCircleSeg, -1, 100
+   xtGuiSliderBar 605, 290, 150, 25, "Ring Radius", format("%.2f", sRingScale), sRingScale, -1, 2
+   xtGuiSliderBar 605, 325, 150, 25, "Poly Sides", format("%d", trunc(sSides)), sSides, -1, 100
+end xtExDraw
+
+on xtExFree
+   if sCamera > 0 then xt3d_Camera2DFree sCamera
+   put 0 into sCamera
+end xtExFree
