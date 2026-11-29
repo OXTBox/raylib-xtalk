@@ -154,6 +154,13 @@ watermill/barracks/church models) and some have no known licence (space.png); se
 `resources/LICENSE.md`. On Windows a file on `\\wsl$` is first copied to LiveCode's temporary folder
 (`xt3d_examples/`), as the raylib DLL may not open `\\wsl$` paths itself.
 
+## Sliders, checkboxes, buttons (raygui)
+
+raylib's examples draw their controls with raygui, which the bridge does not have. Our versions draw the same
+controls in xTalk: `_parts/_gui.xtinc` (raygui's default look, mouse as in raygui; `xtGuiSliderBar`,
+`xtGuiCheckBox`, `xtGuiButton`, `xtGuiSpinner`, `xtGuiDropdownBox`, `xtGuiTextBox`, `xtGuiScrollPanel`...).
+`tools/make_example_xt.py` adds it to the end of any example that calls `xtGui...`; handy in your own scripts too.
+
 ## Check here (WSL, no window)
 
 `python3 -I tools/check_examples_xt.py`: compiles on the LiveCode 9.6.3 server, every `xt3d_` call matches
