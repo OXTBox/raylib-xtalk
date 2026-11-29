@@ -1,0 +1,83 @@
+name: shapes_kaleidoscope
+shows: drawing with the mouse mirrored six ways round the centre; < and > step back and forth through the lines drawn, Reset clears.
+keys: draw with the left mouse button held; the < > and Reset buttons (raylib's raygui buttons, drawn in xTalk).
+---
+constant kMaxLines = 8192   -- MAX_DRAW_LINES
+local sSymmetry, sAngle, sThick, sMX, sMY, sPrevX, sPrevY, sOffX, sOffY, sLines, sCurrent, sTotal
+local sResetClicked, sBackClicked, sNextClicked
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - kaleidoscope (xTalk)"
+   xt3d_ClearWindowState 128
+   put 6 into sSymmetry
+   put 360 / sSymmetry into sAngle
+   put 3 into sThick
+   put 0 into sMX
+   put 0 into sMY
+   put xt3d_GetRenderWidth() / 2 into sOffX   -- the 2D camera's offset: the centre of the window
+   put xt3d_GetRenderHeight() / 2 into sOffY
+   put empty into sLines   -- one line a stroke: start x,y, end x,y (around the centre)
+   put 0 into sCurrent
+   put 0 into sTotal
+   put false into sResetClicked
+   put false into sBackClicked
+   put false into sNextClicked
+end xtExSetup
+
+-- Vector2Rotate, the answer as x,y
+function xtExRotate pX, pY, pA
+   return pX * cos(pA) - pY * sin(pA) & "," & pX * sin(pA) + pY * cos(pA)
+end xtExRotate
+
+on xtExUpdate
+   local tS, tE, s, tA
+   put sMX into sPrevX
+   put sMY into sPrevY
+   put xt3d_GetMouseX() into sMX
+   put xt3d_GetMouseY() into sMY
+   put sMX - sOffX & "," & sMY - sOffY into tS
+   put sPrevX - sOffX & "," & sPrevY - sOffY into tE
+   if xt3d_IsMouseButtonDown(0) and not xt3d_CheckCollisionPointRec(sMX, sMY, 745, 5, 50, 25) \
+         and not xt3d_CheckCollisionPointRec(sMX, sMY, 745, 420, 25, 25) \
+         and not xt3d_CheckCollisionPointRec(sMX, sMY, 770, 420, 25, 25) then
+      put sAngle * pi / 180 into tA
+      repeat with s = 1 to sSymmetry
+         if sTotal >= kMaxLines - 1 then exit repeat
+         put xtExRotate(item 1 of tS, item 2 of tS, tA) into tS
+         put xtExRotate(item 1 of tE, item 2 of tE, tA) into tE
+         put tS & "," & tE & cr after sLines
+         put item 1 of tS & "," & -(item 2 of tS) & "," & item 1 of tE & "," & -(item 2 of tE) & cr after sLines   -- mirrored (1, -1)
+         add 2 to sTotal
+         put sTotal into sCurrent
+      end repeat
+   end if
+   if sResetClicked then
+      put empty into sLines
+      put 0 into sCurrent
+      put 0 into sTotal
+   end if
+   if sBackClicked and sCurrent > 0 then subtract 1 from sCurrent
+   if sNextClicked and sCurrent < kMaxLines and sCurrent + 1 <= sTotal then add 1 to sCurrent
+end xtExUpdate
+
+on xtExDraw
+   local i, tL
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   -- the C draws the same lines once per symmetry step (all on top of each other): once is the same picture
+   repeat with i = 1 to sCurrent
+      put line i of sLines into tL
+      xt3d_DrawLineEx item 1 of tL + sOffX, item 2 of tL + sOffY, item 3 of tL + sOffX, item 4 of tL + sOffY, sThick, 0,0,0,255   -- BLACK
+   end repeat
+   if sCurrent - 1 < 0 then xtGuiDisable
+   put xtGuiButton(745, 420, 25, 25, "<") into sBackClicked
+   xtGuiEnable
+   if sCurrent + 1 > sTotal then xtGuiDisable
+   put xtGuiButton(770, 420, 25, 25, ">") into sNextClicked
+   xtGuiEnable
+   put xtGuiButton(745, 5, 50, 25, "Reset") into sResetClicked
+   xt3d_DrawText "LINES: " & sCurrent & "/" & kMaxLines, 10, 450 - 30, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree
