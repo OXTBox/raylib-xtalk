@@ -76,4 +76,4 @@ LICENCE
 raylib-xtalk: GPL-3.0 (LICENSE).  raylib: zlib/libpng, Copyright (c) 2013-2026 Ramon Santamaria
 and contributors (LICENSE_raylib.txt). Thanks to raysan5 and everyone who made raylib.
 
-Source, build steps and issues: https://github.com/OXTBox/xt3D_Raylib_Livecode_Bridge
+Source, build steps and issues: https://github.com/OXTBox/raylib-xtalk
