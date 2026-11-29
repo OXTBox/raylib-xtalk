@@ -5,7 +5,7 @@ https://github.com/OXTBox/raylib-xtalk/releases/tag/v0.1.0. raylib-examples merg
 pushed; repository renamed OXTBox/xt3D_Raylib_Livecode_Bridge -> OXTBox/raylib-xtalk (old address redirects);
 default branch culling-settings -> master (so the page shows the new README); tag v0.1.0; the zip's download
 checked byte for byte. "LiveCode 9" stays in the READMEs (his word: people must know where it applies).
-Left for later, his word first: raylib's BINDINGS.md pull request, raylib Discord, awesome-raylib.
+BINDINGS.md: pull request https://github.com/raysan5/raylib/pull/6456 (his word, 28 Nov; fork Ifelsethendo/raylib, branch add-raylib-xtalk, one row after Wren). Discord and awesome-raylib: skipped (his word).
 This folder keeps its local name xt3D_Raylib_Livecode_Bridge (many paths point at it).
 
 ## Owner's answers (28 Nov 2026)
