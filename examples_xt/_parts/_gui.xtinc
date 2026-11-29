@@ -262,17 +262,19 @@ command xtGuiSpinner pX, pY, pW, pH, pText, @pValue, pMin, pMax
    end if
 end xtGuiSpinner
 
--- GuiDropdownBox: shows item pActive of pText (";" between); a click opens the list below, a click on a name picks it
-command xtGuiDropdownBox pX, pY, pW, pH, pText, @pActive
+-- GuiDropdownBox: shows item pActive of pText (";" between); a click opens the list below, a click on a name picks it.
+-- pSpacing: pixels between the names (raygui's DROPDOWN_ITEMS_SPACING, 2 when empty)
+command xtGuiDropdownBox pX, pY, pW, pH, pText, @pActive, pSpacing
    local tId, tState, i, tY, tN
+   if pSpacing is empty then put 2 into pSpacing
    put pX & "," & pY & "," & pW & "," & pH into tId
    set the itemDelimiter to ";"
    put the number of items of pText into tN
    if sGuiOpen is tId then
-      xtGuiRect pX, pY, pW, pH * (tN + 1) + 2 * tN, 1, xtGuiColor("border", 2), xtGuiColor("base", 0)
+      xtGuiRect pX, pY, pW, pH * (tN + 1) + pSpacing * tN, 1, xtGuiColor("border", 2), xtGuiColor("base", 0)
       xtGuiText item pActive + 1 of pText, pX, pY, pW, pH, "center", xtGuiColor("text", 2)
       repeat with i = 1 to tN
-         put pY + i * (pH + 2) into tY
+         put pY + i * (pH + pSpacing) into tY
          put 0 into tState
          if xtGuiOver(pX, tY, pW, pH) then
             put 1 into tState

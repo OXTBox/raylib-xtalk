@@ -1,0 +1,73 @@
+name: models_animation_timing
+shows: a glTF robot playing one of its animations at a speed you set, its frames as ticks on a progress bar; the camera circles.
+keys: P = pause; the mouse: the animation list (top left), the FRAME SPEED slider (raylib's raygui controls, drawn in xTalk).
+---
+constant kOrbital = 2   -- CAMERA_ORBITAL
+
+local sCamera, sModel, sFirst, sCount, sIndex, sFrame, sSpeed, sPause, sNames
+
+on xtExSetup
+   local tAnims, i
+   xt3d_InitWindow 800, 450, "raylib [models] example - animation timing (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(6, 6, 6, 0, 2, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/gltf/robot.glb")) into sModel
+   put xt3d_LoadModelAnimations(xtExResource("models/gltf/robot.glb")) into tAnims   -- first handle, count
+   put item 1 of tAnims into sFirst
+   put item 2 of tAnims into sCount
+   put empty into sNames
+   repeat with i = 0 to sCount - 1
+      put item 1 of xt3d_ModelAnimationInfo(sFirst + i) & ";" after sNames   -- name,bones,keyframes
+   end repeat
+   delete char -1 of sNames
+   put 10 into sIndex
+   put 0 into sFrame
+   put 0.5 into sSpeed
+   put false into sPause
+end xtExSetup
+
+function xtExKeyframes
+   if sIndex >= sCount then return 1
+   return item -1 of xt3d_ModelAnimationInfo(sFirst + sIndex)
+end xtExKeyframes
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kOrbital
+   if xt3d_IsKeyPressed(80) then put not sPause into sPause   -- KEY_P
+   if not sPause and sIndex < sCount then
+      add sSpeed to sFrame
+      if sFrame >= xtExKeyframes() then put 0 into sFrame
+      xt3d_UpdateModelAnimation sModel, sFirst + sIndex, sFrame
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tKeys, i, tW, tH, tWas
+   put xtExKeyframes() into tKeys
+   put xt3d_GetScreenWidth() into tW
+   put xt3d_GetScreenHeight() into tH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, 0, 0, 1, 255,255,255,255   -- WHITE
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+
+   put sIndex into tWas
+   xtGuiDropdownBox 10, 10, 140, 24, sNames, sIndex, 1   -- DROPDOWN_ITEMS_SPACING 1, as the C sets it
+   if sIndex <> tWas then put 0 into sFrame
+   xtGuiSlider 260, 10, 500, 24, "FRAME SPEED: ", format("x%.1f", sSpeed), sSpeed, 0.1, 2
+   xtGuiLabel 10, tH - 64, tW - 20, 24, format("CURRENT FRAME: %.2f / %d", sFrame, tKeys)
+   xtGuiProgressBar 10, tH - 40, tW - 20, 24, empty, empty, sFrame, 0, tKeys
+   repeat with i = 0 to tKeys - 1
+      xt3d_DrawRectangle 10 + trunc((tW - 20) / tKeys * i), tH - 40, 1, 24, 0,121,241,255   -- BLUE
+   end repeat
+end xtExDraw
+
+on xtExFree
+   if sCount > 0 then xt3d_UnloadModelAnimations sFirst
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCount
+   put 0 into sModel
+   put 0 into sCamera
+end xtExFree
