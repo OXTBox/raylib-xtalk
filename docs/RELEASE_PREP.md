@@ -57,7 +57,8 @@ His steps (Windows, ~5 minutes):
 1. Tools > Extension Manager: uninstall "xtbridge" / "xt3d" if listed (old id; two would clash on every xt3d_ name).
 2. Restart the IDE. Tools > Extension Builder > open C:\xt3d\extension\xt3d.lcb > Test: `put xt3d_Version()`.
 3. In the Extension Builder press Package: it writes org.xtalk.raylibxtalk.0.1.0.lce into C:\xt3d\extension.
-Then I run tools/make_release.py (it checks the new .lce holds this lcb and C:\xt3d\xt3d.dll) and put the zip on V:.
+DONE 28 Nov 16:29 (he packaged it). Zip built from it (sha256 01d6abdc..., 161 files; .lce = this lcb + C:\xt3d\xt3d.dll;
+121 scripts compile) and put on V:\Users\Public\Desktop. Was: then I run tools/make_release.py (it checks the new .lce holds this lcb and C:\xt3d\xt3d.dll) and put the zip on V:.
 
 ## Questions for him
 

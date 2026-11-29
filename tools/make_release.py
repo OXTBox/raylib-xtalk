@@ -105,7 +105,7 @@ def main():
         if p.suffix == ".livecodescript":
             if data.startswith(b"\xef\xbb\xbf"):
                 problems.append(f"{rel}: starts with a BOM (saved by an IDE? compare with git)")
-            if rel.parent.name != "examples_xt" and b"on xtExSetup" not in data:
+            if len(rel.parts) > 1 and b"on xtExSetup" not in data:   # the examples, not the browser or hello
                 problems.append(f"{rel}: no xtExSetup handler (emptied by an IDE save? 28 Nov the spotlight one was)")
             text = package_script(data.decode("utf-8"))
             for call in set(re.findall(r"\b(xt3d_[A-Za-z]\w*)\s*\(", text)) | set(re.findall(r"^\s*(xt3d_\w+)", text, re.M)):
