@@ -1,0 +1,512 @@
+script "shapes_recursive_tree"
+-- ===========================================================================================
+-- shapes_recursive_tree: our xTalk version of the raylib example "shapes_recursive_tree" (shapes/shapes_recursive_tree.c)
+-- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
+--
+-- What it shows: a tree of branches, each pair turned by the angle and shortened by the decay, drawn as lines or bezier curves; sliders set angle, length, decay, depth, thickness.
+-- Keys: drag the sliders and click Bezier with the left mouse button (raylib's raygui controls, drawn in xTalk).
+--       Esc or the raylib window's close box ends it; closing this small stack ends it too.
+--
+-- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
+--   1. Load xt3d once: Tools > Extension Builder > open C:\xt3d\extension\xt3d.lcb > Test.
+--   2. Stop any other xt3d view (test bench, another example): only one raylib window at a time.
+--   3. File > Open Stack > this file. The example starts by itself.
+--      Run it again: type  xtExStart  in the Message Box; stop: xtExStop
+-- Also runs in the Python engine, hidden: xtalk_py/tools/run_example_xt.py shapes_recursive_tree
+--
+-- Original example: raylib [shapes] example "shapes_recursive_tree"
+--   Copyright (c) 2025 Jopestpe (@jopestpe), zlib/libpng licence. Thanks to the raylib contributors:
+--   raylib is free to use, copy and change. This xTalk version: GPL-3.0, xAction 2026.
+-- Colours are raylib's named colours spelled as r,g,b,a numbers (the name is in the comment).
+-- ===========================================================================================
+
+constant kFrameMS = 16   -- about 60 frames a second; LiveCode's send timer drives the loop
+
+local sRunning
+
+-------------------------------------------------------------------------- the frame loop
+-- (the same in every example: start, stop, one frame; the example's own part is below)
+
+on openStack
+   set the title of me to "FOR OWNER | raylib shapes recursive tree - Esc in the raylib window ends it"
+   set the rect of me to 200,32,700,92
+   xtExStart
+end openStack
+
+on closeStack
+   xtExStop
+end closeStack
+
+on closeStackRequest
+   xtExStop
+   set the destroyStack of me to true
+   close stack (the mainStack of me)
+end closeStackRequest
+
+on xtExStart
+   if sRunning is true then exit xtExStart
+   if not xtExBridgeReady() then exit xtExStart
+   xtExSetup
+   put true into sRunning
+   xtExFrame
+end xtExStart
+
+on xtExStop
+   xtExCancelPending
+   if sRunning is not true then exit xtExStop
+   put false into sRunning
+   xtExFree
+   xt3d_CloseWindow
+end xtExStop
+
+on xtExFrame
+   if sRunning is not true then exit xtExFrame
+   if xt3d_WindowShouldClose() then
+      xtExStop
+      exit xtExFrame
+   end if
+   xtExUpdate
+   xt3d_BeginDrawing
+   xtExDraw
+   xt3d_EndDrawing
+   send "xtExFrame" to me in kFrameMS milliseconds
+end xtExFrame
+
+-- the xt3d extension is there, and no other raylib window is open
+function xtExBridgeReady
+   local tErr
+   xtExLoadXt3d
+   try
+      get xt3d_Version()
+   catch tErr
+      answer "The xt3d extension is not loaded." & return & \
+            "Extension Builder > open C:\xt3d\extension\xt3d.lcb > Test, then open this stack again."
+      return false
+   end try
+   if xt3d_IsWindowReady() then
+      answer "An xt3d window is already open (the test bench view or another example)." & return & \
+            "Stop it first, then type  xtExStart  in the Message Box."
+      return false
+   end if
+   return true
+end xtExBridgeReady
+
+-- in a standalone, load xt3d from where build.bat installs it (the IDE's Extension Builder does it otherwise)
+command xtExLoadXt3d
+   local tErr
+   if the environment is "development" then exit xtExLoadXt3d
+   if the loadedExtensions contains "org.xtalk.raylibxtalk" or the loadedExtensions contains "org.xtalk.xtbridge" then exit xtExLoadXt3d
+   try
+      set the revLibraryMapping["xt3d"] to "C:/xt3d/extension/code/x86_64-win32/xt3d.dll"
+      load extension from file "C:/xt3d/extension/module.2.lcm" with resource path "C:/xt3d/extension"
+   catch tErr
+   end try
+end xtExLoadXt3d
+
+-- cancel this stack's queued frames, so nothing keeps running after it stops
+command xtExCancelPending
+   local tLine, tLong
+   put the long name of me into tLong
+   repeat for each line tLine in the pendingMessages
+      if item 4 to -1 of tLine contains tLong then cancel item 1 of tLine
+   end repeat
+end xtExCancelPending
+
+-------------------------------------------------------------------------- this example
+
+local sStartX, sStartY, sAngle, sThick, sDepth, sDecay, sLength, sBezier, sBranches, sMadeFor
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - recursive tree (xTalk)"
+   xt3d_ClearWindowState 128
+   put 800 / 2 - 125 into sStartX
+   put 450 into sStartY
+   put 40 into sAngle
+   put 1 into sThick
+   put 10 into sDepth
+   put 0.66 into sDecay
+   put 120 into sLength
+   put false into sBezier
+end xtExSetup
+
+-- the branches, one a line: start x,y, end x,y, angle, length (raylib's Branch array, filled breadth first).
+-- The C makes them again every frame; here only when a slider moved (the same tree, faster in xTalk).
+on xtExUpdate
+   local tTheta, tMax, tCount, i, tB, tNext, tA, tSX, tSY
+   if sMadeFor is (sAngle & "," & trunc(sDepth) & "," & sDecay & "," & sLength) then exit xtExUpdate
+   put (sAngle & "," & trunc(sDepth) & "," & sDecay & "," & sLength) into sMadeFor
+   put sAngle * pi / 180 into tTheta
+   put 2 ^ trunc(sDepth) into tMax
+   put sStartX & "," & sStartY & "," & sStartX & "," & sStartY - sLength & ",0," & sLength into sBranches
+   put 1 into tCount
+   put 1 into i
+   repeat while i <= tCount
+      put line i of sBranches into tB
+      add 1 to i
+      if item 6 of tB < 2 then next repeat
+      put item 6 of tB * sDecay into tNext
+      if tCount < tMax and tNext >= 2 then
+         put item 3 of tB into tSX
+         put item 4 of tB into tSY
+         put item 5 of tB + tTheta into tA
+         put cr & tSX & "," & tSY & "," & tSX + tNext * sin(tA) & "," & tSY - tNext * cos(tA) & "," & tA & "," & tNext after sBranches
+         put item 5 of tB - tTheta into tA
+         put cr & tSX & "," & tSY & "," & tSX + tNext * sin(tA) & "," & tSY - tNext * cos(tA) & "," & tA & "," & tNext after sBranches
+         add 2 to tCount
+      end if
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local tB
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat for each line tB in sBranches
+      if item 6 of tB < 2 then next repeat
+      if sBezier then
+         xt3d_DrawLineBezier item 1 of tB, item 2 of tB, item 3 of tB, item 4 of tB, sThick, 230,41,55,255   -- RED
+      else
+         xt3d_DrawLineEx item 1 of tB, item 2 of tB, item 3 of tB, item 4 of tB, sThick, 230,41,55,255   -- RED
+      end if
+   end repeat
+   xt3d_DrawLine 580, 0, 580, xt3d_GetScreenHeight(), 218,218,218,255
+   xt3d_DrawRectangle 580, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 232,232,232,255
+   xtGuiSliderBar 640, 40, 120, 20, "Angle", format("%.0f", sAngle), sAngle, 0, 180
+   xtGuiSliderBar 640, 70, 120, 20, "Length", format("%.0f", sLength), sLength, 12, 240
+   xtGuiSliderBar 640, 100, 120, 20, "Decay", format("%.2f", sDecay), sDecay, 0.1, 0.78
+   xtGuiSliderBar 640, 130, 120, 20, "Depth", format("%.0f", sDepth), sDepth, 1, 10
+   xtGuiSliderBar 640, 160, 120, 20, "Thick", format("%.0f", sThick), sThick, 1, 8
+   xtGuiCheckBox 640, 190, 20, 20, "Bezier", sBezier
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree
+
+-------------------------------------------------------------------------- the raygui controls, in xTalk
+
+-- raylib's examples draw their sliders, checkboxes and buttons with raygui (a separate library the xt3d
+-- bridge does not have). These handlers draw the same controls with the bridge's own calls and read the
+-- mouse the same way: raygui 5.1-dev's default style (its colours, 1-pixel borders, 10-pixel text), each control
+-- drawn and answered in one call while drawing. A value raygui changes through a pointer (&value) is a
+-- parameter passed by reference here (@pValue). Not copied: raygui's font (raylib's default font instead),
+-- icons, tooltips, keyboard focus. tools/make_example_xt.py adds this part to an example that calls xtGui...
+-- State numbers as raygui's: 0 normal, 1 focused (mouse over), 2 pressed, 3 disabled.
+
+local sGuiDrag       -- the slider being dragged ("x,y,w,h"), empty when none (raygui's exclusive mode)
+local sGuiDisabled   -- true between xtGuiDisable and xtGuiEnable
+local sGuiOpen       -- the dropdown box open now ("x,y,w,h"), empty when none
+local sGuiEdit       -- the text box being typed in ("x,y,w,h"), empty when none
+
+-- raygui's default colours: border, base, text; one line a state (normal, focused, pressed, disabled)
+function xtGuiColor pPart, pState
+   local tLine
+   switch pState
+      case 1
+         put "91,178,217,255|201,239,254,255|108,155,188,255" into tLine
+         break
+      case 2
+         put "4,146,199,255|151,232,255,255|54,139,175,255" into tLine
+         break
+      case 3
+         put "181,193,194,255|230,233,233,255|174,183,184,255" into tLine
+         break
+      default
+         put "131,131,131,255|201,201,201,255|104,104,104,255" into tLine
+   end switch
+   set the itemDelimiter to "|"
+   switch pPart
+      case "border"
+         return item 1 of tLine
+      case "base"
+         return item 2 of tLine
+      default
+         return item 3 of tLine
+   end switch
+end xtGuiColor
+
+-- GuiDrawRectangle: the base filled, then a border pBW thick (pBase empty = no fill, pBorder empty = none)
+command xtGuiRect pX, pY, pW, pH, pBW, pBorder, pBase
+   put trunc(pX) into pX
+   put trunc(pY) into pY
+   put trunc(pW) into pW
+   put trunc(pH) into pH
+   if pBase is not empty then
+      xt3d_DrawRectangle pX, pY, pW, pH, item 1 of pBase, item 2 of pBase, item 3 of pBase, item 4 of pBase
+   end if
+   if pBW > 0 and pBorder is not empty then
+      xt3d_DrawRectangle pX, pY, pW, pBW, item 1 of pBorder, item 2 of pBorder, item 3 of pBorder, item 4 of pBorder
+      xt3d_DrawRectangle pX, pY + pBW, pBW, pH - 2 * pBW, item 1 of pBorder, item 2 of pBorder, item 3 of pBorder, item 4 of pBorder
+      xt3d_DrawRectangle pX + pW - pBW, pY + pBW, pBW, pH - 2 * pBW, item 1 of pBorder, item 2 of pBorder, item 3 of pBorder, item 4 of pBorder
+      xt3d_DrawRectangle pX, pY + pH - pBW, pW, pBW, item 1 of pBorder, item 2 of pBorder, item 3 of pBorder, item 4 of pBorder
+   end if
+end xtGuiRect
+
+-- GuiDrawText: 10-pixel text in a box, pAlign left / center / right, in the middle of the box's height
+command xtGuiText pText, pX, pY, pW, pH, pAlign, pColor
+   local tW, tX
+   if pText is empty then exit xtGuiText
+   put xt3d_MeasureText(pText, 10) into tW
+   switch pAlign
+      case "center"
+         put pX + pW / 2 - tW / 2 into tX
+         break
+      case "right"
+         put pX + pW - tW into tX
+         break
+      default
+         put pX into tX
+   end switch
+   xt3d_DrawText pText, trunc(tX), trunc(pY + pH / 2 - 5), 10, item 1 of pColor, item 2 of pColor, item 3 of pColor, item 4 of pColor
+end xtGuiText
+
+-- 3 (disabled) between xtGuiDisable and xtGuiEnable, else 0
+function xtGuiOff
+   if sGuiDisabled is true then return 3
+   return 0
+end xtGuiOff
+
+function xtGuiOver pX, pY, pW, pH
+   return xt3d_CheckCollisionPointRec(xt3d_GetMouseX(), xt3d_GetMouseY(), pX, pY, pW, pH)
+end xtGuiOver
+
+-- the state of a plain control (button, checkbox): normal, focused or pressed, from the mouse
+function xtGuiState pX, pY, pW, pH
+   if sGuiDisabled is true then return 3
+   if sGuiDrag is not empty or sGuiOpen is not empty then return 0   -- another control holds the mouse
+   if not xtGuiOver(pX, pY, pW, pH) then return 0
+   if xt3d_IsMouseButtonDown(0) then return 2
+   return 1
+end xtGuiState
+
+command xtGuiDisable
+   put true into sGuiDisabled
+end xtGuiDisable
+
+command xtGuiEnable
+   put false into sGuiDisabled
+end xtGuiEnable
+
+-- GuiButton: answers true the frame the mouse button is let go over it
+function xtGuiButton pX, pY, pW, pH, pText
+   local tState
+   put xtGuiState(pX, pY, pW, pH) into tState
+   xtGuiRect pX, pY, pW, pH, 2, xtGuiColor("border", tState), xtGuiColor("base", tState)
+   xtGuiText pText, pX, pY, pW, pH, "center", xtGuiColor("text", tState)
+   return tState is among the items of "1,2" and xt3d_IsMouseButtonReleased(0)
+end xtGuiButton
+
+-- GuiLabel: text, left aligned
+command xtGuiLabel pX, pY, pW, pH, pText
+   xtGuiText pText, pX, pY, pW, pH, "left", xtGuiColor("text", xtGuiOff())
+end xtGuiLabel
+
+-- GuiCheckBox: the box, its text on the right; a click on either flips pChecked
+command xtGuiCheckBox pX, pY, pW, pH, pText, @pChecked
+   local tTW, tState
+   put 0 into tTW
+   if pText is not empty then put xt3d_MeasureText(pText, 10) + 2 into tTW
+   put xtGuiState(pX, pY, pW + tTW + 4, pH) into tState
+   if tState is among the items of "1,2" and xt3d_IsMouseButtonReleased(0) then put not (pChecked is true) into pChecked
+   xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", tState), empty
+   if pChecked is true then
+      xtGuiRect pX + 2, pY + 2, pW - 4, pH - 4, 0, empty, xtGuiColor("text", tState)
+   end if
+   xtGuiText pText, pX + pW + 4, pY, tTW, pH, "left", xtGuiColor("text", tState)
+end xtGuiCheckBox
+
+-- GuiSliderBar: a bar filled from the left to pValue (pMin..pMax), names left and right of it
+command xtGuiSliderBar pX, pY, pW, pH, pLeft, pRight, @pValue, pMin, pMax
+   put xtGuiSliderMove(pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, 0) into pValue
+end xtGuiSliderBar
+
+-- GuiSlider: the same with a 16-pixel knob in place of the bar
+command xtGuiSlider pX, pY, pW, pH, pLeft, pRight, @pValue, pMin, pMax
+   put xtGuiSliderMove(pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, 16) into pValue
+end xtGuiSlider
+
+-- raygui's GuiSlider: drag (keeps going outside the bar while the button is held), draw, answer the value
+function xtGuiSliderMove pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, pKnob
+   local tState, tId, tMX, tFill, tSX, tSW
+   put 0 into tState
+   put pX & "," & pY & "," & pW & "," & pH into tId
+   put xt3d_GetMouseX() into tMX
+   if sGuiDisabled is true then
+      put 3 into tState
+   else if sGuiDrag is not empty then
+      if not xt3d_IsMouseButtonDown(0) then
+         put empty into sGuiDrag
+      else if sGuiDrag is tId then
+         put 2 into tState
+         put (pMax - pMin) * ((tMX - pX - pKnob / 2) / (pW - pKnob)) + pMin into pValue
+      end if
+   else if sGuiOpen is empty and xtGuiOver(pX, pY, pW, pH) then
+      if xt3d_IsMouseButtonDown(0) then
+         put 2 into tState
+         put tId into sGuiDrag
+         put (pMax - pMin) * ((tMX - pX - pKnob / 2) / (pW - pKnob)) + pMin into pValue
+      else
+         put 1 into tState
+      end if
+   end if
+   if tState <> 3 then put max(pMin, min(pMax, pValue)) into pValue
+   put ((pValue - pMin) / (pMax - pMin)) * (pW - pKnob - 2) into tFill
+   if pKnob > 0 then
+      put max(pX + 1, min(pX + pW - pKnob - 1, pX + tFill)) into tSX
+      put pKnob into tSW
+   else
+      put pX + 1 into tSX
+      put min(tFill, pW - 2) into tSW
+   end if
+   xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", tState), xtGuiColor("base", xtGuiOff())
+   if tState = 0 then
+      xtGuiRect tSX, pY + 2, tSW, pH - 4, 0, empty, xtGuiColor("base", 2)
+   else
+      xtGuiRect tSX, pY + 2, tSW, pH - 4, 0, empty, xtGuiColor("text", tState)
+   end if
+   if pLeft is not empty then
+      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, 10) - 4, pY, xt3d_MeasureText(pLeft, 10), pH, "right", xtGuiColor("text", tState)
+   end if
+   if pRight is not empty then
+      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, 10), pH, "left", xtGuiColor("text", tState)
+   end if
+   return pValue
+end xtGuiSliderMove
+
+-- GuiProgressBar: filled to pValue, no mouse
+command xtGuiProgressBar pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax
+   local tFill
+   put max(0, min(1, (pValue - pMin) / (pMax - pMin))) * (pW - 2) into tFill
+   xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", 0), empty
+   xtGuiRect pX + 1, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
+   if pLeft is not empty then
+      xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, 10) - 4, pY, xt3d_MeasureText(pLeft, 10), pH, "right", xtGuiColor("text", 0)
+   end if
+   if pRight is not empty then
+      xtGuiText pRight, pX + pW + 4, pY, xt3d_MeasureText(pRight, 10), pH, "left", xtGuiColor("text", 0)
+   end if
+end xtGuiProgressBar
+
+-- GuiLine: a 1-pixel line across the middle of the box, with its text 12 pixels in
+command xtGuiLine pX, pY, pW, pH, pText
+   local tC, tTW, tMid
+   if sGuiDisabled is true then put xtGuiColor("border", 3) into tC
+   else put "144,171,181,255" into tC   -- LINE_COLOR
+   put trunc(pY + pH / 2) into tMid
+   if pText is empty then
+      xtGuiRect pX, tMid, pW, 1, 0, empty, tC
+      exit xtGuiLine
+   end if
+   put xt3d_MeasureText(pText, 10) + 2 into tTW
+   xtGuiRect pX, tMid, 8, 1, 0, empty, tC
+   xtGuiText pText, pX + 12, pY, tTW, pH, "left", tC
+   xtGuiRect pX + 12 + tTW + 4, tMid, pW - tTW - 16, 1, 0, empty, tC
+end xtGuiLine
+
+-- GuiGroupBox: three sides drawn, the top is a GuiLine with the title
+command xtGuiGroupBox pX, pY, pW, pH, pText
+   local tC
+   put xtGuiColor("border", xtGuiOff()) into tC
+   if sGuiDisabled is not true then put "144,171,181,255" into tC   -- LINE_COLOR
+   xtGuiRect pX, pY, 1, pH, 0, empty, tC
+   xtGuiRect pX, pY + pH - 1, pW, 1, 0, empty, tC
+   xtGuiRect pX + pW - 1, pY, 1, pH, 0, empty, tC
+   xtGuiLine pX, pY - 5, pW, 10, pText
+end xtGuiGroupBox
+
+-- GuiToggleGroup: pText's names (";" between) side by side, each pW wide, 2 pixels apart; pActive = the one on
+command xtGuiToggleGroup pX, pY, pW, pH, pText, @pActive
+   local tState, i, tX
+   set the itemDelimiter to ";"
+   put pX into tX
+   repeat with i = 1 to the number of items of pText
+      put xtGuiState(tX, pY, pW, pH) into tState
+      if tState is among the items of "1;2" and xt3d_IsMouseButtonReleased(0) then put i - 1 into pActive
+      if i - 1 = pActive and tState <> 3 then put 2 into tState
+      xtGuiRect tX, pY, pW, pH, 1, xtGuiColor("border", tState), xtGuiColor("base", tState)
+      xtGuiText item i of pText, tX, pY, pW, pH, "center", xtGuiColor("text", tState)
+      set the itemDelimiter to ";"
+      add pW + 2 to tX
+   end repeat
+end xtGuiToggleGroup
+
+-- GuiSpinner: [-] value [+] (24-pixel buttons, 2 apart), the name on the left; whole numbers pMin..pMax
+command xtGuiSpinner pX, pY, pW, pH, pText, @pValue, pMin, pMax
+   local tBoxX, tBoxW, tState
+   put pX + 26 into tBoxX
+   put pW - 52 into tBoxW
+   if xtGuiButton(pX, pY, 24, pH, "<") then subtract 1 from pValue
+   if xtGuiButton(pX + pW - 24, pY, 24, pH, ">") then add 1 to pValue
+   put max(pMin, min(pMax, pValue)) into pValue
+   put xtGuiOff() into tState
+   xtGuiRect tBoxX, pY, tBoxW, pH, 1, xtGuiColor("border", tState), xtGuiColor("base", tState)
+   xtGuiText pValue, tBoxX, pY, tBoxW, pH, "center", xtGuiColor("text", tState)
+   if pText is not empty then
+      xtGuiText pText, pX - xt3d_MeasureText(pText, 10) - 4, pY, xt3d_MeasureText(pText, 10), pH, "right", xtGuiColor("text", tState)
+   end if
+end xtGuiSpinner
+
+-- GuiDropdownBox: shows item pActive of pText (";" between); a click opens the list below, a click on a name picks it
+command xtGuiDropdownBox pX, pY, pW, pH, pText, @pActive
+   local tId, tState, i, tY, tN
+   put pX & "," & pY & "," & pW & "," & pH into tId
+   set the itemDelimiter to ";"
+   put the number of items of pText into tN
+   if sGuiOpen is tId then
+      xtGuiRect pX, pY, pW, pH * (tN + 1) + 2 * tN, 1, xtGuiColor("border", 2), xtGuiColor("base", 0)
+      xtGuiText item pActive + 1 of pText, pX, pY, pW, pH, "center", xtGuiColor("text", 2)
+      repeat with i = 1 to tN
+         put pY + i * (pH + 2) into tY
+         put 0 into tState
+         if xtGuiOver(pX, tY, pW, pH) then
+            put 1 into tState
+            if xt3d_IsMouseButtonReleased(0) then put i - 1 into pActive
+         end if
+         if i - 1 = pActive then put 2 into tState
+         if tState > 0 then xtGuiRect pX, tY, pW, pH, 1, xtGuiColor("border", tState), xtGuiColor("base", tState)
+         set the itemDelimiter to ";"
+         xtGuiText item i of pText, pX, tY, pW, pH, "center", xtGuiColor("text", tState)
+      end repeat
+      if xt3d_IsMouseButtonReleased(0) then put empty into sGuiOpen
+      exit xtGuiDropdownBox
+   end if
+   put xtGuiState(pX, pY, pW, pH) into tState
+   if tState is among the items of "1;2" and xt3d_IsMouseButtonReleased(0) then put tId into sGuiOpen
+   xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", tState), xtGuiColor("base", tState)
+   xtGuiText item pActive + 1 of pText, pX, pY, pW, pH, "center", xtGuiColor("text", tState)
+   xtGuiText "v", pX + pW - 16, pY, 10, pH, "left", xtGuiColor("text", tState)
+end xtGuiDropdownBox
+
+-- GuiTextBox: a box of text; a click in it starts typing (characters from GetCharPressed, Backspace),
+-- a click outside or Enter ends it. Answers true the frame typing ends (raygui's result), like raygui
+function xtGuiTextBox pX, pY, pW, pH, @pText, pMax
+   local tId, tState, tC, tEnded
+   put pX & "," & pY & "," & pW & "," & pH into tId
+   put false into tEnded
+   if sGuiEdit is tId then
+      put 2 into tState
+      repeat
+         put xt3d_GetCharPressed() into tC
+         if tC is empty or tC = 0 then exit repeat
+         if the number of chars of pText < pMax then put numToCodepoint(tC) after pText
+      end repeat
+      if xt3d_IsKeyPressed(259) or xt3d_IsKeyPressedRepeat(259) then delete char -1 of pText   -- KEY_BACKSPACE
+      if xt3d_IsKeyPressed(257) or (xt3d_IsMouseButtonPressed(0) and not xtGuiOver(pX, pY, pW, pH)) then
+         put empty into sGuiEdit
+         put true into tEnded
+      end if
+   else
+      put xtGuiState(pX, pY, pW, pH) into tState
+      if tState = 2 and xt3d_IsMouseButtonPressed(0) then put tId into sGuiEdit
+   end if
+   if tState = 1 then
+      xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", 1), xtGuiColor("base", 0)
+   else
+      xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", tState), xtGuiColor("base", tState)
+   end if
+   if sGuiEdit is tId then
+      xtGuiText pText & "_", pX + 4, pY, pW - 8, pH, "left", xtGuiColor("text", 2)
+   else
+      xtGuiText pText, pX + 4, pY, pW - 8, pH, "left", xtGuiColor("text", tState)
+   end if
+   return tEnded
+end xtGuiTextBox

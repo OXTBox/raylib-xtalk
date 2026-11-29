@@ -1,0 +1,94 @@
+name: shapes_hilbert_curve
+shows: a Hilbert curve (order 2 to 8) drawn stroke by stroke in rainbow colours; a spinner sets the order, sliders the line thickness and the total size.
+keys: the mouse: the order spinner's < > buttons, the two sliders, the Animate checkbox (raylib's raygui controls, drawn in xTalk). Order 7 and 8 draw 16384 and 65536 lines a frame: slow in xTalk.
+---
+local sOrder, sSize, sPath, sStrokes, sPrevOrder, sPrevSize, sCounter, sThick, sAnimate
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - hilbert curve (xTalk)"
+   xt3d_ClearWindowState 128
+   put 2 into sOrder
+   put xt3d_GetScreenHeight() into sSize
+   xtExLoadPath
+   put sOrder into sPrevOrder
+   put trunc(sSize) into sPrevSize
+   put 0 into sCounter
+   put 2 into sThick
+   put true into sAnimate
+end xtExSetup
+
+-- raylib's LoadHilbertPath: the curve's points, x,y a line, in sPath (sStrokes of them)
+on xtExLoadPath
+   local tN, tLen, i, tP
+   put 2 ^ sOrder into tN
+   put sSize / tN into tLen
+   put tN * tN into sStrokes
+   put empty into sPath
+   repeat with i = 0 to sStrokes - 1
+      put xtExHilbertStep(sOrder, i) into tP
+      put item 1 of tP * tLen + tLen / 2 & "," & item 2 of tP * tLen + tLen / 2 & cr after sPath
+   end repeat
+   delete char -1 of sPath
+end xtExLoadPath
+
+-- raylib's ComputeHilbertStep (index & 3 = index mod 4, index >> 2 = index div 4, 1 << j = 2 ^ j)
+function xtExHilbertStep pOrder, pIndex
+   local tX, tY, j, tH, tLen, tTemp
+   put item (pIndex mod 4) + 1 of "0,0,1,1" into tX
+   put item (pIndex mod 4) + 1 of "0,1,1,0" into tY
+   repeat with j = 1 to pOrder - 1
+      put pIndex div 4 into pIndex
+      put pIndex mod 4 into tH
+      put 2 ^ j into tLen
+      if tH = 0 then
+         put tX into tTemp
+         put tY into tX
+         put tTemp into tY
+      else if tH = 1 then
+         add tLen to tY
+      else if tH = 2 then
+         add tLen to tX   -- case 2 goes on into case 1 in the C
+         add tLen to tY
+      else
+         put tLen - 1 - tX into tTemp
+         put 2 * tLen - 1 - tY into tX
+         put tTemp into tY
+      end if
+   end repeat
+   return tX & "," & tY
+end xtExHilbertStep
+
+on xtExUpdate
+   if sPrevOrder <> sOrder or sPrevSize <> trunc(sSize) then
+      xtExLoadPath
+      if sAnimate then put 0 into sCounter
+      else put sStrokes into sCounter
+      put sOrder into sPrevOrder
+      put trunc(sSize) into sPrevSize
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local i, tLast, tA, tB, tC
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sCounter < sStrokes then
+      put sCounter into tLast
+      add 1 to sCounter
+   else
+      put sStrokes - 1 into tLast
+   end if
+   put line 1 of sPath into tB
+   repeat with i = 1 to tLast
+      put tB into tA
+      put line i + 1 of sPath into tB
+      put xt3d_ColorFromHSV(i / sStrokes * 360, 1, 1) into tC
+      xt3d_DrawLineEx item 1 of tB, item 2 of tB, item 1 of tA, item 2 of tA, sThick, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   end repeat
+   xtGuiCheckBox 450, 50, 20, 20, "ANIMATE GENERATION ON CHANGE", sAnimate
+   xtGuiSpinner 585, 100, 180, 30, "HILBERT CURVE ORDER:  ", sOrder, 2, 8
+   xtGuiSlider 524, 150, 240, 24, "THICKNESS:  ", empty, sThick, 1, 10
+   xtGuiSlider 524, 190, 240, 24, "TOTAL SIZE: ", empty, sSize, 10, xt3d_GetScreenHeight() * 1.5
+end xtExDraw
+
+on xtExFree
+end xtExFree

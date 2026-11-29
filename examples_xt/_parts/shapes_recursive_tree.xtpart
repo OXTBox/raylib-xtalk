@@ -1,0 +1,71 @@
+name: shapes_recursive_tree
+shows: a tree of branches, each pair turned by the angle and shortened by the decay, drawn as lines or bezier curves; sliders set angle, length, decay, depth, thickness.
+keys: drag the sliders and click Bezier with the left mouse button (raylib's raygui controls, drawn in xTalk).
+---
+local sStartX, sStartY, sAngle, sThick, sDepth, sDecay, sLength, sBezier, sBranches, sMadeFor
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - recursive tree (xTalk)"
+   xt3d_ClearWindowState 128
+   put 800 / 2 - 125 into sStartX
+   put 450 into sStartY
+   put 40 into sAngle
+   put 1 into sThick
+   put 10 into sDepth
+   put 0.66 into sDecay
+   put 120 into sLength
+   put false into sBezier
+end xtExSetup
+
+-- the branches, one a line: start x,y, end x,y, angle, length (raylib's Branch array, filled breadth first).
+-- The C makes them again every frame; here only when a slider moved (the same tree, faster in xTalk).
+on xtExUpdate
+   local tTheta, tMax, tCount, i, tB, tNext, tA, tSX, tSY
+   if sMadeFor is (sAngle & "," & trunc(sDepth) & "," & sDecay & "," & sLength) then exit xtExUpdate
+   put (sAngle & "," & trunc(sDepth) & "," & sDecay & "," & sLength) into sMadeFor
+   put sAngle * pi / 180 into tTheta
+   put 2 ^ trunc(sDepth) into tMax
+   put sStartX & "," & sStartY & "," & sStartX & "," & sStartY - sLength & ",0," & sLength into sBranches
+   put 1 into tCount
+   put 1 into i
+   repeat while i <= tCount
+      put line i of sBranches into tB
+      add 1 to i
+      if item 6 of tB < 2 then next repeat
+      put item 6 of tB * sDecay into tNext
+      if tCount < tMax and tNext >= 2 then
+         put item 3 of tB into tSX
+         put item 4 of tB into tSY
+         put item 5 of tB + tTheta into tA
+         put cr & tSX & "," & tSY & "," & tSX + tNext * sin(tA) & "," & tSY - tNext * cos(tA) & "," & tA & "," & tNext after sBranches
+         put item 5 of tB - tTheta into tA
+         put cr & tSX & "," & tSY & "," & tSX + tNext * sin(tA) & "," & tSY - tNext * cos(tA) & "," & tA & "," & tNext after sBranches
+         add 2 to tCount
+      end if
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local tB
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat for each line tB in sBranches
+      if item 6 of tB < 2 then next repeat
+      if sBezier then
+         xt3d_DrawLineBezier item 1 of tB, item 2 of tB, item 3 of tB, item 4 of tB, sThick, 230,41,55,255   -- RED
+      else
+         xt3d_DrawLineEx item 1 of tB, item 2 of tB, item 3 of tB, item 4 of tB, sThick, 230,41,55,255   -- RED
+      end if
+   end repeat
+   xt3d_DrawLine 580, 0, 580, xt3d_GetScreenHeight(), 218,218,218,255
+   xt3d_DrawRectangle 580, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 232,232,232,255
+   xtGuiSliderBar 640, 40, 120, 20, "Angle", format("%.0f", sAngle), sAngle, 0, 180
+   xtGuiSliderBar 640, 70, 120, 20, "Length", format("%.0f", sLength), sLength, 12, 240
+   xtGuiSliderBar 640, 100, 120, 20, "Decay", format("%.2f", sDecay), sDecay, 0.1, 0.78
+   xtGuiSliderBar 640, 130, 120, 20, "Depth", format("%.0f", sDepth), sDepth, 1, 10
+   xtGuiSliderBar 640, 160, 120, 20, "Thick", format("%.0f", sThick), sThick, 1, 8
+   xtGuiCheckBox 640, 190, 20, 20, "Bezier", sBezier
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+end xtExFree
