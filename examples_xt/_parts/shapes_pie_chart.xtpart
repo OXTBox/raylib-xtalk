@@ -1,0 +1,124 @@
+name: shapes_pie_chart
+shows: a pie (or donut) chart of up to 10 slices; the hovered slice stands out; the panel sets the slice count, labels, values, value/percent text and the donut hole.
+keys: the mouse: the Slices spinner, three checkboxes, the Inner Radius slider, and in the scrolling list a name box (click, type, Enter) and a value slider per slice; the mouse wheel scrolls the list (raylib's raygui controls, drawn in xTalk).
+---
+constant kMaxSlices = 10   -- MAX_PIE_SLICES
+constant kPanelW = 270
+constant kMargin = 5
+constant kRadius = 205
+local sCount, sInner, sValues, sLabels, sShowValues, sShowPercent, sShowDonut, sHovered, sScroll
+local sPanelX, sPanelY, sCX, sCY, sTotal
+
+on xtExSetup
+   local i
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - pie chart (xTalk)"
+   xt3d_ClearWindowState 128
+   put 7 into sCount
+   put 25 into sInner
+   repeat with i = 1 to kMaxSlices
+      put item i of "300,100,450,350,600,380,750,0,0,0" into sValues[i]
+      put "Slice " & format("%02d", i) into sLabels[i]
+   end repeat
+   put true into sShowValues
+   put false into sShowPercent
+   put false into sShowDonut
+   put -1 into sHovered
+   put 0 into sScroll
+   put 800 - kMargin - kPanelW into sPanelX
+   put kMargin into sPanelY
+   put sPanelX / 2 into sCX   -- the middle of the canvas left of the panel
+   put 450 / 2 into sCY
+end xtExSetup
+
+on xtExUpdate
+   local i, tMX, tMY, tDX, tDY, tDist, tAngle, tCur, tSweep
+   put 0 into sTotal
+   repeat with i = 1 to sCount
+      add sValues[i] to sTotal
+   end repeat
+   put -1 into sHovered
+   put xt3d_GetMouseX() into tMX
+   put xt3d_GetMouseY() into tMY
+   if xt3d_CheckCollisionPointRec(tMX, tMY, 0, 0, sPanelX, 450) then
+      put tMX - sCX into tDX
+      put tMY - sCY into tDY
+      put sqrt(tDX * tDX + tDY * tDY) into tDist
+      if tDist <= kRadius and (not sShowDonut or tDist >= sInner) then
+         put atan2(tDY, tDX) * 180 / pi into tAngle
+         if tAngle < 0 then add 360 to tAngle
+         put 0 into tCur
+         repeat with i = 1 to sCount
+            if sTotal > 0 then put sValues[i] / sTotal * 360 into tSweep
+            else put 0 into tSweep
+            if tAngle >= tCur and tAngle < tCur + tSweep then
+               put i into sHovered
+               exit repeat
+            end if
+            add tSweep to tCur
+         end repeat
+      end if
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tStart, i, tSweep, tMid, tC, tR, tText, tLR, tView, tCX, tCY, tRowY
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   put 0 into tStart
+   repeat with i = 1 to sCount
+      if sTotal > 0 then put sValues[i] / sTotal * 360 into tSweep
+      else put 0 into tSweep
+      put tStart + tSweep / 2 into tMid
+      put xt3d_ColorFromHSV((i - 1) / sCount * 360, 0.75, 0.9) into tC
+      put kRadius into tR
+      if i = sHovered then add 20 to tR
+      if sShowDonut then
+         xt3d_DrawRing sCX, sCY, sInner, tR, tStart, tStart + tSweep, 120, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      else
+         xt3d_DrawCircleSector sCX, sCY, tR, tStart, tStart + tSweep, 120, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      end if
+      if sValues[i] > 0 then
+         put empty into tText
+         if sShowValues and sShowPercent then
+            put format("%.1f (%.0f%%)", sValues[i], sValues[i] / sTotal * 100) into tText
+         else if sShowValues then
+            put format("%.1f", sValues[i]) into tText
+         else if sShowPercent then
+            put format("%.0f%%", sValues[i] / sTotal * 100) into tText
+         end if
+         if sShowDonut then put (sInner + kRadius) / 2 into tLR
+         else put kRadius * 0.7 into tLR
+         -- MeasureTextEx(default font, 20, spacing 1) is about MeasureText(20) (which uses spacing 2): close enough to centre
+         xt3d_DrawText tText, trunc(sCX + cos(tMid * pi / 180) * tLR - xt3d_MeasureText(tText, 20) / 2), \
+               trunc(sCY + sin(tMid * pi / 180) * tLR - 10), 20, 255,255,255,255   -- WHITE
+      end if
+      add tSweep to tStart
+   end repeat
+
+   xt3d_DrawRectangleRec sPanelX, sPanelY, kPanelW, 450 - 2 * kMargin, 200,200,200,127   -- Fade(LIGHTGRAY, 0.5)
+   xt3d_DrawRectangleLinesEx sPanelX, sPanelY, kPanelW, 450 - 2 * kMargin, 1, 130,130,130,255   -- GRAY
+   xtGuiSpinner sPanelX + 95, sPanelY + 12, 125, 25, "Slices ", sCount, 1, kMaxSlices
+   xtGuiCheckBox sPanelX + 20, sPanelY + 52, 20, 20, "Show Values", sShowValues
+   xtGuiCheckBox sPanelX + 20, sPanelY + 82, 20, 20, "Show Percentages", sShowPercent
+   xtGuiCheckBox sPanelX + 20, sPanelY + 112, 20, 20, "Make Donut", sShowDonut
+   if not sShowDonut then xtGuiDisable
+   xtGuiSliderBar sPanelX + 80, sPanelY + 142, kPanelW - 100, 30, "Inner Radius", empty, sInner, 5, kRadius - 10
+   xtGuiEnable
+   xtGuiLine sPanelX + 10, sPanelY + 182, kPanelW - 20, 1, empty
+
+   put xtGuiScrollPanel(sPanelX + kMargin, sPanelY + 202, kPanelW - 2 * kMargin, \
+         sPanelY + 450 - 2 * kMargin - (sPanelY + 202) - kMargin, sCount * 35, sScroll) into tView
+   put item 1 of tView into tCX
+   put item 2 of tView + sScroll into tCY
+   xt3d_BeginScissorMode item 1 of tView, item 2 of tView, item 3 of tView, item 4 of tView
+   repeat with i = 1 to sCount
+      put trunc(tCY + 5 + (i - 1) * 35) into tRowY
+      put xt3d_ColorFromHSV((i - 1) / sCount * 360, 0.75, 0.9) into tC
+      xt3d_DrawRectangle trunc(tCX + 15), tRowY + 5, 20, 20, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      get xtGuiTextBox(tCX + 45, tRowY, 75, 30, sLabels[i], 31)
+      xtGuiSliderBar tCX + 130, tRowY, 110, 30, empty, empty, sValues[i], 0, 1000
+   end repeat
+   xt3d_EndScissorMode
+end xtExDraw
+
+on xtExFree
+end xtExFree

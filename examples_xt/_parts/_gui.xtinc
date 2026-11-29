@@ -327,3 +327,38 @@ function xtGuiTextBox pX, pY, pW, pH, @pText, pMax
    end if
    return tEnded
 end xtGuiTextBox
+
+-- GuiScrollPanel (vertical only): a box whose content (pContentH tall) scrolls with the mouse wheel or by
+-- dragging the 12-pixel bar on the right; pOffY = the content's offset (0 or below); answers the view x,y,w,h
+-- (the part of the box the content shows in: draw it inside BeginScissorMode, as raylib's example does)
+function xtGuiScrollPanel pX, pY, pW, pH, pContentH, @pOffY
+   local tVX, tVY, tVW, tVH, tBar, tRange, tThumbH, tThumbY, tId, tMY
+   put pX + 1 into tVX
+   put pY + 1 into tVY
+   put pW - 2 into tVW
+   put pH - 2 into tVH
+   put pContentH > tVH into tBar
+   if tBar then subtract 12 from tVW
+   put max(0, pContentH - tVH) into tRange
+   if sGuiDisabled is not true and xtGuiOver(pX, pY, pW, pH) then add xt3d_GetMouseWheelMove() * 12 to pOffY   -- SCROLL_SPEED
+   put pX & "," & pY & "," & pW & "," & pH & ",bar" into tId
+   if tBar then
+      put max(16, tVH * tVH / pContentH) into tThumbH
+      put xt3d_GetMouseY() into tMY
+      if sGuiDrag is tId then
+         if xt3d_IsMouseButtonDown(0) then put -((tMY - tVY - tThumbH / 2) / (tVH - tThumbH)) * tRange into pOffY
+         else put empty into sGuiDrag
+      else if sGuiDrag is empty and sGuiOpen is empty and xtGuiOver(tVX + tVW, tVY, 12, tVH) and xt3d_IsMouseButtonDown(0) then
+         put tId into sGuiDrag
+         put -((tMY - tVY - tThumbH / 2) / (tVH - tThumbH)) * tRange into pOffY
+      end if
+   end if
+   put max(-tRange, min(0, pOffY)) into pOffY
+   xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", xtGuiOff()), "245,245,245,255"   -- BACKGROUND_COLOR
+   if tBar then
+      put tVY - pOffY / max(1, tRange) * (tVH - tThumbH) into tThumbY
+      xtGuiRect tVX + tVW, tVY, 12, tVH, 0, empty, xtGuiColor("base", 3)
+      xtGuiRect tVX + tVW + 1, tThumbY, 10, tThumbH, 0, empty, xtGuiColor("text", 0)
+   end if
+   return tVX & "," & tVY & "," & tVW & "," & tVH
+end xtGuiScrollPanel
