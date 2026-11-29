@@ -86,6 +86,7 @@ local sGameStepMS, sGameSceneMS, sGameDrawMS, sGameStats
 global gXbViewRect
 local sViewOnly
 local sLoadOn      -- true when LIB_LOADING_SCREEN's lib_loading is in use (xbLoadingStart)
+local sScreensOn   -- true when LIB_SCREENS' lib_screens is in use (xbScreensLoad): Escape shows the pause screen
 
 -------------------------------------------------------------------- open / close
 
@@ -420,7 +421,7 @@ on mouseUp pButton
          -- a click in the view gives the keys back from the console line to the view (and the game)
          focus on nothing
          -- a click in the view while a game runs is the game's click
-         if sGameOn is true and not xbLoadingBusy() then dispatch "Game.OnClick" to this card with the mouseH, the mouseV, pButton
+         if sGameOn is true and not xbLoadingBusy() and not xbPaused() then dispatch "Game.OnClick" to this card with the mouseH, the mouseV, pButton
          break
       case "loadBtn"
          answer file "Choose a model file (glb, gltf, obj, iqm, m3d, vox)"
@@ -478,6 +479,18 @@ end mouseMove
 
 -- the mouse wheel arrives as raw keys 65308 (down) and 65309 (up)
 on rawKeyDown pKey
+   global bPaused
+   -- a game in the view: Escape pauses it (LIB_ALPHA rule 18; 29 Nov 2026, LIB_SCREENS step 3b): RESUME / EXIT
+   -- over the view; EXIT ends the game as Escape used to. Up / Down / Return pick while it is up.
+   if sGameOn is true and not xbConsoleTyping() then
+      if pKey is 65307 then
+         xbTogglePause
+         exit rawKeyDown
+      end if
+      if bPaused is true and sScreensOn is true then
+         if Screens.Key(pKey) then exit rawKeyDown
+      end if
+   end if
    if (pKey is 65308 or pKey is 65309) and the mouseLoc is within the rect of image "view" then
       if pKey is 65308 then
          multiply sDist by 1.1
@@ -490,6 +503,12 @@ on rawKeyDown pKey
       pass rawKeyDown
    end if
 end rawKeyDown
+
+-- Escape is the pause's while a game plays (the engine would end the game)
+on escapeKey
+   if sGameOn is true then exit escapeKey
+   pass escapeKey
+end escapeKey
 
 on menuPick pItem
    if the short name of the target is "animMenu" and sAnimCount > 0 then
@@ -1141,7 +1160,7 @@ command xbListGames
    put "games" into sListMode
    put sGamesFolder into field "folder"
    put tList into field "fileList"
-   put "Vibecode3D games from" && sGamesFolder & return & "Click one to play it in the 3D view. Escape or Stop game ends it." into field "info"
+   put "Vibecode3D games from" && sGamesFolder & return & "Click one to play it in the 3D view. Escape pauses (RESUME or EXIT), Stop game ends it." into field "info"
 end xbListGames
 
 -- the engine's xt3d edition, loaded once (made by tools/make_vibe_xt3d.py). Found beside
@@ -1214,7 +1233,7 @@ command xbListExamples
    put sExamplesFolder into field "folder"
    put tList into field "fileList"
    put "LIB_EDITOR example cards from" && sExamplesFolder & return & \
-         "Click one to play it in the 3D view (E13_WalkTheMap: walk a map with Amazing Couple's hero). Escape or Stop game ends it." into field "info"
+         "Click one to play it in the 3D view (E13_WalkTheMap: walk a map with Amazing Couple's hero). Escape pauses (RESUME or EXIT), Stop game ends it." into field "info"
 end xbListExamples
 
 command xbPlayExample pName
@@ -1271,7 +1290,7 @@ command xbPlayFile pFile, pName
          put char 4 to -1 of tLine & return after tHeader
       end if
    end repeat
-   put "Playing" && pName & " (Escape or Stop game ends it)" & return & return & tHeader into field "info"
+   put "Playing" && pName & " (Escape pauses: RESUME or EXIT; Stop game ends it)" & return & return & tHeader into field "info"
    put true into sGameOn
    put 0 into sGameFrames
    put the milliseconds into sGameFPSTick
@@ -1335,6 +1354,14 @@ end xbGameTick
 
 command xbGameTickBody
    local tErr, tFrame, tNow, tT0, tT1, tT2, tWasLoading
+   -- paused: nothing stepped or drawn (the last picture stays under the pause screen); the screen goes
+   -- with the pause however the pause ended (bPaused is a global)
+   if xbPaused() then
+      send "xbGameTick" to me in 100 milliseconds
+      put the result into sGameMsg
+      exit xbGameTickBody
+   end if
+   xbScreensDown
    try
       if not Vibe.Playing() then
          xbGameEnded
@@ -1386,6 +1413,85 @@ command xbGameTickBody
    put the result into sGameMsg
 end xbGameTickBody
 
+-------------------------------------------------------------------- the pause screen (LIB_SCREENS)
+
+function xbPaused
+   global bPaused
+   return bPaused is true
+end xbPaused
+
+command xbScreensLoad
+   local tLib, tErr
+   if sScreensOn is true and "LIB_SCREENS" is among the lines of the stacksInUse then exit xbScreensLoad
+   put false into sScreensOn
+   put xbFindAbove("LIB_SCREENS/default/lib_screens.livecodescript") into tLib
+   if tLib is empty then exit xbScreensLoad
+   try
+      start using stack tLib
+      put true into sScreensOn
+   catch tErr
+      put false into sScreensOn
+   end try
+end xbScreensLoad
+
+command xbTogglePause
+   global bPaused
+   local tErr
+   if sGameOn is not true then exit xbTogglePause
+   if bPaused is true then
+      put false into bPaused
+      xbScreensDown
+      try
+         Audio.ResumeMusic
+      catch tErr
+      end try
+      dispatch "Game.OnResume" to this card
+      Vibe.Go                       -- a fresh clock: no catch-up burst after the pause
+   else
+      put true into bPaused
+      try
+         Audio.PauseMusic
+      catch tErr
+      end try
+      dispatch "Game.OnPause" to this card
+      xbScreensLoad
+      if sScreensOn is true then
+         try
+            Screens.Host the long id of this card, the long id of me, "xbScreenPick", the rect of image "view"
+            Screens.ShowPause "RESUME,EXIT"
+         catch tErr
+            put "PAUSED (Escape goes on)" into field "info"
+         end try
+      else
+         put "PAUSED (Escape goes on, Stop game ends it)" into field "info"
+      end if
+   end if
+end xbTogglePause
+
+command xbScreensDown
+   local tErr
+   if sScreensOn is not true then exit xbScreensDown
+   try
+      if Screens.PauseShown() then Screens.HidePause
+   catch tErr
+   end try
+end xbScreensDown
+
+on xbScreenPick pItem
+   global bPaused
+   switch pItem
+      case "RESUME"
+         if bPaused is true then xbTogglePause
+         break
+      case "EXIT"
+         put false into bPaused
+         xbScreensDown
+         xbStopGame
+         put sGameName && "stopped." & return & "Pick it again to restart." into field "info"
+         break
+   end switch
+end xbScreenPick
+
 -- the game stopped itself (Escape, Game.Exit, game.loop.stop): keep its last frame
 command xbGameEnded
    xbLoadingEnd "end"
@@ -1411,6 +1517,7 @@ command xbStopGame
    set the defaultStack to the short name of me
    if sGameMsg is not empty then cancel sGameMsg
    put empty into sGameMsg
+   xbScreensDown
    if sGameOn is true then
       xbLoadingEnd "quit"
       put false into sGameOn
