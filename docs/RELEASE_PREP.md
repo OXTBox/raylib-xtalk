@@ -1,5 +1,13 @@
 # raylib-xtalk (xt3d) public release: what the raylib custom asks, and where we stand
 
+**PUBLISHED 28 Nov 2026** (owner: "Everything works! ... push, rename ... publish the release as a zip"):
+https://github.com/OXTBox/raylib-xtalk/releases/tag/v0.1.0. raylib-examples merged into master (fast-forward),
+pushed; repository renamed OXTBox/xt3D_Raylib_Livecode_Bridge -> OXTBox/raylib-xtalk (old address redirects);
+default branch culling-settings -> master (so the page shows the new README); tag v0.1.0; the zip's download
+checked byte for byte. "LiveCode 9" stays in the READMEs (his word: people must know where it applies).
+Left for later, his word first: raylib's BINDINGS.md pull request, raylib Discord, awesome-raylib.
+This folder keeps its local name xt3D_Raylib_Livecode_Bridge (many paths point at it).
+
 ## Owner's answers (28 Nov 2026)
 
 - Name: **raylib-xtalk** (his word, after first saying keep xt3d: "rebrand ... consistent with everyone else").
