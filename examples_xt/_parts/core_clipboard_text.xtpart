@@ -1,0 +1,73 @@
+name: core_clipboard_text
+shows: cut, copy, paste and clear between a text box and the system clipboard; the clipboard's text is shown below.
+keys: Ctrl+X / Ctrl+C / Ctrl+V; the mouse: click the text box to type (Enter ends), the buttons ? (a sample text), CUT, COPY, PASTE, CLEAR (raylib's raygui controls, drawn in xTalk; raygui's icons are words here).
+---
+constant kSamples = "Hello from raylib!|The quick brown fox jumps over the lazy dog|Clipboard operations are useful!|raylib is a simple and easy-to-use library|Copy and paste me!"
+local sClip, sInput, sCut, sCopy, sPaste, sClear, sRandom
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - clipboard text (xTalk)"
+   xt3d_ClearWindowState 128
+   put empty into sClip
+   put "Hello from raylib!" into sInput
+   put false into sCut
+   put false into sCopy
+   put false into sPaste
+   put false into sClear
+   put false into sRandom
+   xtGuiSetTextSize 20   -- GuiSetStyle(DEFAULT, TEXT_SIZE, 20)
+end xtExSetup
+
+on xtExUpdate
+   if sCut then
+      xt3d_SetClipboardText sInput
+      put xt3d_GetClipboardText() into sClip
+      put empty into sInput
+   end if
+   if sCopy then
+      xt3d_SetClipboardText sInput
+      put xt3d_GetClipboardText() into sClip
+   end if
+   if sPaste then
+      put xt3d_GetClipboardText() into sClip
+      if sClip is not empty then put sClip into sInput
+   end if
+   if sClear then put empty into sInput
+   if sRandom then
+      set the itemDelimiter to "|"
+      put item xt3d_GetRandomValue(1, 5) of kSamples into sInput
+   end if
+   if xt3d_IsKeyDown(341) or xt3d_IsKeyDown(345) then   -- KEY_LEFT_CONTROL, KEY_RIGHT_CONTROL
+      if xt3d_IsKeyPressed(88) then   -- KEY_X
+         xt3d_SetClipboardText sInput
+         put empty into sInput
+      end if
+      if xt3d_IsKeyPressed(67) then xt3d_SetClipboardText sInput   -- KEY_C
+      if xt3d_IsKeyPressed(86) then   -- KEY_V
+         put xt3d_GetClipboardText() into sClip
+         if sClip is not empty then put sClip into sInput
+      end if
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tShown
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xtGuiLabel 50, 20, 700, 36, "Use the BUTTONS or KEY SHORTCUTS:"
+   xt3d_DrawText "[CTRL+X] - CUT | [CTRL+C] COPY | [CTRL+V] | PASTE", 50, 60, 20, 190,33,55,255   -- MAROON
+   get xtGuiTextBox(50, 120, 652, 40, sInput, 255)
+   put xtGuiButton(50 + 652 + 8, 120, 40, 40, "?") into sRandom   -- raygui icon 77 (a die)
+   put xtGuiButton(50, 180, 158, 40, "CUT") into sCut
+   put xtGuiButton(50 + 165, 180, 158, 40, "COPY") into sCopy
+   put xtGuiButton(50 + 165 * 2, 180, 158, 40, "PASTE") into sPaste
+   put xtGuiButton(50 + 165 * 3, 180, 158, 40, "CLEAR") into sClear
+   xtGuiDisable   -- GuiSetState(STATE_DISABLED): read only, drawn grey
+   xtGuiLabel 50, 260, 700, 40, "Clipboard current text data:"
+   put sClip into tShown
+   get xtGuiTextBox(50, 300, 700, 40, tShown, 255)
+   xtGuiLabel 50, 360, 700, 40, "Try copying text from other applications and pasting here!"
+   xtGuiEnable
+end xtExDraw
+
+on xtExFree
+end xtExFree

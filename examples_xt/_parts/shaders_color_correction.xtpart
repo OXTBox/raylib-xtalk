@@ -1,0 +1,74 @@
+name: shaders_color_correction
+shows: a picture through a colour-correction shader: contrast, saturation and brightness from sliders; four pictures to choose from.
+keys: 1-4 = picture, R = reset; the mouse: the 1-4 toggles, three sliders, Reset (raylib's raygui controls, drawn in xTalk).
+---
+local sTex, sShader, sIndex, sResetClicked, sContrast, sSaturation, sBrightness, sContrastLoc, sSaturationLoc, sBrightnessLoc
+
+on xtExSetup
+   local i
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - color correction (xTalk)"
+   xt3d_ClearWindowState 128
+   repeat with i = 1 to 4
+      put xt3d_LoadTexture(xtExResource(item i of "parrots.png,cat.png,mandrill.png,fudesumi.png")) into sTex[i - 1]
+   end repeat
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/color_correction.fs")) into sShader
+   put 0 into sIndex
+   put false into sResetClicked
+   put 0 into sContrast
+   put 0 into sSaturation
+   put 0 into sBrightness
+   put xt3d_GetShaderLocation(sShader, "contrast") into sContrastLoc
+   put xt3d_GetShaderLocation(sShader, "saturation") into sSaturationLoc
+   put xt3d_GetShaderLocation(sShader, "brightness") into sBrightnessLoc
+   xtExSendValues
+end xtExSetup
+
+on xtExSendValues
+   xt3d_SetShaderValueFloats sShader, sContrastLoc, 1, sContrast, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, sSaturationLoc, 1, sSaturation, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, sBrightnessLoc, 1, sBrightness, 0, 0, 0
+end xtExSendValues
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(49) then put 0 into sIndex   -- KEY_ONE
+   else if xt3d_IsKeyPressed(50) then put 1 into sIndex
+   else if xt3d_IsKeyPressed(51) then put 2 into sIndex
+   else if xt3d_IsKeyPressed(52) then put 3 into sIndex
+   if xt3d_IsKeyPressed(82) or sResetClicked then   -- KEY_R
+      put 0 into sContrast
+      put 0 into sSaturation
+      put 0 into sBrightness
+   end if
+   xtExSendValues
+end xtExUpdate
+
+on xtExDraw
+   local tInfo
+   put xt3d_TextureInfo(sTex[sIndex]) into tInfo   -- id,width,height,...
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTexture sTex[sIndex], 580 div 2 - item 2 of tInfo div 2, xt3d_GetScreenHeight() div 2 - item 3 of tInfo div 2, 255,255,255,255   -- WHITE
+   xt3d_EndShaderMode
+   xt3d_DrawLine 580, 0, 580, xt3d_GetScreenHeight(), 218,218,218,255
+   xt3d_DrawRectangle 580, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 232,232,232,255
+   xt3d_DrawText "Color Correction", 585, 40, 20, 130,130,130,255   -- GRAY
+   xt3d_DrawText "Picture", 602, 75, 10, 130,130,130,255
+   xt3d_DrawText "Press [1] - [4] to Change Picture", 600, 230, 8, 130,130,130,255
+   xt3d_DrawText "Press [R] to Reset Values", 600, 250, 8, 130,130,130,255
+   xtGuiToggleGroup 645, 70, 20, 20, "1;2;3;4", sIndex
+   xtGuiSliderBar 645, 100, 120, 20, "Contrast", format("%.0f", sContrast), sContrast, -100, 100
+   xtGuiSliderBar 645, 130, 120, 20, "Saturation", format("%.0f", sSaturation), sSaturation, -100, 100
+   xtGuiSliderBar 645, 160, 120, 20, "Brightness", format("%.0f", sBrightness), sBrightness, -100, 100
+   put xtGuiButton(645, 190, 40, 20, "Reset") into sResetClicked
+   xt3d_DrawFPS 710, 10
+end xtExDraw
+
+on xtExFree
+   local i
+   repeat with i = 0 to 3
+      if sTex[i] > 0 then xt3d_UnloadTexture sTex[i]
+      put 0 into sTex[i]
+   end repeat
+   if sShader > 0 then xt3d_UnloadShader sShader
+   put 0 into sShader
+end xtExFree
