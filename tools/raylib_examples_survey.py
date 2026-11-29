@@ -139,7 +139,7 @@ def main(argv):
                 elif c in rlights:
                     xtalk.add(c)
                 elif c in raygui or c.startswith('Gui'):
-                    missing['raygui'] = 'raygui (GUI library)'
+                    xtalk.add('raygui (examples_xt/_parts/_gui.xtinc)')   # drawn in xTalk since 28 Nov (batch 6)
                 elif c.startswith('glfw') or c.startswith('gl') and c[2:3].isupper():
                     missing[c] = 'GLFW / OpenGL direct'
                 elif c[0].isupper() and c not in ('Vector2', 'Vector3', 'Vector4', 'Color', 'Rectangle', 'Camera', 'Camera3D', 'Camera2D', 'Matrix', 'Quaternion'):

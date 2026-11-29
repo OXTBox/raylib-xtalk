@@ -39,7 +39,7 @@ end frame
 
 ## Examples
 
-`examples_xt/` holds **119 of raylib's official examples** rewritten in xTalk (same window, keys and drawing),
+`examples_xt/` holds **132 of raylib's official examples** rewritten in xTalk (same window, keys and drawing),
 including the shader, model, texture and audio ones. Open `examples_xt/ExamplesBrowser_Launcher.livecode`, which opens the browser (`examples_xt/ExamplesBrowser.livecodescript`): all 227
 raylib examples in one list, the built ones with what they show and their keys, one button to run. Examples that
 load raylib's pictures, models or sounds find them in `examples_xt/raylib_examples/` (copy raylib's own `examples`
