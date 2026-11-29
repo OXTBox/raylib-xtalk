@@ -87,6 +87,7 @@ global gXbViewRect
 local sViewOnly
 local sLoadOn      -- true when LIB_LOADING_SCREEN's lib_loading is in use (xbLoadingStart)
 local sScreensOn   -- true when LIB_SCREENS' lib_screens is in use (xbScreensLoad): Escape shows the pause screen
+local sGameFile    -- the game script file playing (the ... menu's Restart)
 
 -------------------------------------------------------------------- open / close
 
@@ -387,7 +388,14 @@ end xbAnimMenu
 -------------------------------------------------------------------- events
 
 on mouseUp pButton
+   local tLabel
    put false into sDragging
+   -- the ... over the view (a game plays): found by where the click was, its menu pops up on the release
+   put xbMenuLabelAt(the mouseLoc) into tLabel
+   if tLabel is not empty then
+      xbMenuOpen tLabel
+      exit mouseUp
+   end if
    switch the short name of the target
       case "folderBtn"
          xbStopGame
@@ -456,6 +464,7 @@ on mouseRelease
 end mouseRelease
 
 on mouseDown
+   if xbMenuLabelAt(the mouseLoc) is not empty then exit mouseDown     -- the ...'s press: no drag, no game click
    if the short name of the target is "view" and sGameOn is not true then
       put true into sDragging
       put the mouseH into sDragX
@@ -1271,6 +1280,7 @@ command xbPlayFile pFile, pName
       return "does not compile:" && tErr
    end if
    put pName into sGameName
+   put pFile into sGameFile
    xbGameNotes
    -- the engine contract: Engine.Info("edition") and Engine.Has() answer from these
    global gV3DEdition, gV3DHas
@@ -1302,6 +1312,9 @@ command xbPlayFile pFile, pName
    if sFrameMsg is not empty then cancel sFrameMsg
    put empty into sFrameMsg
    xbLoadingStart tScript, pName
+   xbScreensLoad
+   xbMenuBuild
+   xbApplyVolumes
    xbGameTick
    return empty
 end xbPlayFile
@@ -1396,6 +1409,7 @@ command xbGameTickBody
    put the milliseconds into tNow
    if tNow - sGameFPSTick >= 1000 then
       put round(sGameFrames * 1000 / (tNow - sGameFPSTick)) into sGameFPS
+      if there is a graphic "xbMenuDots" then set the foregroundColor of graphic "xbMenuDots" to xbContrast(tFrame["background"])
       -- one line a second: what xbGameStats() answers and the view's bottom line shows
       put "mode" && xbCullMode() && "fps" && sGameFPS && \
             "step" && round(sGameStepMS / sGameFrames, 1) && \
@@ -1462,6 +1476,9 @@ command xbTogglePause
          catch tErr
             put "PAUSED (Escape goes on)" into field "info"
          end try
+         if there is a graphic "xbMenuDots" then
+            set the layer of graphic "xbMenuDots" to top
+         end if
       else
          put "PAUSED (Escape goes on, Stop game ends it)" into field "info"
       end if
@@ -1492,6 +1509,152 @@ on xbScreenPick pItem
    end switch
 end xbScreenPick
 
+-------------------------------------------------------------------- the ... menu over the view (29 Nov 2026)
+-- As the Game Player's (the owner's rule): the "..." is a see-through graphic in a colour that stands out from
+-- the game (xbMenuDots, uPopupMenu = its menu); the real menu is a hidden button in the theme's look with black
+-- words (xbMenu). Pause / Resume, Restart, Options (volumes only: window size and full screen would change the
+-- whole bench), Stop game. Made when a game starts, gone when it stops.
+
+command xbMenuBuild
+   local tR
+   put the rect of image "view" into tR
+   lock messages
+   if there is not a button "xbMenu" then
+      reset the templateButton
+      set the foregroundColor of the templateButton to "0,0,0"
+      create button "xbMenu"
+      set the style of button "xbMenu" to "menu"
+      set the menuMode of button "xbMenu" to "popup"
+      set the visible of button "xbMenu" to false
+      set the traversalOn of button "xbMenu" to false
+      set the script of button "xbMenu" to "on menuPick pItem" & return & "  xbMenuPick pItem" & return & "end menuPick"
+      reset the templateButton
+   end if
+   if there is not a graphic "xbMenuDots" then
+      reset the templateGraphic
+      set the foregroundColor of the templateGraphic to "255,255,255"
+      create graphic "xbMenuDots"
+      set the style of graphic "xbMenuDots" to "rectangle"
+      set the opaque of graphic "xbMenuDots" to false
+      set the filled of graphic "xbMenuDots" to false
+      set the lineSize of graphic "xbMenuDots" to 0
+      set the showName of graphic "xbMenuDots" to true
+      set the label of graphic "xbMenuDots" to "..."
+      set the textSize of graphic "xbMenuDots" to 16
+      set the textStyle of graphic "xbMenuDots" to "bold"
+      set the traversalOn of graphic "xbMenuDots" to false
+      set the uPopupMenu of graphic "xbMenuDots" to "xbMenu"
+      reset the templateGraphic
+   end if
+   set the rect of graphic "xbMenuDots" to item 3 of tR - 44, item 2 of tR + 2, item 3 of tR - 4, item 2 of tR + 24
+   set the layer of graphic "xbMenuDots" to top
+   unlock messages
+   xbMenuText
+end xbMenuBuild
+
+command xbMenuText
+   local tText
+   if there is not a button "xbMenu" then exit xbMenuText
+   if xbPaused() then
+      put "Resume" into tText
+   else
+      put "Pause" into tText
+   end if
+   put return & "Restart" after tText
+   if sScreensOn is true then put return & Screens.OptionsMenu(the long id of me, "audio") after tText
+   put return & "-" & return & "Stop game" after tText
+   set the text of button "xbMenu" to tText
+end xbMenuText
+
+command xbMenuRemove
+   lock messages
+   if there is a graphic "xbMenuDots" then delete graphic "xbMenuDots"
+   if there is a button "xbMenu" then delete button "xbMenu"
+   unlock messages
+end xbMenuRemove
+
+-- the ... label under the point (a visible control with uPopupMenu), else empty
+function xbMenuLabelAt pPoint
+   local i, tC
+   if sGameOn is not true then return empty
+   repeat with i = the number of controls of this card down to 1
+      put the long id of control i of this card into tC
+      if the uPopupMenu of tC is empty or not the visible of tC then next repeat
+      if pPoint is within the rect of tC then return tC
+   end repeat
+   return empty
+end xbMenuLabelAt
+
+command xbMenuOpen pLabel
+   local tMenu
+   put the uPopupMenu of pLabel into tMenu
+   if tMenu is "xbMenu" then xbMenuText
+   if there is not a button tMenu then exit xbMenuOpen
+   popup button tMenu at the left of pLabel, the bottom of pLabel
+end xbMenuOpen
+
+on xbMenuPick pItem
+   global bPaused
+   set the itemDelimiter to "|"
+   switch item 1 of pItem
+      case "Pause"
+      case "Resume"
+         xbTogglePause
+         break
+      case "Restart"
+         put false into bPaused
+         xbScreensDown
+         if sGameFile is not empty then xbPlayFile sGameFile, sGameName
+         break
+      case "Options"
+         if sScreensOn is true then Screens.OptionPick the long id of me, pItem
+         break
+      case "Stop game"
+         put false into bPaused
+         xbStopGame
+         put sGameName && "stopped." & return & "Pick it again to restart." into field "info"
+         break
+   end switch
+   xbMenuText
+end xbMenuPick
+
+-- white on a dark game, black on a light one (raylib examples)
+function xbContrast pBack
+   if pBack is "white" then return "0,0,0"
+   if the number of items of pBack is not 3 then return "255,255,255"
+   if item 1 of pBack is not a number or item 2 of pBack is not a number or item 3 of pBack is not a number then return "255,255,255"
+   if 0.299 * item 1 of pBack + 0.587 * item 2 of pBack + 0.114 * item 3 of pBack > 140 then return "0,0,0"
+   return "255,255,255"
+end xbContrast
+
+-- the saved music / effects volume (LIB_CONFIG beside, LIB_SCREENS) when a game starts
+command xbApplyVolumes
+   local tLib, tErr
+   if sScreensOn is not true then exit xbApplyVolumes
+   try
+      if not ("LIB_CONFIG" is among the lines of the stacksInUse) then
+         put xbFindAbove("LIB_CONFIG/livecode/lib_config.livecodescript") into tLib
+         if tLib is empty then exit xbApplyVolumes
+         start using stack tLib
+      end if
+      Screens.ApplySaved the long id of me, "audio"
+   catch tErr
+   end try
+end xbApplyVolumes
+
+-- ... > Options > Music / Effects volume (LIB_SCREENS): LIB_AUDIO when it holds the sounds, else the engine's
+on Screens.Volumes pMusic, pEffects
+   local tErr
+   try
+      if Audio.Hosted() then
+         Audio.SetMaster pMusic, pEffects
+      else
+         Audio.SetVolumes pMusic, pEffects
+      end if
+   catch tErr
+   end try
+end Screens.Volumes
+
 -- the game stopped itself (Escape, Game.Exit, game.loop.stop): keep its last frame
 command xbGameEnded
    xbLoadingEnd "end"
@@ -1518,6 +1681,7 @@ command xbStopGame
    if sGameMsg is not empty then cancel sGameMsg
    put empty into sGameMsg
    xbScreensDown
+   xbMenuRemove
    if sGameOn is true then
       xbLoadingEnd "quit"
       put false into sGameOn
