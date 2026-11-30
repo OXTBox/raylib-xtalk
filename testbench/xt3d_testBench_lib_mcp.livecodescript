@@ -1286,6 +1286,8 @@ command xbPlayFile pFile, pName
    global gV3DEdition, gV3DHas
    put "xRay" into gV3DEdition
    put empty into gV3DHas
+   xbAudioStart pName, pFile
+   set the defaultStack to the short name of me
    try
       Vibe.Begin the rect of image "view"
       dispatch "Game.OnStart" to this card
@@ -1293,6 +1295,10 @@ command xbPlayFile pFile, pName
    catch tErr
       xbGameError tErr, "starting"
       return "error while starting"
+   end try
+   try
+      Audio.StartMusic
+   catch tErr
    end try
    -- the header comment (title, controls) into the info field
    repeat for each line tLine in line 1 to 14 of tScript
@@ -1318,6 +1324,32 @@ command xbPlayFile pFile, pName
    xbGameTick
    return empty
 end xbPlayFile
+
+-- sound and music (29 Nov 2026): LIB_AUDIO as in the Game Player's launcher (GL.Audio): the hidden
+-- AUDIO stack opens once, learns the games folder, and this game's sounds start filling its players;
+-- the engine's Sound.Play / Audio.StartMusic go there (Audio.Hosted). No LIB_AUDIO or bNoAudio: silence.
+command xbAudioStart pName, pFile
+   global bNoAudio, gV3DHas
+   local tLib, tFolder, tErr
+   if bNoAudio is true then exit xbAudioStart
+   put xbFindAbove("LIB_AUDIO/livecode/lib_audio.livecodescript") into tLib
+   if tLib is empty then exit xbAudioStart
+   put pFile into tFolder
+   set the itemDel to "/"
+   delete item -1 of tFolder
+   set the itemDel to comma
+   try
+      if not ("lib_audio" is among the lines of the stacksInUse) then start using stack tLib
+      if not Audio.IsOpen() then
+         Audio.Open
+         Audio.Refresh tFolder
+      end if
+      Audio.Select pName, pFile
+      put "sound,music" into gV3DHas
+   catch tErr
+   end try
+   set the defaultStack to the short name of me
+end xbAudioStart
 
 -- the loading screen (LIB_LOADING_SCREEN, 22 Nov 2026): the first level behind it, and every
 -- Loading.Go of the game; no library found: everything as before
@@ -1682,6 +1714,10 @@ command xbStopGame
    put empty into sGameMsg
    xbScreensDown
    xbMenuRemove
+   try
+      Audio.StopMusic
+   catch tErr
+   end try
    if sGameOn is true then
       xbLoadingEnd "quit"
       put false into sGameOn
