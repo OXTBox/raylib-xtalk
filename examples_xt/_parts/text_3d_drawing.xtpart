@@ -1,16 +1,15 @@
 name: text_3d_drawing
 shows: text drawn as flat quads in the 3D world: each glyph's rectangle from the font atlas (xt3d_FontGlyph) becomes a textured quad with rlgl calls; "~~" makes part of the text wave, layers stack copies of it, and you can type new text. Clicking the cube picks new colours.
-keys: type to change the text (Backspace, Enter); Left/Right size, Up/Down spacing, PgUp/PgDn line spacing, Home/End layers, Insert/Delete layer distance, Tab multicolour, F1 letter boxes, F2 text box, F3 free camera (W A S D; the mouse is never locked); click the cube. (Dropping a font file, as raylib's C does, comes with dropped files in a later round.)
+keys: type to change the text (Backspace, Enter); Left/Right size, Up/Down spacing, PgUp/PgDn line spacing, Home/End layers, Insert/Delete layer distance, Tab multicolour, F1 letter boxes, F2 text box, F3 free camera (W A S D; the mouse is never locked); click the cube; drop a .ttf or .fnt font file on the raylib window to change the font.
 ---
 constant kMaxLayers = 32
 constant kQuads = 7   -- RL_QUADS
 
 local sCamera, sMode, sSpin, sMulti, sFont, sFontTex, sTexW, sTexH, sBase, sPad, sGlyph
 local sFontSize, sFontSpacing, sLineSpacing, sText, sLayers, sLayerDist, sTime, sLight, sDark, sShader, sMultiColors
-local sShowLetterBox, sShowTextBox, sQuads, sFront, sBack, sBoxes, sQuadCount
+local sShowLetterBox, sShowTextBox, sQuads, sFront, sBack, sBoxes, sQuadCount, sOwnFont
 
 on xtExSetup
-   local tInfo
    xt3d_SetConfigFlags 32 + 64   -- FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT
    xt3d_InitWindow 800, 450, "raylib [text] example - 3d drawing (xTalk)"
    xt3d_ClearWindowState 128
@@ -19,12 +18,8 @@ on xtExSetup
    put xt3d_CameraCreate(-10, 15, -10, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
    put 2 into sMode   -- CAMERA_ORBITAL
    put xt3d_GetFontDefault() into sFont   -- taken once (each call makes a new handle)
-   put item 1 of xt3d_FontInfo(sFont) into sBase
-   put item 3 of xt3d_FontInfo(sFont) into sPad   -- glyphPadding
-   put xt3d_TextureInfo(xt3d_FontGetTexture(sFont)) into tInfo   -- id,width,height
-   put item 1 of tInfo into sFontTex
-   put item 2 of tInfo into sTexW
-   put item 3 of tInfo into sTexH
+   put false into sOwnFont   -- the default font belongs to raylib
+   xtFontFields
    put 0.8 into sFontSize
    put 0.05 into sFontSpacing
    put -0.1 into sLineSpacing
@@ -41,6 +36,42 @@ on xtExSetup
    -- (to click the cube), so no cursor call here or at F3.
    --xt3d_EnableCursor
 end xtExSetup
+
+-- the fields of sFont the drawing needs, asked once a font: base size, padding, its atlas (GL id, size)
+command xtFontFields
+   local tInfo
+   put item 1 of xt3d_FontInfo(sFont) into sBase
+   put item 3 of xt3d_FontInfo(sFont) into sPad   -- glyphPadding
+   put xt3d_TextureInfo(xt3d_FontGetTexture(sFont)) into tInfo   -- id,width,height
+   put item 1 of tInfo into sFontTex
+   put item 2 of tInfo into sTexW
+   put item 3 of tInfo into sTexH
+   put empty into sGlyph   -- the glyph fields of the old font are gone
+end xtFontFields
+
+-- a font file dropped on the window (only the first one, as raylib's C): .ttf at the current size, .fnt as it is
+command xtDroppedFont
+   local tPath, tNew
+   put line 1 of xt3d_LoadDroppedFiles() into tPath
+   if xt3d_IsFileExtension(tPath, ".ttf") then
+      -- raylib's C asks for (int)fontSize = 0 pixels here (the size is 0.8 world units): an empty font. The TTF
+      -- default size of raylib (FONT_TTF_DEFAULT_SIZE, 32) is used whenever the size is under 1
+      if sFontSize < 1 then
+         put xt3d_LoadFontEx(tPath, 32, "") into tNew
+      else
+         put xt3d_LoadFontEx(tPath, trunc(sFontSize), "") into tNew
+      end if
+   else if xt3d_IsFileExtension(tPath, ".fnt") then
+      put xt3d_LoadFont(tPath) into tNew
+   else
+      exit xtDroppedFont
+   end if
+   if sOwnFont then xt3d_UnloadFont sFont
+   put tNew into sFont
+   put true into sOwnFont
+   xtFontFields
+   if xt3d_IsFileExtension(tPath, ".fnt") then put sBase into sFontSize   -- fontSize = font.baseSize, as raylib's C
+end xtDroppedFont
 
 -- a glyph's fields, asked once: value,offsetX,offsetY,advanceX,recX,recY,recW,recH
 function xtGlyph pCode
@@ -215,6 +246,7 @@ end xtMeasureTextWave3D
 on xtExUpdate
    local tRay, tHit, i, c, ch
    xt3d_UpdateCamera sCamera, sMode
+   if xt3d_IsFileDropped() then xtDroppedFont
    if xt3d_IsKeyPressed(290) then put not sShowLetterBox into sShowLetterBox   -- KEY_F1
    if xt3d_IsKeyPressed(291) then put not sShowTextBox into sShowTextBox   -- KEY_F2
    if xt3d_IsKeyPressed(292) then   -- KEY_F3: orbit or free camera
@@ -389,6 +421,8 @@ on xtExFree
    if sCamera > 0 then xt3d_CameraFree sCamera
    put 0 into sShader
    put 0 into sCamera
-   put 0 into sFont   -- the default font belongs to raylib
+   if sOwnFont then xt3d_UnloadFont sFont   -- a dropped font; the default font belongs to raylib
+   put 0 into sFont
+   put false into sOwnFont
    put empty into sGlyph
 end xtExFree

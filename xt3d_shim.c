@@ -604,6 +604,29 @@ XT3D_API int xt3d_LoadCodepoints(const char *text)
     return len;
 }
 
+/* LoadDroppedFiles (x1-16 round 7): the paths of the files dropped on the window since the last call, one a line,
+ * as the operating system gives them (UTF-8). Unloads raylib's list itself, so IsFileDropped is false again until
+ * the next drop. Stops at a whole line if the paths pass the text result size (about 8 KB); "" when none. */
+XT3D_API int xt3d_LoadDroppedFiles(void)
+{
+    if (!IsWindowReady() || !IsFileDropped()) return xt_set("%s", "");
+    FilePathList list = LoadDroppedFiles();
+    int len = 0;
+    xt_result[0] = 0;
+    for (unsigned int i = 0; i < list.count; i++) {
+        const char *path = list.paths[i] ? list.paths[i] : "";
+        int k = (int)strlen(path) + (i ? 1 : 0);
+        if (len + k >= XT_RESULT_MAX) break;   /* whole paths only */
+        if (i) xt_result[len++] = '\n';
+        memcpy(xt_result + len, path, strlen(path));
+        len += (int)strlen(path);
+    }
+    xt_result[len] = 0;
+    xt_result_len = len;
+    UnloadDroppedFiles(list);
+    return len;
+}
+
 /* one glyph of a font by its index (GetGlyphIndex gives it): font.glyphs[index] and font.recs[index] as
  * value,offsetX,offsetY,advanceX,recX,recY,recWidth,recHeight; "" for an index outside the font */
 XT3D_API int xt3d_FontGlyph(int font, int index)

@@ -1,7 +1,38 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6 and round 7 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
+
+## Round 7: BUILT, waits for his rebuild + look (1 Dec, branch `bridge-calls-7` here AND in `xtalk_py`)
+
+His word: "Go on to round 7". Dropped files. This folder is left on `bridge-calls-7`, so his `build.bat` builds round 7.
+- **1 helper** (C in `xt3d_shim.c`, Python twin in `xtalk_py/xtalk/xt3d/helpers.py`): `xt3d_LoadDroppedFiles()` =
+  LoadDroppedFiles + UnloadDroppedFiles in one call. It answers the paths dropped on the **raylib window** since the
+  last call, one a line, "" when none (or no window); the list is unloaded at once, so `xt3d_IsFileDropped()` is false
+  again. Stops at a whole path before the 8 KB text buffer. Bytes are passed as the system gives them (UTF-8).
+- **2 new examples** (191 of 227; plan 202 doable, 25 missing): core_drop_files, models_loading.
+- **3 built examples now take the drop** (regenerated from their parts; diffed first: only the drop lines changed, his
+  commented-out cursor calls in text_3d_drawing kept): text_font_filters (.ttf at the current size), text_3d_drawing
+  (.ttf, or .fnt with its picture beside it), models_skybox_rendering (one .png .bmp or .tga; H still swaps).
+- **Two raylib quirks kept or fixed, on purpose:** text_3d_drawing's C asks a dropped .ttf for `(int)0.8 = 0` pixels
+  (an empty font): ours asks 32 (raylib's FONT_TTF_DEFAULT_SIZE) when the size is under 1. A dropped .fnt sets the
+  size to the font's base size, as raylib's C, so the text is huge (Left shrinks it). models_loading keeps raylib's
+  camera target at height 12, so a small model (robot.glb) ends below the view, as in C; the larger bridge.obj shows.
+- **Checked here:** MSVC test build (`C:\xt3d\msvc_test_r7`, removed after): 637 exports. The 5 pass the LiveCode 9.6.3
+  compile/bridge/stand-in check. Hidden Python runs WITH drops (new `run_example_xt.py --drop PATH:FRAME`), pictures
+  looked at: 3 paths listed; castle, click box, bridge.obj + its texture dropped; pixantiqua.ttf in font filters; .ttf
+  and .fnt in 3D text; skybox.png and a panorama in the skybox.
+- **Not checked:** a real drop from Explorer onto the raylib window in LiveCode (only he can), and a path with letters
+  outside Western European ones (each byte comes back as one char and goes out again as native text).
+- Not done: core_automation_events (needs the automation event calls too: a later round).
+
+**His steps:** the four below (quit OXT-Beyond, `build.bat` = "exports 637", Extension Builder Test, Examples browser).
+Then drop files from Explorer on the **raylib window** (not on a LiveCode stack):
+- core / core_drop_files: any files, several at once too
+- models / models_loading: a .glb or .obj model, then a .png texture; click the castle
+- text / text_font_filters: a .ttf font
+- text / text_3d_drawing: a .ttf font (or a .fnt with its .png beside it)
+- models / models_skybox_rendering: a cross-shaped sky .png (or, after H, a wide panorama .png)
 
 ## Round 6: DONE, MERGED + PUSHED (1 Dec, branch `bridge-calls-6` here AND in `xtalk_py`)
 
@@ -322,10 +353,10 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 4 | `LoadFontEx` with codepoints as a text list + glyph recs | 39 |
 | 5 | image pixels in and out (`LoadImageColors`, `UpdateTexture`, like `RenderTextureToImageData`) | 46 |
 | 6 | mesh vertex arrays read/write | 51 |
-| 7 | dropped files as lines | 56 |
+| 7 | dropped files as lines (built 1 Dec: 2 new + 3 drops added; plan 202 doable) | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Next: round 7 (dropped files), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) built 1 Dec on `bridge-calls-7`, waits for his rebuild.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)

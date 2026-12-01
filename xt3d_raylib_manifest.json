@@ -4,7 +4,7 @@
   "raylib_functions": 686,
   "wrapped": 560,
   "skipped": 126,
-  "helpers": 76
+  "helpers": 77
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -2626,7 +2626,7 @@
    "description": "Load dropped filepaths",
    "c_prototype": "FilePathList LoadDroppedFiles(void)",
    "status": "skipped",
-   "reason": "return type FilePathList"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "UnloadDroppedFiles",
@@ -20536,6 +20536,17 @@
      "handle": false
     }
    ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Paths of the files dropped on the window since the last call, one a line (\"\" when none); clears the drop so IsFileDropped is false again",
+   "status": "helper",
+   "xt3d": "xt3d_LoadDroppedFiles",
+   "signature": "",
+   "returns": "s",
+   "params": [],
    "returns_type": "string"
   },
   {

@@ -4,7 +4,7 @@ script "models_skybox_rendering"
 -- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
 --
 -- What it shows: a skybox: a cube drawn around the camera with a cubemap texture (a cross-shaped picture cut into 6 faces), back faces and depth writes turned off (rlDisableBackfaceCulling, rlDisableDepthMask). H swaps to a panorama photo turned into a cubemap on the GPU by rlgl calls: a framebuffer, rlLoadTextureCubemap, and one rlLoadDrawCube per face (raylib's useHDR path).
--- Keys: W A S D and the mouse walk and look (first person); H swaps between the cross skybox and the panorama (raylib's C loads a dropped file instead).
+-- Keys: W A S D and the mouse walk and look (first person); H swaps between the cross skybox and the panorama; drop one .png .bmp or .tga on the raylib window: a cross picture (or, after H, a panorama) becomes the sky.
 --       Esc or the raylib window's close box ends it; closing this small stack ends it too.
 --
 -- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
@@ -134,18 +134,27 @@ on xtExSetup
 end xtExSetup
 
 -- the cubemap for the current choice: a PNG cross cut into faces, or the HDR panorama rendered into 6 faces
-on xtLoadSkybox
+-- pPath: a dropped picture; empty = this example's own picture for the mode (H)
+on xtLoadSkybox pPath
    local tImage, tPanorama
    if sCubemap > 0 then xt3d_UnloadTexture sCubemap
    if sUseHDR then
       -- raylib's dresden_square_2k.hdr as an 8-bit PNG (resources/dresden_square_1k.png.txt): the raylib 6.2
       -- build reads no .hdr files
-      put xtExResource("dresden_square_1k.png") into sFileName
+      if pPath is empty then
+         put xtExResource("dresden_square_1k.png") into sFileName
+      else
+         put pPath into sFileName
+      end if
       put xt3d_LoadTexture(sFileName) into tPanorama
       put xtGenTextureCubemap(sCubemapShader, tPanorama, 1024, 7) into sCubemap   -- PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
       xt3d_UnloadTexture tPanorama
    else
-      put xtExResource("skybox.png") into sFileName
+      if pPath is empty then
+         put xtExResource("skybox.png") into sFileName
+      else
+         put pPath into sFileName
+      end if
       put xt3d_LoadImage(sFileName) into tImage
       put xt3d_LoadTextureCubemap(tImage, 0) into sCubemap   -- CUBEMAP_LAYOUT_AUTO_DETECT
       xt3d_UnloadImage tImage
@@ -252,10 +261,17 @@ function xtLookAt pEye, pAt, pUp
 end xtLookAt
 
 on xtExUpdate
+   local tPaths
    xt3d_UpdateCamera sCamera, kFirstPerson
    if xt3d_IsKeyPressed(72) then   -- KEY_H
       put not sUseHDR into sUseHDR
       xtLoadSkybox
+   end if
+   if xt3d_IsFileDropped() then
+      put xt3d_LoadDroppedFiles() into tPaths
+      -- one file only, as raylib's C; its list is .png;.jpg;.hdr;.bmp;.tga, but the raylib 6.2 build of the
+      -- bridge reads no .jpg or .hdr
+      if the number of lines of tPaths = 1 and xt3d_IsFileExtension(tPaths, ".png;.bmp;.tga") then xtLoadSkybox tPaths
    end if
 end xtExUpdate
 

@@ -210,6 +210,7 @@ EXTRA=[
  ('FontInfo','s','font:h','baseSize,glyphCount,glyphPadding of a font'),
  ('LoadFontEx','h','fileName:s fontSize:i codepoints:s','Load a font with the codepoints of a number list ("" = the default 95 characters)'),
  ('LoadCodepoints','s','text:s','Every codepoint of a UTF-8 text as a number list (up to about 1100)'),
+ ('LoadDroppedFiles','s','','Paths of the files dropped on the window since the last call, one a line ("" when none); clears the drop so IsFileDropped is false again'),
  ('FontGlyph','s','font:h index:i','Glyph index of a font: value,offsetX,offsetY,advanceX,recX,recY,recWidth,recHeight ("" outside the font)'),
  ('FontGetTexture','h','font:h','Borrowed texture handle for a font atlas; do not unload'),
  ('LoadFontAtlas','h','fileName:s fontSize:i codepoints:s fontType:i padding:i packMethod:i','A font via LoadFontData + GenImageFontAtlas (fontType 0 default, 1 bitmap, 2 SDF; packMethod 0 simple, 1 skyline)'),

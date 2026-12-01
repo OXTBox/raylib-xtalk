@@ -4,7 +4,7 @@ script "text_font_filters"
 -- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
 --
 -- What it shows: one TTF font made at 96 px (xt3d_LoadFontEx) with mipmaps on its atlas (xt3d_FontGetTexture + GenTextureMipmaps), drawn at any size with the three texture filters: point (blocky), bilinear and trilinear (smooth when small).
--- Keys: mouse wheel changes the size; 1 2 3 pick the filter; Left / Right move the text. (Dropping a TTF file onto the window, as raylib's C does, comes with dropped files in a later round.)
+-- Keys: mouse wheel changes the size; 1 2 3 pick the filter; Left / Right move the text; drop a .ttf file on the raylib window to load it at the current size.
 --       Esc or the raylib window's close box ends it; closing this small stack ends it too.
 --
 -- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
@@ -131,6 +131,7 @@ on xtExSetup
 end xtExSetup
 
 on xtExUpdate
+   local tPath
    add xt3d_GetMouseWheelMove() * 4 to sFontSize
    if xt3d_IsKeyPressed(49) then   -- KEY_ONE
       xt3d_SetTextureFilter sFontTex, 0   -- POINT
@@ -146,6 +147,14 @@ on xtExUpdate
       subtract 10 from sX
    else if xt3d_IsKeyDown(262) then   -- KEY_RIGHT
       add 10 to sX
+   end if
+   if xt3d_IsFileDropped() then
+      put line 1 of xt3d_LoadDroppedFiles() into tPath   -- only the first file dropped, as raylib's C
+      if xt3d_IsFileExtension(tPath, ".ttf") then
+         xt3d_UnloadFont sFont
+         put xt3d_LoadFontEx(tPath, trunc(sFontSize), "") into sFont
+         put xt3d_FontGetTexture(sFont) into sFontTex   -- the new font's atlas (no mipmaps: raylib's C makes none either)
+      end if
    end if
 end xtExUpdate
 
