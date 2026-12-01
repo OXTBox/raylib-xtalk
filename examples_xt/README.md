@@ -200,6 +200,13 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_cellular_automata | one-dimensional automata (rule 30 ...), new lines sent as bytes | click presets and bits |
 | textures/textures_screen_buffer | a fire made pixel by pixel, sent up as bytes each frame | - |
 | shaders/shaders_game_of_life | Conway's life on the GPU (2048 x 2048), patterns put in with UpdateTextureRec | buttons, drag, wheel |
+| **round 6 (1 Dec): these 6 need the round-6 bridge (mesh arrays as number lists), so the rebuilt xt3d.dll** | | |
+| models/models_mesh_generation | nine meshes made in code, one triangle filled in by the script | click, Left/Right |
+| models/models_point_rendering | a cloud of coloured points: one mesh in point mode, or DrawPoint3D a point (up to 100,000; raylib 10 million) | Up/Down, Space |
+| shapes/shapes_top_down_lights | lights from above, boxes cast shadows (custom blend modes) | drag, right click, F1 |
+| models/models_mesh_uv_painting | paint on a sphere, cube, cylinder or torus | left paint, right drag, panel |
+| models/models_procedural_decals | targets stuck onto a torus where you click (GenMeshDecal in xTalk) | click, right drag, buttons |
+| models/models_decals | raylib logos stuck onto a character (GenMeshDecal in xTalk) | click, right drag, buttons |
 
 ## Files (pictures, models, shaders)
 

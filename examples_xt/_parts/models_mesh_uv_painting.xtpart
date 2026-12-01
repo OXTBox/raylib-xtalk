@@ -1,0 +1,265 @@
+name: models_mesh_uv_painting
+shows: painting on a 3D shape: the mouse ray finds the triangle it hits, the triangle's texture points (read from the mesh once) give the spot on a 512 x 512 canvas picture, a brush circle goes there and the texture is updated.
+keys: left button: paint (or pick a colour with PICKER); right drag: orbit the camera; the panel: PAINT / PICKER, the shape (sphere, cube, cylinder, torus), palette, brush size, CLEAR, FILL (raylib's raygui controls, drawn in xTalk).
+---
+constant kCanvas = 512
+constant kThirdPerson = 4
+constant kPanel = "10,10,230,490"
+constant kPalette = "230,41,55,255;255,161,0,255;255,203,0,255;0,158,47,255;102,191,255,255;200,122,255,255;80,80,80,255;255,255,255,255"
+
+local sCamera, sImage, sTex, sModel, sMesh, sBox, sShape, sTool, sColour, sBrush, sLastUV, sHasLast
+local sVerts, sUVs, sIndex, sIndexed
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [models] example - mesh uv painting (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(0, 3.5, 6.5, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   -- the canvas in memory, and the texture it is pushed to after every stroke
+   put xt3d_GenImageColor(kCanvas, kCanvas, 245,245,245,255) into sImage   -- RAYWHITE
+   put xt3d_LoadTextureFromImage(sImage) into sTex
+   xt3d_SetTextureFilter sTex, 1   -- TEXTURE_FILTER_BILINEAR
+   put 0 into sModel
+   xtExChangeShape "sphere"
+   put "paint" into sTool
+   put "230,41,55,255" into sColour   -- RED
+   put 12 into sBrush
+   put false into sHasLast
+end xtExSetup
+
+-- a new shape in place of the old one, sharing the canvas texture; its arrays are read once here
+command xtExChangeShape pShape
+   local tB, tT
+   if sModel > 0 then xt3d_UnloadModel sModel
+   switch pShape
+      case "cube"
+         put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(2.2, 2.2, 2.2)) into sModel
+         break
+      case "cylinder"
+         put xt3d_LoadModelFromMesh(xt3d_GenMeshCylinder(1.2, 2.5, 24)) into sModel
+         -- GenMeshCylinder builds upward from y = 0: shift it down to centre it (MatrixTranslate(0, -1.25, 0))
+         xt3d_ModelSetTransform sModel, 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,-1.25,0,1
+         break
+      case "torus"
+         put xt3d_LoadModelFromMesh(xt3d_GenMeshTorus(0.6, 1.6, 24, 36)) into sModel
+         break
+      default
+         put xt3d_LoadModelFromMesh(xt3d_GenMeshSphere(1.5, 32, 32)) into sModel
+   end switch
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTex   -- MATERIAL_MAP_DIFFUSE
+   put xt3d_ModelGetMesh(sModel, 0) into sMesh
+   put xt3d_ModelGetTransform(sModel) into tT
+   put xt3d_GetMeshBoundingBox(sMesh) into tB
+   put xtExTransform(item 1 to 3 of tB, tT), xtExTransform(item 4 to 6 of tB, tT) into sBox
+   -- the mesh's arrays, read once (raylib reads mesh.vertices / texcoords / indices in place)
+   put xt3d_MeshGetArray(sMesh, "vertices") into sVerts
+   split sVerts by comma
+   put xt3d_MeshGetArray(sMesh, "texcoords") into sUVs
+   split sUVs by comma
+   put xt3d_MeshGetArray(sMesh, "indices") into sIndex
+   put sIndex is not empty into sIndexed
+   split sIndex by comma
+   put pShape into sShape
+end xtExChangeShape
+
+-- raymath's Vector3Transform (16 numbers m0..m15, as ModelGetTransform gives them)
+function xtExTransform pV, pM
+   local x, y, z
+   put item 1 of pV into x
+   put item 2 of pV into y
+   put item 3 of pV into z
+   return (item 1 of pM * x + item 5 of pM * y + item 9 of pM * z + item 13 of pM), \
+         (item 2 of pM * x + item 6 of pM * y + item 10 of pM * z + item 14 of pM), \
+         (item 3 of pM * x + item 7 of pM * y + item 11 of pM * z + item 15 of pM)
+end xtExTransform
+
+-- vertex k (0-based) of the mesh, moved by the model's transform
+function xtExVertex k, pM
+   return xtExTransform(sVerts[k * 3 + 1] & "," & sVerts[k * 3 + 2] & "," & sVerts[k * 3 + 3], pM)
+end xtExVertex
+
+-- the canvas point (u,v) under the mouse ray, or empty (raylib's GetMeshHitUV). raylib tries every triangle
+-- with GetRayCollisionTriangle; here one bridge call does that loop and says which triangle was hit
+function xtExMeshHitUV pRay
+   local tHit, tTri, tT, i0, i1, i2, a, b, c, w, u, v
+   put xt3d_GetRayCollisionBox(item 1 of pRay, item 2 of pRay, item 3 of pRay, item 4 of pRay, item 5 of pRay, item 6 of pRay, \
+         item 1 of sBox, item 2 of sBox, item 3 of sBox, item 4 of sBox, item 5 of sBox, item 6 of sBox) into tHit
+   if item 1 of tHit is not 1 then return empty   -- fast reject
+   put xt3d_ModelGetTransform(sModel) into tT
+   put xt3d_GetRayCollisionMeshTriangle(item 1 of pRay, item 2 of pRay, item 3 of pRay, item 4 of pRay, item 5 of pRay, item 6 of pRay, sMesh, \
+         item 1 of tT, item 2 of tT, item 3 of tT, item 4 of tT, item 5 of tT, item 6 of tT, item 7 of tT, item 8 of tT, \
+         item 9 of tT, item 10 of tT, item 11 of tT, item 12 of tT, item 13 of tT, item 14 of tT, item 15 of tT, item 16 of tT) into tHit
+   if item 1 of tHit is not 1 then return empty
+   put item 9 of tHit into tTri
+   if sIndexed then
+      put sIndex[tTri * 3 + 1] into i0
+      put sIndex[tTri * 3 + 2] into i1
+      put sIndex[tTri * 3 + 3] into i2
+   else
+      put tTri * 3 into i0
+      put tTri * 3 + 1 into i1
+      put tTri * 3 + 2 into i2
+   end if
+   put xtExVertex(i0, tT) into a
+   put xtExVertex(i1, tT) into b
+   put xtExVertex(i2, tT) into c
+   put xtExBarycenter(item 3 to 5 of tHit, a, b, c) into w
+   put item 1 of w * sUVs[i0 * 2 + 1] + item 2 of w * sUVs[i1 * 2 + 1] + item 3 of w * sUVs[i2 * 2 + 1] into u
+   put item 1 of w * sUVs[i0 * 2 + 2] + item 2 of w * sUVs[i1 * 2 + 2] + item 3 of w * sUVs[i2 * 2 + 2] into v
+   -- wrap into 0..1 (floating point drift at seams)
+   return xtExFract(u), xtExFract(v)
+end xtExMeshHitUV
+
+function xtExFract x
+   local f
+   put trunc(x) into f
+   if x < f then subtract 1 from f   -- floorf
+   return x - f
+end xtExFract
+
+-- raymath's Vector3Barycenter
+function xtExBarycenter p, a, b, c
+   local v0, v1, v2, d00, d01, d11, d20, d21, tDenom, ty, tz
+   put xtExSub(b, a) into v0
+   put xtExSub(c, a) into v1
+   put xtExSub(p, a) into v2
+   put xtExDot(v0, v0) into d00
+   put xtExDot(v0, v1) into d01
+   put xtExDot(v1, v1) into d11
+   put xtExDot(v2, v0) into d20
+   put xtExDot(v2, v1) into d21
+   put d00 * d11 - d01 * d01 into tDenom
+   put (d11 * d20 - d01 * d21) / tDenom into ty
+   put (d00 * d21 - d01 * d20) / tDenom into tz
+   return (1 - (tz + ty)), ty, tz
+end xtExBarycenter
+
+function xtExSub pA, pB
+   return (item 1 of pA - item 1 of pB), (item 2 of pA - item 2 of pB), (item 3 of pA - item 3 of pB)
+end xtExSub
+
+function xtExDot pA, pB
+   return item 1 of pA * item 1 of pB + item 2 of pA * item 2 of pB + item 3 of pA * item 3 of pB
+end xtExDot
+
+on xtExUpdate
+   local mx, my, tOverUI, tRay, tUV, px, py, lx, ly, tDist, tSteps, i, t
+   put xt3d_GetMouseX() into mx
+   put xt3d_GetMouseY() into my
+   put xt3d_CheckCollisionPointRec(mx, my, item 1 of kPanel, item 2 of kPanel, item 3 of kPanel, item 4 of kPanel) into tOverUI
+   if xt3d_IsMouseButtonDown(1) then xt3d_UpdateCamera sCamera, kThirdPerson   -- MOUSE_BUTTON_RIGHT
+   if not tOverUI and xt3d_IsMouseButtonDown(0) then   -- MOUSE_BUTTON_LEFT
+      put xt3d_GetScreenToWorldRay(mx, my, sCamera) into tRay
+      put xtExMeshHitUV(tRay) into tUV
+      if tUV is not empty then
+         put trunc(item 1 of tUV * kCanvas) into px
+         put trunc(item 2 of tUV * kCanvas) into py
+         if sTool is "paint" then
+            -- a stroke from the last hit to this one, unless it jumped across a seam of the texture
+            if sHasLast and abs(item 1 of tUV - item 1 of sLastUV) < 0.25 and abs(item 2 of tUV - item 2 of sLastUV) < 0.25 then
+               put trunc(item 1 of sLastUV * kCanvas) into lx
+               put trunc(item 2 of sLastUV * kCanvas) into ly
+               put sqrt((px - lx) ^ 2 + (py - ly) ^ 2) into tDist
+               put trunc(tDist / 2) + 1 into tSteps
+               repeat with i = 0 to tSteps
+                  put i / tSteps into t
+                  xt3d_ImageDrawCircle sImage, trunc(lx + t * (px - lx)), trunc(ly + t * (py - ly)), sBrush, \
+                        item 1 of sColour, item 2 of sColour, item 3 of sColour, item 4 of sColour
+               end repeat
+            else
+               xt3d_ImageDrawCircle sImage, px, py, sBrush, item 1 of sColour, item 2 of sColour, item 3 of sColour, item 4 of sColour
+            end if
+            xt3d_UpdateTextureFromImage sTex, sImage, 0
+            put tUV into sLastUV
+            put true into sHasLast
+         else
+            put xt3d_GetImageColor(sImage, px, py) into sColour
+            put "paint" into sTool
+            put false into sHasLast
+         end if
+      else
+         put false into sHasLast
+      end if
+   else
+      put false into sHasLast
+   end if
+end xtExUpdate
+
+-- raygui's GuiToggle: true the frame it is clicked (let go over it); drawn pressed while pActive
+function xtExToggle pX, pY, pW, pH, pText, pActive
+   local tState, tClicked
+   put xtGuiState(pX, pY, pW, pH) into tState
+   put tState is among the items of "1,2" and xt3d_IsMouseButtonReleased(0) into tClicked
+   if pActive and tState is 0 then put 2 into tState
+   xtGuiRect pX, pY, pW, pH, 2, xtGuiColor("border", tState), xtGuiColor("base", tState)
+   xtGuiText pText, pX, pY, pW, pH, "center", xtGuiColor("text", tState)
+   return tClicked
+end xtExToggle
+
+on xtExDraw
+   local i, sx, sy, tC
+   xt3d_ClearBackground 30,32,40,255
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, 0, 0, 1, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   -- the side panel
+   xt3d_DrawRectangle 10, 10, 230, 490, 0,0,0,204   -- Fade(BLACK, 0.8)
+   xt3d_DrawRectangleLinesEx 10, 10, 230, 490, 2, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "MESH UV PAINTER", 25, 22, 20, 255,203,0,255   -- GOLD
+   -- the tool
+   if xtExToggle(25, 55, 95, 32, "PAINT", sTool is "paint") then put "paint" into sTool
+   if xtExToggle(125, 55, 95, 32, "PICKER", sTool is "picker") then put "picker" into sTool
+   -- the shape
+   xt3d_DrawText "Mesh Shape:", 25, 100, 10, 200,200,200,255   -- LIGHTGRAY
+   if xtExToggle(25, 120, 95, 28, "SPHERE", sShape is "sphere") then xtExChangeShape "sphere"
+   if xtExToggle(125, 120, 95, 28, "CUBE", sShape is "cube") then xtExChangeShape "cube"
+   if xtExToggle(25, 153, 95, 28, "CYLINDER", sShape is "cylinder") then xtExChangeShape "cylinder"
+   if xtExToggle(125, 153, 95, 28, "TORUS", sShape is "torus") then xtExChangeShape "torus"
+   -- the colour
+   xt3d_DrawText "Active Color:", 25, 195, 10, 200,200,200,255
+   xt3d_DrawRectangle 125, 193, 95, 20, item 1 of sColour, item 2 of sColour, item 3 of sColour, item 4 of sColour
+   xt3d_DrawRectangleLines 125, 193, 95, 20, 255,255,255,255
+   -- the swatches
+   xt3d_DrawText "Palette Swatches:", 25, 225, 10, 200,200,200,255
+   set the itemDelimiter to ";"
+   repeat with i = 0 to 7
+      put item i + 1 of kPalette into tC
+      set the itemDelimiter to comma
+      put 25 + (i mod 4) * 48 into sx
+      put 245 + (i div 4) * 45 into sy
+      xt3d_DrawRectangle sx, sy, 40, 38, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+      xt3d_DrawRectangleLinesEx sx, sy, 40, 38, 1, 255,255,255,255
+      if xt3d_CheckCollisionPointRec(xt3d_GetMouseX(), xt3d_GetMouseY(), sx, sy, 40, 38) and xt3d_IsMouseButtonPressed(0) then put tC into sColour
+      set the itemDelimiter to ";"
+   end repeat
+   set the itemDelimiter to comma
+   -- the brush size
+   xt3d_DrawText "Brush Size: " & sBrush & "px", 25, 345, 10, 200,200,200,255
+   if xtGuiButton(25, 365, 95, 30, "SIZE -") and sBrush > 2 then subtract 2 from sBrush
+   if xtGuiButton(125, 365, 95, 30, "SIZE +") and sBrush < 64 then add 2 to sBrush
+   -- the canvas
+   if xtGuiButton(25, 410, 95, 30, "CLEAR") then
+      xt3d_ImageClearBackground sImage, 245,245,245,255
+      xt3d_UpdateTextureFromImage sTex, sImage, 0
+   end if
+   if xtGuiButton(125, 410, 95, 30, "FILL") then
+      xt3d_ImageClearBackground sImage, item 1 of sColour, item 2 of sColour, item 3 of sColour, item 4 of sColour
+      xt3d_UpdateTextureFromImage sTex, sImage, 0
+   end if
+   xt3d_DrawText "Left click: paint / pick color   |   Right drag: orbit camera", 260, 450 - 25, 10, 245,245,245,255
+   xt3d_DrawFPS 800 - 90, 15
+end xtExDraw
+
+on xtExFree
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sImage > 0 then xt3d_UnloadImage sImage
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sImage
+   put 0 into sTex
+   put 0 into sCamera
+   put empty into sVerts
+   put empty into sUVs
+   put empty into sIndex
+end xtExFree

@@ -52,6 +52,8 @@ LIVECODE_DOES = {
     'LoadImageColors': 'xt3d_LoadImageColors (bytes)', 'UnloadImageColors': '-', 'UpdateTexture': 'xt3d_UpdateTexture (bytes) / FromImage',
     'UpdateTextureRec': 'xt3d_UpdateTextureRec (bytes) / RecFromImage', 'LoadImageAnim': 'xt3d_LoadImageAnim (image,frames)',
     'ImageKernelConvolution': 'xt3d_ImageKernelConvolution (number list)',
+    # round 6 (1 Dec): mesh arrays as number lists
+    'UploadMesh': 'xt3d_MeshFromArrays (number lists)', 'DrawTriangleFan': 'xt3d_rlBegin RL_QUADS + xt3d_rlVertexList (as raylib draws it)',
 }
 C_STD = set('''printf sprintf snprintf fprintf puts malloc calloc realloc free memcpy memset memmove strcpy strncpy strcat
 strlen strcmp strncmp strstr strchr strtok atoi atof sinf cosf tanf sqrtf powf fabsf fabs floorf ceilf roundf fmodf
@@ -62,7 +64,8 @@ memcmp strtof strtol clock min max fminf fmaxf truncf hypotf getchar isspace'''.
 
 FIELDS = [  # (regex on the code, label, verdict)
     (r'\.locs\s*\[', 'shader.locs[] (ShaderSetLocation)', 'ok'),
-    (r'\.(?:vertices|texcoords|normals|indices|colors|tangents|animVertices|animNormals|boneIds|boneWeights)\b', 'mesh vertex arrays', 'missing'),
+    (r'\.(?:vertices|texcoords|normals|indices|colors|tangents)\b', 'mesh vertex arrays (MeshGetArray / MeshFromArrays)', 'ok'),
+    (r'\.(?:animVertices|animNormals|boneIds|boneWeights)\b', 'mesh animation arrays', 'missing'),
     (r'\.(?:glyphs|recs)\b', 'font glyphs / recs (FontGlyph)', 'ok'),
     (r'\.baseSize\b', 'font.baseSize (FontInfo)', 'ok'),
     (r'\b(?:image|img|im|screen|canvas|pixels)\w*\.data\b|\(\s*Color\s*\*\s*\)', 'image pixel data (bytes: LoadImageColors, ImageFromBytes, UpdateTexture)', 'ok'),

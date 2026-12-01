@@ -903,6 +903,7 @@ XT3D_API int xt3d_HandleCount(const char *typeName)
 
 static unsigned char *xt_bytes = NULL;
 static int xt_bytes_len = 0;
+static int xt_bytes_cap = 0;   /* bytes xt_bytes holds (round 6 lists grow it) */
 static unsigned char xt_no_bytes[4] = {0, 0, 0, 0};
 
 XT3D_API int xt3d_BytesLength(void) { return xt_bytes_len; }
@@ -918,7 +919,7 @@ XT3D_API void *xt3d_LoadImageColors(int image)
     int n = im->width * im->height * 4;
     unsigned char *p = (unsigned char *)realloc(xt_bytes, (size_t)n);
     if (!p) { UnloadImageColors(c); return xt_no_bytes; }
-    xt_bytes = p;
+    xt_bytes = p; xt_bytes_cap = n;
     memcpy(xt_bytes, c, (size_t)n);
     UnloadImageColors(c);
     xt_bytes_len = n;
@@ -1080,4 +1081,150 @@ XT3D_API void xt3d_ImageKernelConvolution(int image, const char *kernel)
     int n = xt_parse_floats(kernel, &k);
     if (n > 0) ImageKernelConvolution(im, k, n);
     free(k);
+}
+
+/* --- mesh arrays (round 6 of x1-16, 1 Dec)
+ * A mesh's arrays read out as a number list, and a mesh built from number lists exactly as given
+ * (raylib's "fill a Mesh struct, then UploadMesh"). Read lists can be long (a sphere is thousands of
+ * numbers), so they come back through the bytes path (xt3d_BytesLength), not the 8 KB text buffer:
+ * plain ASCII, numbers joined by commas, a binary string a script reads as text.
+ * A mesh handle from ModelGetMesh shares the model's arrays: read it while the model is loaded. */
+
+static int xt_list_put(int at, const char *s, int n)
+{
+    if (at + n + 1 > xt_bytes_cap) {
+        int cap = xt_bytes_cap > 0 ? xt_bytes_cap : 4096;
+        while (at + n + 1 > cap) cap *= 2;
+        unsigned char *p = (unsigned char *)realloc(xt_bytes, (size_t)cap);
+        if (!p) return -1;
+        xt_bytes = p; xt_bytes_cap = cap;
+    }
+    memcpy(xt_bytes + at, s, (size_t)n);
+    return at + n;
+}
+
+/* every list into xt_bytes: kind 0 float, 1 unsigned char, 2 unsigned short */
+static void *xt_list_out(const void *data, int count, int kind)
+{
+    xt_bytes_len = 0;
+    if (!data || count <= 0) return xt_no_bytes;
+    int at = 0;
+    char num[40];
+    for (int i = 0; i < count; i++) {
+        int n;
+        if (kind == 0) n = snprintf(num, sizeof(num), i ? ",%.9g" : "%.9g", (double)((const float *)data)[i]);
+        else if (kind == 1) n = snprintf(num, sizeof(num), i ? ",%u" : "%u", (unsigned)((const unsigned char *)data)[i]);
+        else n = snprintf(num, sizeof(num), i ? ",%u" : "%u", (unsigned)((const unsigned short *)data)[i]);
+        if (n < 0) n = 0;
+        at = xt_list_put(at, num, n);
+        if (at < 0) { xt_bytes_len = 0; return xt_no_bytes; }
+    }
+    xt_bytes_len = at;
+    return xt_bytes;
+}
+
+/* One array of a mesh as a number list: "vertices" (x,y,z a vertex), "texcoords" and "texcoords2"
+ * (u,v), "normals" (x,y,z), "tangents" (x,y,z,w), "colors" (r,g,b,a 0..255), "indices" (3 a triangle,
+ * 0-based). Empty when the mesh has no such array. */
+XT3D_API void *xt3d_MeshGetArray(int mesh, const char *which)
+{
+    Mesh *m = xt_Mesh(mesh);
+    const char *w = xt_str(which);
+    int vc = m->vertexCount;
+    if (!strcmp(w, "vertices"))   return xt_list_out(m->vertices, vc * 3, 0);
+    if (!strcmp(w, "texcoords"))  return xt_list_out(m->texcoords, vc * 2, 0);
+    if (!strcmp(w, "texcoords2")) return xt_list_out(m->texcoords2, vc * 2, 0);
+    if (!strcmp(w, "normals"))    return xt_list_out(m->normals, vc * 3, 0);
+    if (!strcmp(w, "tangents"))   return xt_list_out(m->tangents, vc * 4, 0);
+    if (!strcmp(w, "colors"))     return xt_list_out(m->colors, vc * 4, 1);
+    if (!strcmp(w, "indices"))    return xt_list_out(m->indices, m->triangleCount * 3, 2);
+    return xt_list_out(NULL, 0, 0);
+}
+
+/* A mesh from number lists, uploaded, nothing worked out: vertices x,y,z (required); texcoords u,v,
+ * normals x,y,z and colors r,g,b,a (0..255) each "" or one set a vertex; indices "" or 0-based,
+ * 3 a triangle (then at most 65535 vertices). A mesh with no normals has none (as raylib's own
+ * struct left empty), so lit shaders see none: give them when it matters. 0 on bad input. */
+XT3D_API int xt3d_MeshFromArrays(const char *vertices, const char *texcoords, const char *normals,
+                                 const char *colors, const char *indices)
+{
+    if (!IsWindowReady()) return 0;   /* no window yet: no GPU to talk to */
+    float *vf = NULL, *tf = NULL, *nf = NULL, *cf = NULL, *xf = NULL;
+    int n3 = xt_parse_floats(vertices, &vf);
+    int nt = xt_parse_floats(texcoords, &tf);
+    int nn = xt_parse_floats(normals, &nf);
+    int nc = xt_parse_floats(colors, &cf);
+    int ni = xt_parse_floats(indices, &xf);
+    int nv = n3 / 3;
+    int ok = nv >= 1 && n3 % 3 == 0 && (nt == 0 || nt == nv * 2) && (nn == 0 || nn == nv * 3) &&
+             (nc == 0 || nc == nv * 4) && ni % 3 == 0 && (ni == 0 || nv <= 65535);
+    for (int i = 0; ok && i < ni; i++) if (xf[i] < 0 || (int)xf[i] >= nv) ok = 0;
+    if (!ok) { free(vf); free(tf); free(nf); free(cf); free(xf); return 0; }
+
+    Mesh mesh; memset(&mesh, 0, sizeof(mesh));
+    mesh.vertexCount = nv;
+    mesh.triangleCount = ni ? ni / 3 : nv / 3;
+    mesh.vertices = (float *)MemAlloc((unsigned int)(sizeof(float) * 3 * (size_t)nv));
+    memcpy(mesh.vertices, vf, sizeof(float) * 3 * (size_t)nv);
+    if (nt) {
+        mesh.texcoords = (float *)MemAlloc((unsigned int)(sizeof(float) * 2 * (size_t)nv));
+        memcpy(mesh.texcoords, tf, sizeof(float) * 2 * (size_t)nv);
+    }
+    if (nn) {
+        mesh.normals = (float *)MemAlloc((unsigned int)(sizeof(float) * 3 * (size_t)nv));
+        memcpy(mesh.normals, nf, sizeof(float) * 3 * (size_t)nv);
+    }
+    if (nc) {
+        mesh.colors = (unsigned char *)MemAlloc((unsigned int)(4 * (size_t)nv));
+        for (int i = 0; i < nc; i++) {
+            float c = cf[i];
+            mesh.colors[i] = (unsigned char)(c <= 0 ? 0 : (c >= 255 ? 255 : (int)c));
+        }
+    }
+    if (ni) {
+        mesh.indices = (unsigned short *)MemAlloc((unsigned int)(sizeof(unsigned short) * (size_t)ni));
+        for (int i = 0; i < ni; i++) mesh.indices[i] = (unsigned short)xf[i];
+    }
+    free(vf); free(tf); free(nf); free(cf); free(xf);
+    UploadMesh(&mesh, false);
+    return xt_new_Mesh(mesh);
+}
+
+static Vector3 xt_transform(const float *v, Matrix m)   /* raymath's Vector3Transform */
+{
+    Vector3 r;
+    r.x = m.m0 * v[0] + m.m4 * v[1] + m.m8 * v[2] + m.m12;
+    r.y = m.m1 * v[0] + m.m5 * v[1] + m.m9 * v[2] + m.m13;
+    r.z = m.m2 * v[0] + m.m6 * v[1] + m.m10 * v[2] + m.m14;
+    return r;
+}
+
+/* GetRayCollisionMesh (the same loop as raylib's) that also says WHICH triangle was hit:
+ * hit,distance,px,py,pz,nx,ny,nz,triangle (0-based; -1 when nothing is hit). With the triangle
+ * and the mesh's arrays (MeshGetArray, read once) a script finds the texture point it hit, as
+ * raylib's mesh_uv_painting does with one GetRayCollisionTriangle a triangle. */
+XT3D_API int xt3d_GetRayCollisionMeshTriangle(float ray_px, float ray_py, float ray_pz,
+    float ray_dx, float ray_dy, float ray_dz, int mesh,
+    float m0, float m1, float m2, float m3, float m4, float m5, float m6, float m7,
+    float m8, float m9, float m10, float m11, float m12, float m13, float m14, float m15)
+{
+    Ray ray = {{ray_px, ray_py, ray_pz}, {ray_dx, ray_dy, ray_dz}};
+    Matrix t = xt_matrix(m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15);
+    Mesh *m = xt_Mesh(mesh);
+    RayCollision best; memset(&best, 0, sizeof(best));
+    int bestTri = -1;
+    if (m->vertices) {
+        for (int i = 0; i < m->triangleCount; i++) {
+            int a, b, c;
+            if (m->indices) { a = m->indices[i * 3]; b = m->indices[i * 3 + 1]; c = m->indices[i * 3 + 2]; }
+            else { a = i * 3; b = i * 3 + 1; c = i * 3 + 2; }
+            if (a >= m->vertexCount || b >= m->vertexCount || c >= m->vertexCount) continue;
+            RayCollision h = GetRayCollisionTriangle(ray, xt_transform(m->vertices + a * 3, t),
+                xt_transform(m->vertices + b * 3, t), xt_transform(m->vertices + c * 3, t));
+            if (h.hit && (!best.hit || best.distance > h.distance)) { best = h; bestTri = i; }
+        }
+    }
+    return xt_set("%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%d", (int)best.hit, (double)best.distance,
+        (double)best.point.x, (double)best.point.y, (double)best.point.z,
+        (double)best.normal.x, (double)best.normal.y, (double)best.normal.z, bestTri);
 }

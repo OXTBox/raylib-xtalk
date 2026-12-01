@@ -531,8 +531,12 @@ XT3D_API void xt3d_rlEnableDepthMask(void) { if (!IsWindowReady()) { return; } r
 XT3D_API void xt3d_rlDisableDepthMask(void) { if (!IsWindowReady()) { return; } rlDisableDepthMask(); }
 XT3D_API void xt3d_rlEnableBackfaceCulling(void) { if (!IsWindowReady()) { return; } rlEnableBackfaceCulling(); }
 XT3D_API void xt3d_rlDisableBackfaceCulling(void) { if (!IsWindowReady()) { return; } rlDisableBackfaceCulling(); }
+XT3D_API void xt3d_rlEnablePointMode(void) { if (!IsWindowReady()) { return; } rlEnablePointMode(); }
+XT3D_API void xt3d_rlDisablePointMode(void) { if (!IsWindowReady()) { return; } rlDisablePointMode(); }
 XT3D_API void xt3d_rlClearColor(int r, int g, int b, int a) { if (!IsWindowReady()) { return; } rlClearColor(r, g, b, a); }
 XT3D_API void xt3d_rlClearScreenBuffers(void) { if (!IsWindowReady()) { return; } rlClearScreenBuffers(); }
+XT3D_API void xt3d_rlSetBlendMode(int mode) { if (!IsWindowReady()) { return; } rlSetBlendMode(mode); }
+XT3D_API void xt3d_rlSetBlendFactors(int glSrcFactor, int glDstFactor, int glEquation) { if (!IsWindowReady()) { return; } rlSetBlendFactors(glSrcFactor, glDstFactor, glEquation); }
 XT3D_API void xt3d_rlSetBlendFactorsSeparate(int glSrcRGB, int glDstRGB, int glSrcAlpha, int glDstAlpha, int glEqRGB, int glEqAlpha) { if (!IsWindowReady()) { return; } rlSetBlendFactorsSeparate(glSrcRGB, glDstRGB, glSrcAlpha, glDstAlpha, glEqRGB, glEqAlpha); }
 XT3D_API int xt3d_rlGetFramebufferWidth(void) { if (!IsWindowReady()) { return 0; } return rlGetFramebufferWidth(); }
 XT3D_API int xt3d_rlGetFramebufferHeight(void) { if (!IsWindowReady()) { return 0; } return rlGetFramebufferHeight(); }
