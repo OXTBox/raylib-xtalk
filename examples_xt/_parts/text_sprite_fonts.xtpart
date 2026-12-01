@@ -1,0 +1,77 @@
+name: text_sprite_fonts
+shows: raylib's eight free sprite fonts, each at twice its own size (font.baseSize from xt3d_FontInfo).
+keys: none.
+---
+local sFonts, sPos, sSize
+
+on xtExSetup
+   local tFiles, i, tWidth
+   xt3d_InitWindow 800, 450, "raylib [text] example - sprite fonts (xTalk)"
+   xt3d_ClearWindowState 128
+   put "alagard,pixelplay,mecha,setback,romulus,pixantiqua,alpha_beta,jupiter_crash" into tFiles
+   repeat with i = 1 to 8
+      put xt3d_LoadFont(xtExResource("sprite_fonts/" & item i of tFiles & ".png")) into sFonts[i]
+      put item 1 of xt3d_FontInfo(sFonts[i]) into sSize[i]
+      put item 1 of xt3d_MeasureTextEx(sFonts[i], xtMessage(i), sSize[i] * 2, xtSpacing(i)) into tWidth
+      put 800 / 2 - tWidth / 2 into sPos[i]["x"]
+      put 60 + sSize[i] + 45 * i - 45 into sPos[i]["y"]   -- raylib counts i from 0
+   end repeat
+   -- small y position corrections (raylib's fonts[3], [4], [7])
+   add 8 to sPos[4]["y"]
+   add 2 to sPos[5]["y"]
+   subtract 8 from sPos[8]["y"]
+end xtExSetup
+
+function xtMessage i
+   switch i
+      case 1
+         return "ALAGARD FONT designed by Hewett Tsoi"
+      case 2
+         return "PIXELPLAY FONT designed by Aleksander Shevchuk"
+      case 3
+         return "MECHA FONT designed by Captain Falcon"
+      case 4
+         return "SETBACK FONT designed by Brian Kent (AEnigma)"
+      case 5
+         return "ROMULUS FONT designed by Hewett Tsoi"
+      case 6
+         return "PIXANTIQUA FONT designed by Gerhard Grossmann"
+      case 7
+         return "ALPHA_BETA FONT designed by Brian Kent (AEnigma)"
+      default
+         return "JUPITER_CRASH FONT designed by Brian Kent (AEnigma)"
+   end switch
+end xtMessage
+
+function xtSpacing i
+   return item i of "2,4,8,4,3,4,4,1"
+end xtSpacing
+
+-- MAROON, ORANGE, DARKGREEN, DARKBLUE, DARKPURPLE, LIME, GOLD, RED
+function xtColour i
+   return line i of ("190,33,55,255" & cr & "255,161,0,255" & cr & "0,117,44,255" & cr & "0,82,172,255" & cr \
+         & "112,31,126,255" & cr & "0,158,47,255" & cr & "255,203,0,255" & cr & "230,41,55,255")
+end xtColour
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   local i, tC
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "free sprite fonts included with raylib", 220, 20, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawLine 220, 50, 600, 50, 80,80,80,255
+   repeat with i = 1 to 8
+      put xtColour(i) into tC
+      xt3d_DrawTextEx sFonts[i], xtMessage(i), sPos[i]["x"], sPos[i]["y"], sSize[i] * 2, xtSpacing(i), \
+            item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+   end repeat
+end xtExDraw
+
+on xtExFree
+   local i
+   repeat with i = 1 to 8
+      if sFonts[i] > 0 then xt3d_UnloadFont sFonts[i]
+   end repeat
+   put empty into sFonts
+end xtExFree

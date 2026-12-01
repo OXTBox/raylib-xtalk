@@ -4,7 +4,7 @@
   "raylib_functions": 619,
   "wrapped": 493,
   "skipped": 126,
-  "helpers": 43
+  "helpers": 46
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -1307,7 +1307,7 @@
    "description": "Set shader uniform value vector",
    "c_prototype": "void SetShaderValueV(Shader shader, int locIndex, const void * value, int uniformType, int count)",
    "status": "skipped",
-   "reason": "parameter type const void *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "SetShaderValueMatrix",
@@ -18899,6 +18899,82 @@
     }
    ],
    "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Set a uniform array from a number list (uniformType = ShaderUniformDataType; count = numbers / components)",
+   "status": "helper",
+   "xt3d": "xt3d_SetShaderValueV",
+   "signature": "3is",
+   "returns": "",
+   "params": [
+    {
+     "name": "shader",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "locIndex",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "uniformType",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Set shader.locs[locIndex] (ShaderLocationIndex) to a location from GetShaderLocation; the default shader is left alone",
+   "status": "helper",
+   "xt3d": "xt3d_ShaderSetLocation",
+   "signature": "3i",
+   "returns": "",
+   "params": [
+    {
+     "name": "shader",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "locIndex",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "location",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "baseSize,glyphCount,glyphPadding of a font",
+   "status": "helper",
+   "xt3d": "xt3d_FontInfo",
+   "signature": "i",
+   "returns": "s",
+   "params": [
+    {
+     "name": "font",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "string"
   },
   {
    "raylib": null,

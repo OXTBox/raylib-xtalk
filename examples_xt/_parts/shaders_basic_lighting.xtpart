@@ -1,0 +1,70 @@
+name: shaders_basic_lighting
+shows: four coloured point lights on a cube and a floor, through a lighting shader (raylib's rlights.h in xTalk); the camera circles.
+keys: Y, R, G, B switch the yellow, red, green and blue light on and off.
+---
+constant kOrbital = 2   -- CAMERA_ORBITAL
+
+local sCamera, sShader, sViewLoc
+
+on xtExSetup
+   local tAmbient
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - basic lighting (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(2, 4, 6, 0, 0.5, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/lighting.vs"), xtExResource("shaders/glsl330/lighting.fs")) into sShader
+   -- shader.locs[SHADER_LOC_VECTOR_VIEW] = GetShaderLocation(shader, "viewPos")
+   put xt3d_GetShaderLocation(sShader, "viewPos") into sViewLoc
+   xt3d_ShaderSetLocation sShader, 11, sViewLoc
+   put xt3d_GetShaderLocation(sShader, "ambient") into tAmbient
+   xt3d_SetShaderValueFloats sShader, tAmbient, 4, 0.1, 0.1, 0.1, 1
+   xtLightsReset
+   get xtLightCreate(1, "-2,1,-2", "0,0,0", "253,249,0,255", sShader)   -- LIGHT_POINT, YELLOW
+   get xtLightCreate(1, "2,1,2", "0,0,0", "230,41,55,255", sShader)     -- RED
+   get xtLightCreate(1, "-2,1,2", "0,0,0", "0,228,48,255", sShader)     -- GREEN
+   get xtLightCreate(1, "2,1,-2", "0,0,0", "0,121,241,255", sShader)    -- BLUE
+end xtExSetup
+
+on xtExUpdate
+   local tCam, i
+   xt3d_UpdateCamera sCamera, kOrbital
+   put xt3d_CameraGet(sCamera) into tCam
+   xt3d_SetShaderValueFloats sShader, sViewLoc, 3, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0
+   if xt3d_IsKeyPressed(89) then put not sLights[1]["enabled"] into sLights[1]["enabled"]   -- Y
+   if xt3d_IsKeyPressed(82) then put not sLights[2]["enabled"] into sLights[2]["enabled"]   -- R
+   if xt3d_IsKeyPressed(71) then put not sLights[3]["enabled"] into sLights[3]["enabled"]   -- G
+   if xt3d_IsKeyPressed(66) then put not sLights[4]["enabled"] into sLights[4]["enabled"]   -- B
+   repeat with i = 1 to 4
+      xtLightUpdate sShader, i
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local i, tP, tC
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawPlane 0, 0, 0, 10, 10, 255,255,255,255
+   xt3d_DrawCube 0, 0, 0, 2, 4, 2, 255,255,255,255
+   xt3d_EndShaderMode
+   repeat with i = 1 to 4
+      put sLights[i]["position"] into tP
+      put sLights[i]["color"] into tC
+      if sLights[i]["enabled"] then
+         xt3d_DrawSphereEx item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 8, 8, item 1 of tC, item 2 of tC, item 3 of tC, 255
+      else
+         xt3d_DrawSphereWires item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 8, 8, item 1 of tC, item 2 of tC, item 3 of tC, 76   -- ColorAlpha(color, 0.3)
+      end if
+   end repeat
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawFPS 10, 10
+   xt3d_DrawText "Use keys [Y][R][G][B] to toggle lights", 10, 40, 20, 80,80,80,255   -- DARKGRAY
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree

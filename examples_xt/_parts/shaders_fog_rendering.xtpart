@@ -1,0 +1,112 @@
+name: shaders_fog_rendering
+shows: fog in a lighting shader: a spinning torus, a cube, a sphere and a row of tori fading into grey with distance (shader.locs[] set as raylib's example does, with xt3d_ShaderSetLocation).
+keys: Up / Down make the fog thicker or thinner; the camera circles by itself.
+---
+constant kOrbital = 2   -- CAMERA_ORBITAL
+
+local sCamera, sModelA, sModelB, sModelC, sTexture, sShader, sViewLoc, sFogLoc, sFog, sMatA
+
+on xtExSetup
+   local tLoc, i
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - fog rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(2, 2, 6, 0, 0.5, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshTorus(0.4, 1, 16, 32)) into sModelA
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(1, 1, 1)) into sModelB
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshSphere(0.5, 32, 32)) into sModelC
+   put xt3d_LoadTexture(xtExResource("texel_checker.png")) into sTexture
+   xt3d_ModelSetMaterialTexture sModelA, 0, 0, sTexture   -- MATERIAL_MAP_DIFFUSE
+   xt3d_ModelSetMaterialTexture sModelB, 0, 0, sTexture
+   xt3d_ModelSetMaterialTexture sModelC, 0, 0, sTexture
+
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/lighting.vs"), xtExResource("shaders/glsl330/fog.fs")) into sShader
+   xt3d_ShaderSetLocation sShader, 9, xt3d_GetShaderLocation(sShader, "matModel")   -- SHADER_LOC_MATRIX_MODEL
+   put xt3d_GetShaderLocation(sShader, "viewPos") into sViewLoc
+   xt3d_ShaderSetLocation sShader, 11, sViewLoc                                     -- SHADER_LOC_VECTOR_VIEW
+
+   put xt3d_GetShaderLocation(sShader, "ambient") into tLoc
+   xt3d_SetShaderValueFloats sShader, tLoc, 4, 0.2, 0.2, 0.2, 1
+   put xt3d_GetShaderLocation(sShader, "fogColor") into tLoc
+   xt3d_SetShaderValueFloats sShader, tLoc, 4, 130 / 255, 130 / 255, 130 / 255, 1   -- ColorNormalize(GRAY)
+   put 0.15 into sFog
+   put xt3d_GetShaderLocation(sShader, "fogDensity") into sFogLoc
+   xt3d_SetShaderValueFloats sShader, sFogLoc, 1, sFog, 0, 0, 0
+
+   xt3d_ModelSetMaterialShader sModelA, 0, sShader
+   xt3d_ModelSetMaterialShader sModelB, 0, sShader
+   xt3d_ModelSetMaterialShader sModelC, 0, sShader
+
+   xtLightsReset
+   get xtLightCreate(1, "0,2,6", "0,0,0", "255,255,255,255", sShader)   -- LIGHT_POINT, WHITE
+   put "1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1" into sMatA   -- modelA.transform (identity), m0..m15
+end xtExSetup
+
+-- raymath's MatrixMultiply(left, right): the 16 numbers m0..m15 as rows of 4 (m0 m1 m2 m3 / m4 ...)
+function xtMatMul pL, pR
+   local i, j, k, tSum, tOut
+   repeat with i = 0 to 3
+      repeat with j = 0 to 3
+         put 0 into tSum
+         repeat with k = 0 to 3
+            add item (i * 4 + k + 1) of pL * item (k * 4 + j + 1) of pR to tSum
+         end repeat
+         put tSum & "," after tOut
+      end repeat
+   end repeat
+   delete char -1 of tOut
+   return tOut
+end xtMatMul
+
+function xtRotateX pA   -- MatrixRotateX
+   return "1,0,0,0,0," & cos(pA) & "," & sin(pA) & ",0,0," & -sin(pA) & "," & cos(pA) & ",0,0,0,0,1"
+end xtRotateX
+
+function xtRotateZ pA   -- MatrixRotateZ
+   return cos(pA) & "," & sin(pA) & ",0,0," & -sin(pA) & "," & cos(pA) & ",0,0,0,0,1,0,0,0,0,1"
+end xtRotateZ
+
+on xtExUpdate
+   local tCam, m
+   xt3d_UpdateCamera sCamera, kOrbital
+   if xt3d_IsKeyDown(265) then put min(1, sFog + 0.001) into sFog   -- KEY_UP
+   if xt3d_IsKeyDown(264) then put max(0, sFog - 0.001) into sFog   -- KEY_DOWN
+   xt3d_SetShaderValueFloats sShader, sFogLoc, 1, sFog, 0, 0, 0
+   put xtMatMul(sMatA, xtRotateX(-0.025)) into sMatA
+   put xtMatMul(sMatA, xtRotateZ(0.012)) into sMatA
+   put sMatA into m
+   xt3d_ModelSetTransform sModelA, item 1 of m, item 2 of m, item 3 of m, item 4 of m, item 5 of m, item 6 of m, \
+         item 7 of m, item 8 of m, item 9 of m, item 10 of m, item 11 of m, item 12 of m, item 13 of m, item 14 of m, \
+         item 15 of m, item 16 of m
+   put xt3d_CameraGet(sCamera) into tCam
+   xt3d_SetShaderValueFloats sShader, sViewLoc, 3, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0
+end xtExUpdate
+
+on xtExDraw
+   local i
+   xt3d_ClearBackground 130,130,130,255   -- GRAY
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModelA, 0, 0, 0, 1, 255,255,255,255
+   xt3d_DrawModel sModelB, -2.6, 0, 0, 1, 255,255,255,255
+   xt3d_DrawModel sModelC, 2.6, 0, 0, 1, 255,255,255,255
+   repeat with i = 0 to 19   -- x = -20, -18 ... 18 (a stepped repeat would run one step past its end)
+      xt3d_DrawModel sModelA, -20 + 2 * i, 0, 2, 1, 255,255,255,255
+   end repeat
+   xt3d_EndMode3D
+   xt3d_DrawText format("Use KEY_UP/KEY_DOWN to change fog density [%.2f]", sFog), 10, 10, 20, 245,245,245,255   -- RAYWHITE
+end xtExDraw
+
+on xtExFree
+   if sModelA > 0 then xt3d_UnloadModel sModelA
+   if sModelB > 0 then xt3d_UnloadModel sModelB
+   if sModelC > 0 then xt3d_UnloadModel sModelC
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModelA
+   put 0 into sModelB
+   put 0 into sModelC
+   put 0 into sTexture
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree

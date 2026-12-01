@@ -40,7 +40,7 @@ LIVECODE_DOES = {
     'UnloadFileData': '-', 'SaveFileData': 'put into url "binfile:"', 'GetTextBetween': 'offset',
     'LoadTextLines': 'lines of', 'UnloadTextLines': '-', 'ComputeMD5': 'md5Digest', 'ComputeSHA1': 'sha1Digest',
     'EncodeDataBase64': 'base64Encode', 'DecodeDataBase64': 'base64Decode', 'CompressData': 'compress',
-    'DecompressData': 'decompress',
+    'DecompressData': 'decompress', 'SetShaderValueV': 'xt3d_SetShaderValueV (number list)',
 }
 C_STD = set('''printf sprintf snprintf fprintf puts malloc calloc realloc free memcpy memset memmove strcpy strncpy strcat
 strlen strcmp strncmp strstr strchr strtok atoi atof sinf cosf tanf sqrtf powf fabsf fabs floorf ceilf roundf fmodf
@@ -50,10 +50,10 @@ exit assert va_start va_end vsprintf qsort RL_MALLOC RL_CALLOC RL_FREE RL_REALLO
 memcmp strtof strtol clock min max fminf fmaxf truncf hypotf getchar isspace'''.split())
 
 FIELDS = [  # (regex on the code, label, verdict)
-    (r'\.locs\s*\[', 'shader.locs[] (set a shader location)', 'missing'),
+    (r'\.locs\s*\[', 'shader.locs[] (ShaderSetLocation)', 'ok'),
     (r'\.(?:vertices|texcoords|normals|indices|colors|tangents|animVertices|animNormals|boneIds|boneWeights)\b', 'mesh vertex arrays', 'missing'),
     (r'\.(?:glyphs|recs)\b', 'font glyphs / recs', 'missing'),
-    (r'\.baseSize\b', 'font.baseSize (FontInfo)', 'missing'),
+    (r'\.baseSize\b', 'font.baseSize (FontInfo)', 'ok'),
     (r'\b(?:image|img|im|screen|canvas|pixels)\w*\.data\b|\(\s*Color\s*\*\s*\)', 'image pixel data', 'missing'),
     (r'\.maps\s*\[[^\]]*\]\s*\.value\b', 'material map value', 'missing'),
     (r'\.(?:bones|framePoses|bindPose)\b', 'skeleton bones / poses', 'missing'),

@@ -128,6 +128,10 @@ def make(part_path):
            ends=meta.get('ends', "Esc or the raylib window's close box ends it; closing this small stack ends it too."))
     loop = loop.replace('raylib core basic window', title)
     out += loop.replace('"FOR OWNER | raylib core basic window', '"FOR OWNER | ' + title)
+    if re.search(r'\bxtLight', body):           # raylib's rlights.h, in xTalk (_parts/_lights.xtinc); ABOVE the
+        # example's own part: the part reads sLights, and LiveCode only shares a script local with the handlers
+        # below its `local` line (a handler above it gets its own empty variable; measured on 9.6.3, 30 Nov)
+        out += open(os.path.join(EX, '_parts', '_lights.xtinc'), encoding='utf-8').read()
     out += '\n\n' + body.strip('\n') + '\n'
     if 'xtExResource(' in body:                 # an example with files: the helper that finds them
         out += RESOURCE

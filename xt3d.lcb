@@ -3790,6 +3790,29 @@ public handler xt3d_SetShaderValueInt(in pShader as Number, in pLocIndex as Numb
 	end unsafe
 end handler
 
+private foreign handler _xt3d_SetShaderValueV(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as ZStringNative) returns nothing binds to "c:xt3d>xt3d_SetShaderValueV!cdecl"
+public handler xt3d_SetShaderValueV(in pShader as Number, in pLocIndex as Number, in pUniformType as Number, in pNumbers as String) returns nothing
+	unsafe
+		_xt3d_SetShaderValueV(pShader, pLocIndex, pUniformType, pNumbers)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_ShaderSetLocation(in p0 as CInt, in p1 as CInt, in p2 as CInt) returns nothing binds to "c:xt3d>xt3d_ShaderSetLocation!cdecl"
+public handler xt3d_ShaderSetLocation(in pShader as Number, in pLocIndex as Number, in pLocation as Number) returns nothing
+	unsafe
+		_xt3d_ShaderSetLocation(pShader, pLocIndex, pLocation)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_FontInfo(in p0 as CInt) returns CInt binds to "c:xt3d>xt3d_FontInfo!cdecl"
+public handler xt3d_FontInfo(in pFont as Number) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_FontInfo(pFont) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
 private foreign handler _xt3d_GetRayCollisionModel(in p0 as CFloat, in p1 as CFloat, in p2 as CFloat, in p3 as CFloat, in p4 as CFloat, in p5 as CFloat, in p6 as CInt) returns CInt binds to "c:xt3d>xt3d_GetRayCollisionModel!cdecl"
 public handler xt3d_GetRayCollisionModel(in pRay_px as Number, in pRay_py as Number, in pRay_pz as Number, in pRay_dx as Number, in pRay_dy as Number, in pRay_dz as Number, in pModel as Number) returns String
 	variable tLength as Number

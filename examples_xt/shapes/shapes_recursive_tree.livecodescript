@@ -300,6 +300,12 @@ function xtGuiState pX, pY, pW, pH
    return 1
 end xtGuiState
 
+-- the dropdown box open now as "x,y,w,h" (raygui's dropdownEditMode), empty when none. Examples ask this
+-- function: sGuiOpen is declared below their own handlers, and LiveCode would give them a variable of their own
+function xtGuiOpenBox
+   return sGuiOpen
+end xtGuiOpenBox
+
 command xtGuiDisable
    put true into sGuiDisabled
 end xtGuiDisable
@@ -395,11 +401,16 @@ function xtGuiSliderMove pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, pKno
 end xtGuiSliderMove
 
 -- GuiProgressBar: filled to pValue, no mouse
-command xtGuiProgressBar pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax
+-- (pFromRight true: fills from the right, raygui's GuiSetStyle(PROGRESSBAR, PROGRESS_SIDE, 1))
+command xtGuiProgressBar pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, pFromRight
    local tFill
    put max(0, min(1, (pValue - pMin) / (pMax - pMin))) * (pW - 2) into tFill
    xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", 0), empty
-   xtGuiRect pX + 1, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
+   if pFromRight is true then
+      xtGuiRect pX + pW - 1 - tFill, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
+   else
+      xtGuiRect pX + 1, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
+   end if
    if pLeft is not empty then
       xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, xtGuiSize()) - 4, pY, xt3d_MeasureText(pLeft, xtGuiSize()), pH, "right", xtGuiLabelColor(0)
    end if
@@ -569,3 +580,81 @@ function xtGuiScrollPanel pX, pY, pW, pH, pContentH, @pOffY
    end if
    return tVX & "," & tVY & "," & tVW & "," & tVH
 end xtGuiScrollPanel
+
+-- GuiListViewEx: pItems one a line; 28-pixel rows 2 apart (LIST_ITEMS_HEIGHT, LIST_ITEMS_SPACING), text pPadding
+-- from the left (TEXT_PADDING; raygui's TEXT_ALIGNMENT left). pScroll = the first row shown, pActive = the row
+-- clicked (-1 none; a second click unselects), pFocus = the row under the mouse; all 0-based as raygui's.
+-- The wheel scrolls; the 12-pixel bar on the right (SCROLLBAR_WIDTH) can be dragged. Not copied: the bar's arrows.
+command xtGuiListView pX, pY, pW, pH, pItems, @pScroll, @pActive, @pFocus, pPadding
+   local tCount, tBar, tIX, tIY, tIW, tVisible, i, tState, tRow, tY, tId, tThumbH, tThumbY, tTrackH, tMY, tRange
+   put the number of lines of pItems into tCount
+   put (28 + 2) * tCount > pH into tBar
+   put pX + 2 into tIX
+   put pY + 2 + 1 into tIY
+   put pW - 2 * 2 - 1 into tIW
+   if tBar then subtract 12 from tIW
+   put min(tCount, trunc(pH / (28 + 2))) into tVisible
+   if pScroll < 0 or pScroll > tCount - tVisible then put 0 into pScroll
+   put tCount - tVisible into tRange
+   put xtGuiOff() into tState
+   put pX & "," & pY & "," & pW & "," & pH & ",list" into tId
+   if tState = 0 and sGuiOpen is empty and (sGuiDrag is empty or sGuiDrag is tId) then
+      if xtGuiOver(pX, pY, pW, pH) then
+         put 1 into tState
+         repeat with i = 0 to tVisible - 1
+            if xtGuiOver(tIX, tIY + i * 30, tIW, 28) then
+               put pScroll + i into pFocus
+               if xt3d_IsMouseButtonPressed(0) and sGuiDrag is empty then
+                  if pActive = pScroll + i then put -1 into pActive
+                  else put pScroll + i into pActive
+               end if
+               exit repeat
+            end if
+         end repeat
+         if tBar then
+            put max(0, min(tRange, pScroll - trunc(xt3d_GetMouseWheelMove()))) into pScroll
+         end if
+      else
+         put -1 into pFocus
+      end if
+      -- dragging the bar
+      if tBar then
+         put pH - 2 into tTrackH
+         put max(16, tTrackH * tVisible / tCount) into tThumbH
+         put xt3d_GetMouseY() into tMY
+         if sGuiDrag is tId then
+            if xt3d_IsMouseButtonDown(0) then
+               put max(0, min(tRange, round((tMY - pY - 1 - tThumbH / 2) / max(1, tTrackH - tThumbH) * tRange))) into pScroll
+            else
+               put empty into sGuiDrag
+            end if
+         else if sGuiDrag is empty and xtGuiOver(pX + pW - 1 - 12, pY + 1, 12, tTrackH) and xt3d_IsMouseButtonPressed(0) then
+            put tId into sGuiDrag
+         end if
+      end if
+   end if
+   xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", tState), "245,245,245,255"   -- BACKGROUND_COLOR
+   repeat with i = 0 to tVisible - 1
+      put pScroll + i into tRow
+      put tIY + i * 30 into tY
+      if tState = 3 then
+         if tRow = pActive then xtGuiRect tIX, tY, tIW, 28, 1, xtGuiColor("border", 3), xtGuiColor("base", 3)
+         xtGuiText line tRow + 1 of pItems, tIX + pPadding, tY, tIW - pPadding, 28, "left", xtGuiColor("text", 3)
+      else if tRow = pActive then
+         xtGuiRect tIX, tY, tIW, 28, 1, xtGuiColor("border", 2), xtGuiColor("base", 2)
+         xtGuiText line tRow + 1 of pItems, tIX + pPadding, tY, tIW - pPadding, 28, "left", xtGuiColor("text", 2)
+      else if tRow = pFocus then
+         xtGuiRect tIX, tY, tIW, 28, 1, xtGuiColor("border", 1), xtGuiColor("base", 1)
+         xtGuiText line tRow + 1 of pItems, tIX + pPadding, tY, tIW - pPadding, 28, "left", xtGuiColor("text", 1)
+      else
+         xtGuiText line tRow + 1 of pItems, tIX + pPadding, tY, tIW - pPadding, 28, "left", xtGuiColor("text", 0)
+      end if
+   end repeat
+   if tBar then
+      put pH - 2 into tTrackH
+      put max(16, tTrackH * tVisible / tCount) into tThumbH
+      put pY + 1 + pScroll / max(1, tRange) * (tTrackH - tThumbH) into tThumbY
+      xtGuiRect pX + pW - 1 - 12, pY + 1, 12, tTrackH, 0, empty, xtGuiColor("base", 3)
+      xtGuiRect pX + pW - 1 - 12 + 1, tThumbY, 10, tThumbH, 0, empty, xtGuiColor("text", 0)
+   end if
+end xtGuiListView

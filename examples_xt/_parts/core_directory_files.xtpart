@@ -1,0 +1,65 @@
+name: core_directory_files
+shows: a folder browser: folders and .png / .c files of the working folder in a list; click a folder to go in, "<" to go up.
+keys: mouse: click a folder, the "<" button goes up, the wheel scrolls the list.
+---
+local sDir, sList, sScroll, sActive, sFocus
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - directory files (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_GetWorkingDirectory() into sDir
+   xtLoadList
+end xtExSetup
+
+-- LoadDirectoryFilesEx(dir, "DIRS*;.png;.c", false): the folders, then the .png and .c files, as full paths
+-- (raylib lists them in the order the system gives; here folders first, each group sorted)
+-- On Windows raylib answers C:\... : the path is kept with "/" (LiveCode's own separator; raylib takes both)
+command xtLoadList
+   local tLine, tOut
+   replace "\" with "/" in sDir
+   if char -1 of sDir is "/" and the number of chars of sDir > 1 and char -2 of sDir is not ":" then delete char -1 of sDir
+   repeat for each line tLine in folders(sDir)
+      if tLine is "." or tLine is ".." then next repeat
+      put xtJoin(sDir, tLine) & cr after tOut
+   end repeat
+   repeat for each line tLine in files(sDir)
+      if tLine ends with ".png" or tLine ends with ".c" then put xtJoin(sDir, tLine) & cr after tOut
+   end repeat
+   delete char -1 of tOut
+   put tOut into sList
+   put 0 into sScroll
+   put -1 into sActive
+   put -1 into sFocus
+end xtLoadList
+
+-- a folder and a name: one "/" between (a root such as "/" or "C:/" has its own)
+function xtJoin pDir, pName
+   if char -1 of pDir is "/" then return pDir & pName
+   return pDir & "/" & pName
+end xtJoin
+
+on xtExUpdate
+   local tPath
+   if sActive >= 0 and sActive < the number of lines of sList then
+      put line sActive + 1 of sList into tPath
+      if xt3d_DirectoryExists(tPath) then
+         put tPath into sDir
+         xtLoadList
+      end if
+   end if
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if xtGuiButton(40, 10, 48, 28, "<") then
+      put xt3d_GetPrevDirectoryPath(sDir) into sDir
+      xtLoadList
+   end if
+   xtGuiSetTextSize 10 * 2   -- GuiGetFont().baseSize*2: raygui's font is 10 pixels
+   xtGuiLabel 40 + 48 + 10, 10, 700, 28, sDir
+   xtGuiSetTextSize 10
+   xtGuiListView 0, 50, xt3d_GetScreenWidth(), xt3d_GetScreenHeight() - 50, sList, sScroll, sActive, sFocus, 40
+end xtExDraw
+
+on xtExFree
+end xtExFree
