@@ -3,12 +3,14 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 4: BUILT, waits for his rebuild and run (30 Nov late night, branch `bridge-calls-4` here AND in `xtalk_py`)
+## Round 4: DONE, MERGED + PUSHED (30 Nov late night, branch `bridge-calls-4` here AND in `xtalk_py`)
 
 He built it and ran all 10 (30 Nov): "everything works". His one note, done: text_3d_drawing no longer locks the
-mouse at the start: the free camera (F3) locks it for mouse look, the spinning camera frees it (EnableCursor).
+mouse: after trying it, he commented out every cursor call, so the mouse is always free and visible (also in F3's
+free camera). Found on the way: the Examples browser launcher does not re-read a script from disk when an example
+is closed and opened again in the same session; restart the launcher to see a changed script.
 
-Not merged, not pushed. The bridge folder is left on `bridge-calls-4`, so build.bat builds round 4.
+Merged into master / main and pushed on his word.
 - **6 helpers** (C in `xt3d_shim.c`, Python twins in `xtalk_py/xtalk/xt3d/helpers.py`; no new generated calls):
   `xt3d_LoadFontEx(fileName, fontSize, codepoints)` (number list, "" = the default 95; raylib's "NULL + count N" is the
   list 32..31+N, made in xTalk), `xt3d_LoadCodepoints(utf8Text)` (number list; the text result holds about 1100),
@@ -204,7 +206,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1-3 are built, tested by him and merged; round 4 built 30 Nov late night (see the top). Next: his round-4 run; then round 5 (image pixels in and out), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-3 are built, tested by him and merged; round 4 built 30 Nov late night (see the top). Next: round 5 (image pixels in and out), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
