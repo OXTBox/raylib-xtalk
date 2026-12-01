@@ -1,0 +1,181 @@
+name: shaders_deferred_rendering
+shows: deferred shading: the scene is drawn once into a G-buffer (three textures in one framebuffer, position, normal and colour, built from rlgl calls), then one full-screen quad lights it with four point lights; the depth is copied back with rlBlitFramebuffer so the light spheres sit in the scene. Keys 1-3 show the G-buffer textures themselves.
+keys: Y R G B turn the four lights on and off; 1 2 3 4 show position, normal, colour, final picture; the camera circles by itself.
+---
+constant kOrbital = 2   -- CAMERA_ORBITAL
+constant kW = 800
+constant kH = 450
+constant kCubes = 30   -- MAX_CUBES
+
+local sCamera, sPlane, sCube, sGShader, sDShader, sViewLoc, sMode
+local sFbo, sPosTex, sNormTex, sAlbedoTex, sPosView, sNormView, sAlbedoView, sCubePos, sCubeRot
+
+on xtExSetup
+   local i, tId
+   xt3d_InitWindow kW, kH, "raylib [shaders] example - deferred rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(5, 4, 5, 0, 1, 0, 0, 1, 0, 60, 0) into sCamera
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshPlane(10, 10, 3, 3)) into sPlane
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(2, 2, 2)) into sCube
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/gbuffer.vs"), xtExResource("shaders/glsl330/gbuffer.fs")) into sGShader
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/deferred_shading.vs"), \
+         xtExResource("shaders/glsl330/deferred_shading.fs")) into sDShader
+   put xt3d_GetShaderLocation(sDShader, "viewPosition") into sViewLoc
+   xt3d_ShaderSetLocation sDShader, 11, sViewLoc   -- SHADER_LOC_VECTOR_VIEW
+
+   -- the G-buffer: one framebuffer, three colour textures and a depth renderbuffer
+   put xt3d_rlLoadFramebuffer() into sFbo
+   xt3d_rlEnableFramebuffer sFbo
+   put xt3d_rlLoadTexture(kW, kH, 12, 1) into sPosTex   -- RL_PIXELFORMAT_UNCOMPRESSED_R16G16B16 (half floats)
+   put xt3d_rlLoadTexture(kW, kH, 12, 1) into sNormTex
+   put xt3d_rlLoadTexture(kW, kH, 7, 1) into sAlbedoTex   -- RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+   xt3d_rlActiveDrawBuffers 3
+   xt3d_rlFramebufferAttach sFbo, sPosTex, 0, 100, 0   -- COLOR_CHANNEL0, TEXTURE2D
+   xt3d_rlFramebufferAttach sFbo, sNormTex, 1, 100, 0   -- COLOR_CHANNEL1
+   xt3d_rlFramebufferAttach sFbo, sAlbedoTex, 2, 100, 0   -- COLOR_CHANNEL2
+   xt3d_rlFramebufferAttach sFbo, xt3d_rlLoadTextureDepth(kW, kH, true), 100, 200, 0   -- DEPTH, RENDERBUFFER
+   get xt3d_rlFramebufferComplete(sFbo)   -- raylib only logs the answer
+
+   -- the lighting shader reads the three textures from slots 0, 1, 2
+   put xt3d_ShaderGetId(sDShader) into tId
+   xt3d_rlEnableShader tId
+   xt3d_SetShaderValueInt sDShader, xt3d_rlGetLocationUniform(tId, "gPosition"), 0
+   xt3d_SetShaderValueInt sDShader, xt3d_rlGetLocationUniform(tId, "gNormal"), 1
+   xt3d_SetShaderValueInt sDShader, xt3d_rlGetLocationUniform(tId, "gAlbedoSpec"), 2
+   xt3d_rlDisableShader
+
+   xt3d_ModelSetMaterialShader sPlane, 0, sGShader
+   xt3d_ModelSetMaterialShader sCube, 0, sGShader
+
+   -- texture handles that view the G-buffer ids, for keys 1-3 (rlUnloadTexture frees the ids)
+   put xt3d_TextureFromId(sPosTex, kW, kH, 1, 12) into sPosView
+   put xt3d_TextureFromId(sNormTex, kW, kH, 1, 12) into sNormView
+   put xt3d_TextureFromId(sAlbedoTex, kW, kH, 1, 7) into sAlbedoView
+
+   xtLightsReset
+   get xtLightCreate(1, "-2,1,-2", "0,0,0", "253,249,0,255", sDShader)   -- LIGHT_POINT, YELLOW
+   get xtLightCreate(1, "2,1,2", "0,0,0", "230,41,55,255", sDShader)   -- RED
+   get xtLightCreate(1, "-2,1,2", "0,0,0", "0,228,48,255", sDShader)   -- GREEN
+   get xtLightCreate(1, "2,1,-2", "0,0,0", "0,121,241,255", sDShader)   -- BLUE
+
+   repeat with i = 1 to kCubes   -- C: rand()%10 - 5, rand()%5, rand()%10 - 5, rand()%360
+      put (random(10) - 6) & "," & (random(5) - 1) & "," & (random(10) - 6) into sCubePos[i]
+      put random(360) - 1 into sCubeRot[i]
+   end repeat
+   put 4 into sMode   -- DEFERRED_SHADING
+   xt3d_rlEnableDepthTest
+end xtExSetup
+
+on xtExUpdate
+   local tCam, n
+   xt3d_UpdateCamera sCamera, kOrbital
+   put xt3d_CameraGet(sCamera) into tCam
+   xt3d_SetShaderValueFloats sDShader, sViewLoc, 3, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0
+   if xt3d_IsKeyPressed(89) then put not sLights[1]["enabled"] into sLights[1]["enabled"]   -- KEY_Y
+   if xt3d_IsKeyPressed(82) then put not sLights[2]["enabled"] into sLights[2]["enabled"]   -- KEY_R
+   if xt3d_IsKeyPressed(71) then put not sLights[3]["enabled"] into sLights[3]["enabled"]   -- KEY_G
+   if xt3d_IsKeyPressed(66) then put not sLights[4]["enabled"] into sLights[4]["enabled"]   -- KEY_B
+   repeat with n = 1 to 4   -- KEY_ONE .. KEY_FOUR
+      if xt3d_IsKeyPressed(48 + n) then put n into sMode
+   end repeat
+   repeat with n = 1 to 4
+      xtLightUpdate sDShader, n
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local i, tP, tC
+   -- 1. the geometry pass: the scene into the G-buffer, no blending
+   xt3d_rlEnableFramebuffer sFbo
+   xt3d_rlClearColor 0, 0, 0, 0
+   xt3d_rlClearScreenBuffers
+   xt3d_rlDisableColorBlend
+   xt3d_BeginMode3D sCamera
+   xt3d_rlEnableShader xt3d_ShaderGetId(sGShader)
+   xt3d_DrawModel sPlane, 0, 0, 0, 1, 255,255,255,255
+   xt3d_DrawModel sCube, 0, 1, 0, 1, 255,255,255,255
+   repeat with i = 1 to kCubes
+      put sCubePos[i] into tP
+      xt3d_DrawModelEx sCube, item 1 of tP, item 2 of tP, item 3 of tP, 1, 1, 1, sCubeRot[i], 0.25, 0.25, 0.25, 255,255,255,255
+   end repeat
+   xt3d_rlDisableShader
+   xt3d_EndMode3D
+   xt3d_rlEnableColorBlend
+   -- 2. back to the screen
+   xt3d_rlDisableFramebuffer
+   xt3d_rlClearScreenBuffers
+
+   switch sMode
+      case 4   -- DEFERRED_SHADING: light a full-screen quad from the three textures
+         xt3d_BeginMode3D sCamera
+         xt3d_rlDisableColorBlend
+         xt3d_rlEnableShader xt3d_ShaderGetId(sDShader)
+         xt3d_rlActiveTextureSlot 0
+         xt3d_rlEnableTexture sPosTex
+         xt3d_rlActiveTextureSlot 1
+         xt3d_rlEnableTexture sNormTex
+         xt3d_rlActiveTextureSlot 2
+         xt3d_rlEnableTexture sAlbedoTex
+         xt3d_rlLoadDrawQuad
+         xt3d_rlDisableShader
+         xt3d_rlEnableColorBlend
+         xt3d_EndMode3D
+         -- copy the G-buffer's depth to the screen, so the light spheres are hidden where they should be
+         xt3d_rlBindFramebuffer 36008, sFbo   -- RL_READ_FRAMEBUFFER
+         xt3d_rlBindFramebuffer 36009, 0   -- RL_DRAW_FRAMEBUFFER
+         xt3d_rlBlitFramebuffer 0, 0, kW, kH, 0, 0, kW, kH, 256   -- GL_DEPTH_BUFFER_BIT
+         xt3d_rlDisableFramebuffer
+         xt3d_BeginMode3D sCamera
+         xt3d_rlEnableShader xt3d_rlGetShaderIdDefault()
+         repeat with i = 1 to 4
+            put sLights[i]["position"] into tP
+            put sLights[i]["color"] into tC
+            if sLights[i]["enabled"] then
+               xt3d_DrawSphereEx item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 8, 8, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+            else
+               put xt3d_ColorAlpha(item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC, 0.3) into tC
+               xt3d_DrawSphereWires item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 8, 8, item 1 of tC, item 2 of tC, item 3 of tC, item 4 of tC
+            end if
+         end repeat
+         xt3d_rlDisableShader
+         xt3d_EndMode3D
+         xt3d_DrawText "FINAL RESULT", 10, kH - 30, 20, 0,117,44,255   -- DARKGREEN
+         break
+      case 1
+         xt3d_DrawTextureRec sPosView, 0, 0, kW, -kH, 0, 0, 245,245,245,255   -- RAYWHITE
+         xt3d_DrawText "POSITION TEXTURE", 10, kH - 30, 20, 0,117,44,255
+         break
+      case 2
+         xt3d_DrawTextureRec sNormView, 0, 0, kW, -kH, 0, 0, 245,245,245,255
+         xt3d_DrawText "NORMAL TEXTURE", 10, kH - 30, 20, 0,117,44,255
+         break
+      case 3
+         xt3d_DrawTextureRec sAlbedoView, 0, 0, kW, -kH, 0, 0, 245,245,245,255
+         xt3d_DrawText "ALBEDO TEXTURE", 10, kH - 30, 20, 0,117,44,255
+         break
+   end switch
+   xt3d_DrawText "Toggle lights keys: [Y][R][G][B]", 10, 40, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "Switch G-buffer textures: [1][2][3][4]", 10, 70, 20, 80,80,80,255
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sPlane > 0 then xt3d_UnloadModel sPlane
+   if sCube > 0 then xt3d_UnloadModel sCube
+   if sDShader > 0 then xt3d_UnloadShader sDShader
+   if sGShader > 0 then xt3d_UnloadShader sGShader
+   if sFbo > 0 then xt3d_rlUnloadFramebuffer sFbo   -- deletes the depth renderbuffer too
+   if sPosTex > 0 then xt3d_rlUnloadTexture sPosTex
+   if sNormTex > 0 then xt3d_rlUnloadTexture sNormTex
+   if sAlbedoTex > 0 then xt3d_rlUnloadTexture sAlbedoTex
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sPlane
+   put 0 into sCube
+   put 0 into sDShader
+   put 0 into sGShader
+   put 0 into sFbo
+   put 0 into sPosTex
+   put 0 into sNormTex
+   put 0 into sAlbedoTex
+   put 0 into sCamera
+end xtExFree

@@ -1,0 +1,92 @@
+name: shaders_lightmap_rendering
+shows: a lightmap: three coloured glows are painted once into a small 16 x 16 render texture, and a textured floor is lit by it through a second set of texture coordinates (texcoords2), added to the mesh with rlgl vertex-buffer calls (rlLoadVertexBuffer, rlEnableVertexArray, rlSetVertexAttribute). The lightmap itself shows top right.
+keys: none: the camera circles by itself.
+---
+constant kOrbital = 2   -- CAMERA_ORBITAL
+constant kMap = 16   -- MAP_SIZE
+
+local sCamera, sMesh, sShader, sTexCubic, sTexLight, sLightmap, sLightTex, sMaterial
+
+on xtExSetup
+   local tVbo
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - lightmap rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(4, 6, 8, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+
+   put xt3d_GenMeshPlane(kMap, kMap, 1, 1) into sMesh
+   -- a second set of texture coordinates, one u,v per vertex, as a new vertex buffer on attribute 5
+   -- (RL_DEFAULT_SHADER_ATTRIB_LOCATION_TEXCOORD2) of the mesh's vertex array
+   put xt3d_rlLoadVertexBuffer("0,0, 1,0, 0,1, 1,1", false) into tVbo
+   -- kept in mesh.vboId[5] so UnloadMesh frees it (raylib's C writes slot 2 here, where the normals buffer is)
+   xt3d_MeshSetVboId sMesh, 5, tVbo
+   get xt3d_rlEnableVertexArray(xt3d_MeshGetVaoId(sMesh))
+   xt3d_rlSetVertexAttribute 5, 2, 5126, false, 0, 0   -- 2 floats a vertex, RL_FLOAT
+   xt3d_rlEnableVertexAttribute 5
+   xt3d_rlDisableVertexArray
+
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/lightmap.vs"), xtExResource("shaders/glsl330/lightmap.fs")) into sShader
+   put xt3d_LoadTexture(xtExResource("cubicmap_atlas.png")) into sTexCubic
+   put xt3d_LoadTexture(xtExResource("spark_flame.png")) into sTexLight
+   xt3d_GenTextureMipmaps sTexCubic
+   xt3d_SetTextureFilter sTexCubic, 2   -- TEXTURE_FILTER_TRILINEAR
+
+   put xt3d_LoadRenderTexture(kMap, kMap) into sLightmap
+   put xt3d_RenderTextureGetTexture(sLightmap) into sLightTex   -- borrowed: freed with the render texture
+   put xt3d_LoadMaterialDefault() into sMaterial
+   xt3d_MaterialSetShader sMaterial, sShader
+   xt3d_SetMaterialTexture sMaterial, 0, sTexCubic   -- MATERIAL_MAP_ALBEDO
+   xt3d_SetMaterialTexture sMaterial, 1, sLightTex   -- MATERIAL_MAP_METALNESS: the lightmap
+
+   -- paint the lightmap once: three glows added together
+   xt3d_BeginTextureMode sLightmap
+   xt3d_ClearBackground 0,0,0,255   -- BLACK
+   xt3d_BeginBlendMode 1   -- BLEND_ADDITIVE
+   xtGlow 0, 0, 2 * kMap, 2 * kMap, kMap, kMap, "230,41,55,255"   -- RED
+   xtGlow kMap * 0.8, kMap / 2, 2 * kMap, 2 * kMap, kMap, kMap, "0,121,241,255"   -- BLUE
+   xtGlow kMap * 0.8, kMap * 0.8, kMap, kMap, kMap / 2, kMap / 2, "0,228,48,255"   -- GREEN
+   xt3d_BeginBlendMode 0   -- BLEND_ALPHA
+   xt3d_EndTextureMode
+   xt3d_GenTextureMipmaps sLightTex
+   xt3d_SetTextureFilter sLightTex, 2
+end xtExSetup
+
+-- the spark texture stretched over a rectangle, turning around its origin (DrawTexturePro, rotation 0)
+on xtGlow pX, pY, pW, pH, pOX, pOY, pColor
+   local tInfo
+   put xt3d_TextureInfo(sTexLight) into tInfo   -- id,width,height,...
+   xt3d_DrawTexturePro sTexLight, 0, 0, item 2 of tInfo, item 3 of tInfo, pX, pY, pW, pH, pOX, pOY, 0, \
+         item 1 of pColor, item 2 of pColor, item 3 of pColor, item 4 of pColor
+end xtGlow
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kOrbital
+end xtExUpdate
+
+on xtExDraw
+   local tW
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawMesh sMesh, sMaterial, 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1   -- MatrixIdentity()
+   xt3d_EndMode3D
+   put xt3d_GetRenderWidth() into tW
+   xt3d_DrawTexturePro sLightTex, 0, 0, -kMap, -kMap, tW - kMap * 8 - 10, 10, kMap * 8, kMap * 8, 0, 0, 0, \
+         255,255,255,255
+   xt3d_DrawText format("LIGHTMAP: %dx%d pixels", kMap, kMap), tW - 130, 20 + kMap * 8, 10, 0,228,48,255   -- GREEN
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sMesh > 0 then xt3d_UnloadMesh sMesh   -- frees the texcoords2 buffer too (vboId[5])
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sTexCubic > 0 then xt3d_UnloadTexture sTexCubic
+   if sTexLight > 0 then xt3d_UnloadTexture sTexLight
+   if sLightmap > 0 then xt3d_UnloadRenderTexture sLightmap
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sMesh
+   put 0 into sShader
+   put 0 into sTexCubic
+   put 0 into sTexLight
+   put 0 into sLightmap
+   put 0 into sCamera
+end xtExFree

@@ -1,0 +1,79 @@
+name: shaders_depth_rendering
+shows: the depth buffer itself as a picture: a yellow cube and a red floor drawn into a render texture with a depth TEXTURE (built from rlgl calls), then that depth texture drawn to the screen through a shader that turns depth into grey.
+keys: W A S D and the mouse move the free camera; Z looks at the middle again.
+---
+constant kFree = 1   -- CAMERA_FREE
+
+local sCamera, sTarget, sDepth, sShader, sDepthLoc, sCube, sFloor
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - depth rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(4, 1, 5, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put xtLoadRenderTextureDepthTex(800, 450) into sTarget
+   put xt3d_RenderTextureGetDepth(sTarget) into sDepth   -- borrowed: target.depth, freed with the render texture
+
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/depth_render.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "depthTexture") into sDepthLoc
+   xt3d_SetShaderValueInt sShader, xt3d_GetShaderLocation(sShader, "flipY"), 1   -- flip the texture's Y
+
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(1, 1, 1)) into sCube
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshPlane(20, 20, 1, 1)) into sFloor
+   xt3d_DisableCursor
+end xtExSetup
+
+-- raylib's LoadRenderTextureDepthTex: a framebuffer with a colour texture and a depth TEXTURE (raylib's own
+-- LoadRenderTexture gives a depth renderbuffer, which a shader cannot read or write as a texture)
+function xtLoadRenderTextureDepthTex pW, pH
+   local tFbo, tColor, tDepth
+   put xt3d_rlLoadFramebuffer() into tFbo   -- an empty framebuffer
+   if tFbo is 0 then return 0
+   xt3d_rlEnableFramebuffer tFbo
+   put xt3d_rlLoadTexture(pW, pH, 7, 1) into tColor   -- PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, no data
+   put xt3d_rlLoadTextureDepth(pW, pH, false) into tDepth   -- a texture, not a renderbuffer
+   xt3d_rlFramebufferAttach tFbo, tColor, 0, 100, 0   -- RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D
+   xt3d_rlFramebufferAttach tFbo, tDepth, 100, 100, 0   -- RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D
+   get xt3d_rlFramebufferComplete(tFbo)   -- raylib only logs the answer
+   xt3d_rlDisableFramebuffer
+   -- one handle for the three GL ids; xt3d_UnloadRenderTexture frees all of them (raylib's
+   -- UnloadRenderTextureDepthTex: rlUnloadTexture colour, depth, rlUnloadFramebuffer)
+   return xt3d_RenderTextureFromIds(tFbo, tColor, tDepth, pW, pH)
+end xtLoadRenderTextureDepthTex
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kFree
+   xt3d_BeginTextureMode sTarget
+   xt3d_ClearBackground 255,255,255,255   -- WHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sCube, 0, 0, 0, 3, 253,249,0,255   -- YELLOW
+   xt3d_DrawModel sFloor, 10, 0, 2, 2, 230,41,55,255   -- RED
+   xt3d_EndMode3D
+   xt3d_EndTextureMode
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_SetShaderValueTexture sShader, sDepthLoc, sDepth
+   xt3d_DrawTexture sDepth, 0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawRectangle 10, 10, 320, 93, 102,191,255,127   -- Fade(SKYBLUE, 0.5)
+   xt3d_DrawRectangleLines 10, 10, 320, 93, 0,121,241,255   -- BLUE
+   xt3d_DrawText "Camera Controls:", 20, 20, 10, 0,0,0,255   -- BLACK
+   xt3d_DrawText "- WASD to move", 40, 40, 10, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "- Mouse Wheel Pressed to Pan", 40, 60, 10, 80,80,80,255
+   xt3d_DrawText "- Z to zoom to (0, 0, 0)", 40, 80, 10, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   if sCube > 0 then xt3d_UnloadModel sCube
+   if sFloor > 0 then xt3d_UnloadModel sFloor
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCube
+   put 0 into sFloor
+   put 0 into sTarget
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree

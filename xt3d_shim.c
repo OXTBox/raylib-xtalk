@@ -418,6 +418,112 @@ XT3D_API void xt3d_rlVertexList(int dims, const char *numbers)
     free(f);
 }
 
+/* --- rlgl round 3: framebuffers, texture slots, vertex buffers (x1-16, 1 Dec).
+ * The plain rl* calls are generated; these take what LCB cannot pass (a data pointer), or reach GL ids that
+ * live inside raylib's structs (shader.id, mesh.vaoId, a RenderTexture built by hand from ids). */
+
+/* rlLoadTexture with no data: an empty GPU texture (the raylib examples always pass 0 here), returns its GL id */
+XT3D_API unsigned int xt3d_rlLoadTexture(int width, int height, int format, int mipmapCount)
+{
+    if (!IsWindowReady()) return 0;   /* no window yet: no GPU to talk to */
+    return rlLoadTexture(NULL, width, height, format, mipmapCount);
+}
+
+/* rlLoadTextureCubemap with no data: an empty cubemap of 6 size x size faces, for rendering into */
+XT3D_API unsigned int xt3d_rlLoadTextureCubemap(int size, int format, int mipmapCount)
+{
+    if (!IsWindowReady()) return 0;
+    return rlLoadTextureCubemap(NULL, size, format, mipmapCount);
+}
+
+/* rlSetUniform from a number list (the shader must be enabled: rlEnableShader); count = numbers / components */
+XT3D_API void xt3d_rlSetUniform(int locIndex, const char *numbers, int uniformType)
+{
+    if (!IsWindowReady()) return;
+    if (uniformType < SHADER_UNIFORM_FLOAT || uniformType > SHADER_UNIFORM_SAMPLER2D) return;
+    int comps = uniformType == SHADER_UNIFORM_SAMPLER2D ? 1 : (uniformType % 4) + 1;
+    float *f = NULL;
+    int n = xt_parse_floats(numbers, &f);
+    int count = n / comps;
+    if (count > 0) {
+        if (uniformType <= SHADER_UNIFORM_VEC4) {
+            rlSetUniform(locIndex, f, uniformType, count);
+        } else {
+            int *iv = (int *)malloc(sizeof(int) * (size_t)(count * comps));
+            if (iv) {
+                for (int i = 0; i < count * comps; i++) iv[i] = (int)f[i];
+                rlSetUniform(locIndex, iv, uniformType, count);
+                free(iv);
+            }
+        }
+    }
+    free(f);
+}
+
+/* rlLoadVertexBuffer from a number list of floats (size in bytes worked out here); returns the GL buffer id */
+XT3D_API unsigned int xt3d_rlLoadVertexBuffer(const char *numbers, bool dynamic)
+{
+    if (!IsWindowReady()) return 0;
+    float *f = NULL;
+    int n = xt_parse_floats(numbers, &f);
+    unsigned int id = 0;
+    if (n > 0) id = rlLoadVertexBuffer(f, n * (int)sizeof(float), dynamic);
+    free(f);
+    return id;
+}
+
+/* shader.id, for rlEnableShader / rlGetLocationUniform */
+XT3D_API unsigned int xt3d_ShaderGetId(int shader)
+{
+    return xt_Shader(shader)->id;
+}
+
+/* A RenderTexture handle from GL ids made with rlLoadFramebuffer / rlLoadTexture / rlLoadTextureDepth (as raylib's
+ * LoadRenderTextureDepthTex does). colorId may be 0 (a depth-only shadow map); texture.width/height are still set,
+ * BeginTextureMode takes its viewport from them. xt3d_UnloadRenderTexture frees all of it: the colour texture, then
+ * rlUnloadFramebuffer, which deletes the attached depth texture or renderbuffer too. */
+XT3D_API int xt3d_RenderTextureFromIds(unsigned int fboId, unsigned int colorId, unsigned int depthId, int width, int height)
+{
+    RenderTexture2D t = { 0 };
+    t.id = fboId;
+    t.texture.id = colorId; t.texture.width = width; t.texture.height = height;
+    t.texture.mipmaps = 1; t.texture.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+    t.depth.id = depthId; t.depth.width = width; t.depth.height = height;
+    t.depth.mipmaps = 1; t.depth.format = 19;   /* DEPTH_COMPONENT_24BIT, as the raylib examples set it */
+    return xt_new_RenderTexture(t);
+}
+
+/* Borrowed texture handle for a render texture's depth buffer (a texture only if it was made as one); do not unload */
+XT3D_API int xt3d_RenderTextureGetDepth(int target)
+{
+    return xt_new_Texture(xt_RenderTexture(target)->depth);
+}
+
+/* A Texture handle that views a GL texture id (from xt3d_rlLoadTexture and the like), for DrawTexture*.
+ * It does not own the id: free the GPU texture with rlUnloadTexture(id), not UnloadTexture. */
+XT3D_API int xt3d_TextureFromId(unsigned int id, int width, int height, int mipmaps, int format)
+{
+    Texture2D t = { 0 };
+    t.id = id; t.width = width; t.height = height; t.mipmaps = mipmaps; t.format = format;
+    return xt_new_Texture(t);
+}
+
+/* mesh.vaoId (0 when the mesh is not uploaded) */
+XT3D_API unsigned int xt3d_MeshGetVaoId(int mesh)
+{
+    return xt_Mesh(mesh)->vaoId;
+}
+
+/* mesh.vboId[index] = id, so UnloadMesh frees a buffer added with rlLoadVertexBuffer. index 0..6, the slots
+ * UploadMesh fills (RL_DEFAULT_SHADER_ATTRIB_LOCATION_*): 0 position, 1 texcoords, 2 normals, 3 colors,
+ * 4 tangents, 5 texcoords2, 6 indices. Writing a slot that holds a buffer leaks that buffer. */
+XT3D_API void xt3d_MeshSetVboId(int mesh, int index, unsigned int id)
+{
+    Mesh *m = xt_Mesh(mesh);
+    if (!m->vboId || index < 0 || index > 6) return;
+    m->vboId[index] = id;
+}
+
 /* --- font fields */
 
 XT3D_API int xt3d_FontInfo(int font)

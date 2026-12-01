@@ -1,0 +1,60 @@
+name: shaders_vertex_displacement
+shows: a 50 x 50 plane whose vertices a shader lifts by a Perlin noise texture, waving with time (the noise texture is bound to texture slot 1 with rlgl: rlEnableShader, rlActiveTextureSlot, rlEnableTexture, rlSetUniformSampler).
+keys: W A S D and the mouse move the free camera; the plane moves by itself.
+---
+constant kFree = 1   -- CAMERA_FREE
+
+local sCamera, sShader, sNoise, sPlane, sTime
+
+on xtExSetup
+   local tImage, tLoc
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - vertex displacement (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(20, 5, -20, 0, 0, 0, 0, 1, 0, 60, 0) into sCamera
+
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/vertex_displacement.vs"), \
+         xtExResource("shaders/glsl330/vertex_displacement.fs")) into sShader
+
+   put xt3d_GenImagePerlinNoise(512, 512, 0, 0, 1) into tImage
+   put xt3d_LoadTextureFromImage(tImage) into sNoise
+   xt3d_UnloadImage tImage
+
+   -- the noise texture on slot 1, told to the shader's sampler perlinNoiseMap (raylib's C does it the same way)
+   put xt3d_GetShaderLocation(sShader, "perlinNoiseMap") into tLoc
+   xt3d_rlEnableShader xt3d_ShaderGetId(sShader)
+   xt3d_rlActiveTextureSlot 1
+   xt3d_rlEnableTexture item 1 of xt3d_TextureInfo(sNoise)   -- texture.id
+   xt3d_rlSetUniformSampler tLoc, 1
+
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshPlane(50, 50, 50, 50)) into sPlane
+   xt3d_ModelSetMaterialShader sPlane, 0, sShader
+   put 0 into sTime
+end xtExSetup
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kFree
+   add xt3d_GetFrameTime() to sTime
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "time"), 1, sTime, 0, 0, 0
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawModel sPlane, 0, 0, 0, 1, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_EndMode3D
+   xt3d_DrawText "Vertex displacement", 10, 10, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawFPS 10, 40
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sPlane > 0 then xt3d_UnloadModel sPlane
+   if sNoise > 0 then xt3d_UnloadTexture sNoise
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sShader
+   put 0 into sPlane
+   put 0 into sNoise
+   put 0 into sCamera
+end xtExFree

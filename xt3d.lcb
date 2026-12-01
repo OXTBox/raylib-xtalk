@@ -3641,6 +3641,27 @@ public handler xt3d_rlScalef(in pX as Number, in pY as Number, in pZ as Number) 
 	end unsafe
 end handler
 
+private foreign handler _xt3d_rlViewport(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt) returns nothing binds to "c:xt3d>xt3d_rlViewport!cdecl"
+public handler xt3d_rlViewport(in pX as Number, in pY as Number, in pWidth as Number, in pHeight as Number) returns nothing
+	unsafe
+		_xt3d_rlViewport(pX, pY, pWidth, pHeight)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlGetCullDistanceNear() returns CDouble binds to "c:xt3d>xt3d_rlGetCullDistanceNear!cdecl"
+public handler xt3d_rlGetCullDistanceNear() returns Number
+	unsafe
+		return _xt3d_rlGetCullDistanceNear()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlGetCullDistanceFar() returns CDouble binds to "c:xt3d>xt3d_rlGetCullDistanceFar!cdecl"
+public handler xt3d_rlGetCullDistanceFar() returns Number
+	unsafe
+		return _xt3d_rlGetCullDistanceFar()
+	end unsafe
+end handler
+
 private foreign handler _xt3d_rlBegin(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_rlBegin!cdecl"
 public handler xt3d_rlBegin(in pMode as Number) returns nothing
 	unsafe
@@ -3697,6 +3718,111 @@ public handler xt3d_rlColor4f(in pX as Number, in pY as Number, in pZ as Number,
 	end unsafe
 end handler
 
+private foreign handler _xt3d_rlEnableVertexArray(in p0 as CUInt) returns CBool binds to "c:xt3d>xt3d_rlEnableVertexArray!cdecl"
+public handler xt3d_rlEnableVertexArray(in pVaoId as Number) returns Boolean
+	unsafe
+		return _xt3d_rlEnableVertexArray(pVaoId)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlDisableVertexArray() returns nothing binds to "c:xt3d>xt3d_rlDisableVertexArray!cdecl"
+public handler xt3d_rlDisableVertexArray() returns nothing
+	unsafe
+		_xt3d_rlDisableVertexArray()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlEnableVertexAttribute(in p0 as CUInt) returns nothing binds to "c:xt3d>xt3d_rlEnableVertexAttribute!cdecl"
+public handler xt3d_rlEnableVertexAttribute(in pIndex as Number) returns nothing
+	unsafe
+		_xt3d_rlEnableVertexAttribute(pIndex)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlActiveTextureSlot(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_rlActiveTextureSlot!cdecl"
+public handler xt3d_rlActiveTextureSlot(in pSlot as Number) returns nothing
+	unsafe
+		_xt3d_rlActiveTextureSlot(pSlot)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlEnableTexture(in p0 as CUInt) returns nothing binds to "c:xt3d>xt3d_rlEnableTexture!cdecl"
+public handler xt3d_rlEnableTexture(in pId as Number) returns nothing
+	unsafe
+		_xt3d_rlEnableTexture(pId)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlDisableTexture() returns nothing binds to "c:xt3d>xt3d_rlDisableTexture!cdecl"
+public handler xt3d_rlDisableTexture() returns nothing
+	unsafe
+		_xt3d_rlDisableTexture()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlEnableShader(in p0 as CUInt) returns nothing binds to "c:xt3d>xt3d_rlEnableShader!cdecl"
+public handler xt3d_rlEnableShader(in pId as Number) returns nothing
+	unsafe
+		_xt3d_rlEnableShader(pId)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlDisableShader() returns nothing binds to "c:xt3d>xt3d_rlDisableShader!cdecl"
+public handler xt3d_rlDisableShader() returns nothing
+	unsafe
+		_xt3d_rlDisableShader()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlEnableFramebuffer(in p0 as CUInt) returns nothing binds to "c:xt3d>xt3d_rlEnableFramebuffer!cdecl"
+public handler xt3d_rlEnableFramebuffer(in pId as Number) returns nothing
+	unsafe
+		_xt3d_rlEnableFramebuffer(pId)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlDisableFramebuffer() returns nothing binds to "c:xt3d>xt3d_rlDisableFramebuffer!cdecl"
+public handler xt3d_rlDisableFramebuffer() returns nothing
+	unsafe
+		_xt3d_rlDisableFramebuffer()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlActiveDrawBuffers(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_rlActiveDrawBuffers!cdecl"
+public handler xt3d_rlActiveDrawBuffers(in pCount as Number) returns nothing
+	unsafe
+		_xt3d_rlActiveDrawBuffers(pCount)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlBlitFramebuffer(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt, in p4 as CInt, in p5 as CInt, in p6 as CInt, in p7 as CInt, in p8 as CInt) returns nothing binds to "c:xt3d>xt3d_rlBlitFramebuffer!cdecl"
+public handler xt3d_rlBlitFramebuffer(in pSrcX as Number, in pSrcY as Number, in pSrcWidth as Number, in pSrcHeight as Number, in pDstX as Number, in pDstY as Number, in pDstWidth as Number, in pDstHeight as Number, in pBufferMask as Number) returns nothing
+	unsafe
+		_xt3d_rlBlitFramebuffer(pSrcX, pSrcY, pSrcWidth, pSrcHeight, pDstX, pDstY, pDstWidth, pDstHeight, pBufferMask)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlBindFramebuffer(in p0 as CUInt, in p1 as CUInt) returns nothing binds to "c:xt3d>xt3d_rlBindFramebuffer!cdecl"
+public handler xt3d_rlBindFramebuffer(in pTarget as Number, in pFramebuffer as Number) returns nothing
+	unsafe
+		_xt3d_rlBindFramebuffer(pTarget, pFramebuffer)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlEnableColorBlend() returns nothing binds to "c:xt3d>xt3d_rlEnableColorBlend!cdecl"
+public handler xt3d_rlEnableColorBlend() returns nothing
+	unsafe
+		_xt3d_rlEnableColorBlend()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlDisableColorBlend() returns nothing binds to "c:xt3d>xt3d_rlDisableColorBlend!cdecl"
+public handler xt3d_rlDisableColorBlend() returns nothing
+	unsafe
+		_xt3d_rlDisableColorBlend()
+	end unsafe
+end handler
+
 private foreign handler _xt3d_rlEnableDepthTest() returns nothing binds to "c:xt3d>xt3d_rlEnableDepthTest!cdecl"
 public handler xt3d_rlEnableDepthTest() returns nothing
 	unsafe
@@ -3708,6 +3834,20 @@ private foreign handler _xt3d_rlDisableDepthTest() returns nothing binds to "c:x
 public handler xt3d_rlDisableDepthTest() returns nothing
 	unsafe
 		_xt3d_rlDisableDepthTest()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlEnableDepthMask() returns nothing binds to "c:xt3d>xt3d_rlEnableDepthMask!cdecl"
+public handler xt3d_rlEnableDepthMask() returns nothing
+	unsafe
+		_xt3d_rlEnableDepthMask()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlDisableDepthMask() returns nothing binds to "c:xt3d>xt3d_rlDisableDepthMask!cdecl"
+public handler xt3d_rlDisableDepthMask() returns nothing
+	unsafe
+		_xt3d_rlDisableDepthMask()
 	end unsafe
 end handler
 
@@ -3725,10 +3865,38 @@ public handler xt3d_rlDisableBackfaceCulling() returns nothing
 	end unsafe
 end handler
 
+private foreign handler _xt3d_rlClearColor(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt) returns nothing binds to "c:xt3d>xt3d_rlClearColor!cdecl"
+public handler xt3d_rlClearColor(in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_rlClearColor(pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlClearScreenBuffers() returns nothing binds to "c:xt3d>xt3d_rlClearScreenBuffers!cdecl"
+public handler xt3d_rlClearScreenBuffers() returns nothing
+	unsafe
+		_xt3d_rlClearScreenBuffers()
+	end unsafe
+end handler
+
 private foreign handler _xt3d_rlSetBlendFactorsSeparate(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt, in p4 as CInt, in p5 as CInt) returns nothing binds to "c:xt3d>xt3d_rlSetBlendFactorsSeparate!cdecl"
 public handler xt3d_rlSetBlendFactorsSeparate(in pGlSrcRGB as Number, in pGlDstRGB as Number, in pGlSrcAlpha as Number, in pGlDstAlpha as Number, in pGlEqRGB as Number, in pGlEqAlpha as Number) returns nothing
 	unsafe
 		_xt3d_rlSetBlendFactorsSeparate(pGlSrcRGB, pGlDstRGB, pGlSrcAlpha, pGlDstAlpha, pGlEqRGB, pGlEqAlpha)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlGetFramebufferWidth() returns CInt binds to "c:xt3d>xt3d_rlGetFramebufferWidth!cdecl"
+public handler xt3d_rlGetFramebufferWidth() returns Number
+	unsafe
+		return _xt3d_rlGetFramebufferWidth()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlGetFramebufferHeight() returns CInt binds to "c:xt3d>xt3d_rlGetFramebufferHeight!cdecl"
+public handler xt3d_rlGetFramebufferHeight() returns Number
+	unsafe
+		return _xt3d_rlGetFramebufferHeight()
 	end unsafe
 end handler
 
@@ -3760,10 +3928,112 @@ public handler xt3d_rlSetTexture(in pId as Number) returns nothing
 	end unsafe
 end handler
 
+private foreign handler _xt3d_rlSetVertexAttribute(in p0 as CUInt, in p1 as CInt, in p2 as CInt, in p3 as CBool, in p4 as CInt, in p5 as CInt) returns nothing binds to "c:xt3d>xt3d_rlSetVertexAttribute!cdecl"
+public handler xt3d_rlSetVertexAttribute(in pIndex as Number, in pCompSize as Number, in pType as Number, in pNormalized as Boolean, in pStride as Number, in pOffset as Number) returns nothing
+	unsafe
+		_xt3d_rlSetVertexAttribute(pIndex, pCompSize, pType, pNormalized, pStride, pOffset)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlLoadTextureDepth(in p0 as CInt, in p1 as CInt, in p2 as CBool) returns CUInt binds to "c:xt3d>xt3d_rlLoadTextureDepth!cdecl"
+public handler xt3d_rlLoadTextureDepth(in pWidth as Number, in pHeight as Number, in pUseRenderBuffer as Boolean) returns Number
+	unsafe
+		return _xt3d_rlLoadTextureDepth(pWidth, pHeight, pUseRenderBuffer)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlUnloadTexture(in p0 as CUInt) returns nothing binds to "c:xt3d>xt3d_rlUnloadTexture!cdecl"
+public handler xt3d_rlUnloadTexture(in pId as Number) returns nothing
+	unsafe
+		_xt3d_rlUnloadTexture(pId)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlLoadFramebuffer() returns CUInt binds to "c:xt3d>xt3d_rlLoadFramebuffer!cdecl"
+public handler xt3d_rlLoadFramebuffer() returns Number
+	unsafe
+		return _xt3d_rlLoadFramebuffer()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlFramebufferAttach(in p0 as CUInt, in p1 as CUInt, in p2 as CInt, in p3 as CInt, in p4 as CInt) returns nothing binds to "c:xt3d>xt3d_rlFramebufferAttach!cdecl"
+public handler xt3d_rlFramebufferAttach(in pId as Number, in pTexId as Number, in pAttachType as Number, in pTexType as Number, in pMipLevel as Number) returns nothing
+	unsafe
+		_xt3d_rlFramebufferAttach(pId, pTexId, pAttachType, pTexType, pMipLevel)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlFramebufferComplete(in p0 as CUInt) returns CBool binds to "c:xt3d>xt3d_rlFramebufferComplete!cdecl"
+public handler xt3d_rlFramebufferComplete(in pId as Number) returns Boolean
+	unsafe
+		return _xt3d_rlFramebufferComplete(pId)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlUnloadFramebuffer(in p0 as CUInt) returns nothing binds to "c:xt3d>xt3d_rlUnloadFramebuffer!cdecl"
+public handler xt3d_rlUnloadFramebuffer(in pId as Number) returns nothing
+	unsafe
+		_xt3d_rlUnloadFramebuffer(pId)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlGetLocationUniform(in p0 as CUInt, in p1 as ZStringNative) returns CInt binds to "c:xt3d>xt3d_rlGetLocationUniform!cdecl"
+public handler xt3d_rlGetLocationUniform(in pId as Number, in pUniformName as String) returns Number
+	unsafe
+		return _xt3d_rlGetLocationUniform(pId, pUniformName)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlSetUniformMatrix(in p0 as CInt, in p1 as CFloat, in p2 as CFloat, in p3 as CFloat, in p4 as CFloat, in p5 as CFloat, in p6 as CFloat, in p7 as CFloat, in p8 as CFloat, in p9 as CFloat, in p10 as CFloat, in p11 as CFloat, in p12 as CFloat, in p13 as CFloat, in p14 as CFloat, in p15 as CFloat, in p16 as CFloat) returns nothing binds to "c:xt3d>xt3d_rlSetUniformMatrix!cdecl"
+public handler xt3d_rlSetUniformMatrix(in pLocIndex as Number, in pMat_m0 as Number, in pMat_m1 as Number, in pMat_m2 as Number, in pMat_m3 as Number, in pMat_m4 as Number, in pMat_m5 as Number, in pMat_m6 as Number, in pMat_m7 as Number, in pMat_m8 as Number, in pMat_m9 as Number, in pMat_m10 as Number, in pMat_m11 as Number, in pMat_m12 as Number, in pMat_m13 as Number, in pMat_m14 as Number, in pMat_m15 as Number) returns nothing
+	unsafe
+		_xt3d_rlSetUniformMatrix(pLocIndex, pMat_m0, pMat_m1, pMat_m2, pMat_m3, pMat_m4, pMat_m5, pMat_m6, pMat_m7, pMat_m8, pMat_m9, pMat_m10, pMat_m11, pMat_m12, pMat_m13, pMat_m14, pMat_m15)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlSetUniformSampler(in p0 as CInt, in p1 as CUInt) returns nothing binds to "c:xt3d>xt3d_rlSetUniformSampler!cdecl"
+public handler xt3d_rlSetUniformSampler(in pLocIndex as Number, in pTextureId as Number) returns nothing
+	unsafe
+		_xt3d_rlSetUniformSampler(pLocIndex, pTextureId)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlGetMatrixModelview() returns CInt binds to "c:xt3d>xt3d_rlGetMatrixModelview!cdecl"
+public handler xt3d_rlGetMatrixModelview() returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_rlGetMatrixModelview() into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_rlGetMatrixProjection() returns CInt binds to "c:xt3d>xt3d_rlGetMatrixProjection!cdecl"
+public handler xt3d_rlGetMatrixProjection() returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_rlGetMatrixProjection() into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
 private foreign handler _xt3d_rlSetMatrixProjection(in p0 as CFloat, in p1 as CFloat, in p2 as CFloat, in p3 as CFloat, in p4 as CFloat, in p5 as CFloat, in p6 as CFloat, in p7 as CFloat, in p8 as CFloat, in p9 as CFloat, in p10 as CFloat, in p11 as CFloat, in p12 as CFloat, in p13 as CFloat, in p14 as CFloat, in p15 as CFloat) returns nothing binds to "c:xt3d>xt3d_rlSetMatrixProjection!cdecl"
 public handler xt3d_rlSetMatrixProjection(in pProj_m0 as Number, in pProj_m1 as Number, in pProj_m2 as Number, in pProj_m3 as Number, in pProj_m4 as Number, in pProj_m5 as Number, in pProj_m6 as Number, in pProj_m7 as Number, in pProj_m8 as Number, in pProj_m9 as Number, in pProj_m10 as Number, in pProj_m11 as Number, in pProj_m12 as Number, in pProj_m13 as Number, in pProj_m14 as Number, in pProj_m15 as Number) returns nothing
 	unsafe
 		_xt3d_rlSetMatrixProjection(pProj_m0, pProj_m1, pProj_m2, pProj_m3, pProj_m4, pProj_m5, pProj_m6, pProj_m7, pProj_m8, pProj_m9, pProj_m10, pProj_m11, pProj_m12, pProj_m13, pProj_m14, pProj_m15)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlLoadDrawCube() returns nothing binds to "c:xt3d>xt3d_rlLoadDrawCube!cdecl"
+public handler xt3d_rlLoadDrawCube() returns nothing
+	unsafe
+		_xt3d_rlLoadDrawCube()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlLoadDrawQuad() returns nothing binds to "c:xt3d>xt3d_rlLoadDrawQuad!cdecl"
+public handler xt3d_rlLoadDrawQuad() returns nothing
+	unsafe
+		_xt3d_rlLoadDrawQuad()
 	end unsafe
 end handler
 
@@ -4094,6 +4364,76 @@ private foreign handler _xt3d_rlVertexList(in p0 as CInt, in p1 as ZStringNative
 public handler xt3d_rlVertexList(in pDims as Number, in pNumbers as String) returns nothing
 	unsafe
 		_xt3d_rlVertexList(pDims, pNumbers)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlLoadTexture(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt) returns CUInt binds to "c:xt3d>xt3d_rlLoadTexture!cdecl"
+public handler xt3d_rlLoadTexture(in pWidth as Number, in pHeight as Number, in pFormat as Number, in pMipmapCount as Number) returns Number
+	unsafe
+		return _xt3d_rlLoadTexture(pWidth, pHeight, pFormat, pMipmapCount)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlLoadTextureCubemap(in p0 as CInt, in p1 as CInt, in p2 as CInt) returns CUInt binds to "c:xt3d>xt3d_rlLoadTextureCubemap!cdecl"
+public handler xt3d_rlLoadTextureCubemap(in pSize as Number, in pFormat as Number, in pMipmapCount as Number) returns Number
+	unsafe
+		return _xt3d_rlLoadTextureCubemap(pSize, pFormat, pMipmapCount)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlSetUniform(in p0 as CInt, in p1 as ZStringNative, in p2 as CInt) returns nothing binds to "c:xt3d>xt3d_rlSetUniform!cdecl"
+public handler xt3d_rlSetUniform(in pLocIndex as Number, in pNumbers as String, in pUniformType as Number) returns nothing
+	unsafe
+		_xt3d_rlSetUniform(pLocIndex, pNumbers, pUniformType)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlLoadVertexBuffer(in p0 as ZStringNative, in p1 as CBool) returns CUInt binds to "c:xt3d>xt3d_rlLoadVertexBuffer!cdecl"
+public handler xt3d_rlLoadVertexBuffer(in pNumbers as String, in pDynamic as Boolean) returns Number
+	unsafe
+		return _xt3d_rlLoadVertexBuffer(pNumbers, pDynamic)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_ShaderGetId(in p0 as CInt) returns CUInt binds to "c:xt3d>xt3d_ShaderGetId!cdecl"
+public handler xt3d_ShaderGetId(in pShader as Number) returns Number
+	unsafe
+		return _xt3d_ShaderGetId(pShader)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_RenderTextureFromIds(in p0 as CUInt, in p1 as CUInt, in p2 as CUInt, in p3 as CInt, in p4 as CInt) returns CInt binds to "c:xt3d>xt3d_RenderTextureFromIds!cdecl"
+public handler xt3d_RenderTextureFromIds(in pFboId as Number, in pColorId as Number, in pDepthId as Number, in pWidth as Number, in pHeight as Number) returns Number
+	unsafe
+		return _xt3d_RenderTextureFromIds(pFboId, pColorId, pDepthId, pWidth, pHeight)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_RenderTextureGetDepth(in p0 as CInt) returns CInt binds to "c:xt3d>xt3d_RenderTextureGetDepth!cdecl"
+public handler xt3d_RenderTextureGetDepth(in pTarget as Number) returns Number
+	unsafe
+		return _xt3d_RenderTextureGetDepth(pTarget)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_TextureFromId(in p0 as CUInt, in p1 as CInt, in p2 as CInt, in p3 as CInt, in p4 as CInt) returns CInt binds to "c:xt3d>xt3d_TextureFromId!cdecl"
+public handler xt3d_TextureFromId(in pId as Number, in pWidth as Number, in pHeight as Number, in pMipmaps as Number, in pFormat as Number) returns Number
+	unsafe
+		return _xt3d_TextureFromId(pId, pWidth, pHeight, pMipmaps, pFormat)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_MeshGetVaoId(in p0 as CInt) returns CUInt binds to "c:xt3d>xt3d_MeshGetVaoId!cdecl"
+public handler xt3d_MeshGetVaoId(in pMesh as Number) returns Number
+	unsafe
+		return _xt3d_MeshGetVaoId(pMesh)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_MeshSetVboId(in p0 as CInt, in p1 as CInt, in p2 as CUInt) returns nothing binds to "c:xt3d>xt3d_MeshSetVboId!cdecl"
+public handler xt3d_MeshSetVboId(in pMesh as Number, in pIndex as Number, in pId as Number) returns nothing
+	unsafe
+		_xt3d_MeshSetVboId(pMesh, pIndex, pId)
 	end unsafe
 end handler
 
