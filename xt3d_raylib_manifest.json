@@ -4,14 +4,14 @@
   "raylib_functions": 682,
   "wrapped": 556,
   "skipped": 126,
-  "helpers": 64
+  "helpers": 73
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
   "colors": "Four integers 0-255: r,g,b,a",
   "vectors": "Spread into separate numbers",
   "struct_returns": "Comma-separated string",
-  "signature": "s=string i=integer f=number b=boolean p=pointer; digit = repeat count"
+  "signature": "s=string i=integer f=number b=boolean p=pointer D=bytes (LiveCode Data: a binary string); digit = repeat count"
  },
  "functions": [
   {
@@ -7693,7 +7693,7 @@
    "description": "Load image sequence from file (frames appended to image.data)",
    "c_prototype": "Image LoadImageAnim(const char * fileName, int * frames)",
    "status": "skipped",
-   "reason": "parameter type int *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "LoadImageAnimFromMemory",
@@ -8711,7 +8711,7 @@
    "description": "Apply custom square convolution kernel to image",
    "c_prototype": "void ImageKernelConvolution(Image * image, const float * kernel, int kernelSize)",
    "status": "skipped",
-   "reason": "parameter type const float *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "ImageResize",
@@ -9178,7 +9178,7 @@
    "description": "Load color data from image as a Color array (RGBA - 32bit)",
    "c_prototype": "Color * LoadImageColors(Image image)",
    "status": "skipped",
-   "reason": "return type Color *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "LoadImagePalette",
@@ -11330,7 +11330,7 @@
    "description": "Update GPU texture with new data (pixels should be able to fill texture)",
    "c_prototype": "void UpdateTexture(Texture2D texture, const void * pixels)",
    "status": "skipped",
-   "reason": "parameter type const void *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "UpdateTextureRec",
@@ -11338,7 +11338,7 @@
    "description": "Update GPU texture rectangle with new data (pixels and rec should fit in texture)",
    "c_prototype": "void UpdateTextureRec(Texture2D texture, Rectangle rec, const void * pixels)",
    "status": "skipped",
-   "reason": "parameter type const void *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "GenTextureMipmaps",
@@ -21185,6 +21185,228 @@
     {
      "name": "id",
      "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Byte count of the most recent bytes result (LoadImageColors)",
+   "status": "helper",
+   "xt3d": "xt3d_BytesLength",
+   "signature": "",
+   "returns": "i",
+   "params": [],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Pixels of an image as bytes: r,g,b,a (4 bytes a pixel), top row first (byteToNum to read)",
+   "status": "helper",
+   "xt3d": "xt3d_LoadImageColors",
+   "signature": "i",
+   "returns": "D",
+   "params": [
+    {
+     "name": "image",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A new image from bytes in a PixelFormat (7 = r,g,b,a, 4 bytes a pixel, top row first); 0 if there are too few",
+   "status": "helper",
+   "xt3d": "xt3d_ImageFromBytes",
+   "signature": "3iD",
+   "returns": "i",
+   "params": [
+    {
+     "name": "width",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "height",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "format",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Replace a texture's pixels with bytes in its own format (nothing if there are too few)",
+   "status": "helper",
+   "xt3d": "xt3d_UpdateTexture",
+   "signature": "iD",
+   "returns": "",
+   "params": [
+    {
+     "name": "texture",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Replace a rectangle of a texture (inside it) with bytes in its format",
+   "status": "helper",
+   "xt3d": "xt3d_UpdateTextureRec",
+   "signature": "5iD",
+   "returns": "",
+   "params": [
+    {
+     "name": "texture",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "width",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "height",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Load an animated GIF: returns image,frames (\"0,0\" if it fails); the image is the first frame, every frame stays in the bridge for UpdateTextureFromImage",
+   "status": "helper",
+   "xt3d": "xt3d_LoadImageAnim",
+   "signature": "s",
+   "returns": "s",
+   "params": [
+    {
+     "name": "fileName",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "UpdateTexture from an image of the texture's size (frame: of a LoadImageAnim image, else 0); converts the format if needed",
+   "status": "helper",
+   "xt3d": "xt3d_UpdateTextureFromImage",
+   "signature": "3i",
+   "returns": "",
+   "params": [
+    {
+     "name": "texture",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "image",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "frame",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Copy a whole image into a texture at x,y (it must fit inside); converts the format if needed",
+   "status": "helper",
+   "xt3d": "xt3d_UpdateTextureRecFromImage",
+   "signature": "4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "texture",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "image",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Apply a square convolution kernel given as a number list (9 numbers = 3x3)",
+   "status": "helper",
+   "xt3d": "xt3d_ImageKernelConvolution",
+   "signature": "is",
+   "returns": "",
+   "params": [
+    {
+     "name": "image",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "kernel",
+     "type": "String",
      "handle": false
     }
    ],

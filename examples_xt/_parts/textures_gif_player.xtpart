@@ -1,0 +1,74 @@
+name: textures_gif_player
+shows: an animated GIF loaded as one image (LoadImageAnim: every frame one after another), each frame copied into one texture in turn.
+keys: Right / Left make the frames slower / faster.
+---
+constant kMaxFrameDelay = 20
+constant kMinFrameDelay = 1
+
+local sImAnim, sTexAnim, sAnimFrames, sFrameBytes, sCurrentFrame, sFrameDelay, sFrameCounter, sOffset
+
+on xtExSetup
+   local tAnim
+   xt3d_InitWindow 800, 450, "raylib [textures] example - gif player (xTalk)"
+   -- the GIF: raylib's C gets one image with every frame one after another in its data (always RGBA, 4 bytes
+   -- a pixel); here the image is the first frame and the bridge keeps the others, picked by their number
+   put xt3d_LoadImageAnim(xtExResource("scarfy_run.gif")) into tAnim
+   put item 1 of tAnim into sImAnim
+   put item 2 of tAnim into sAnimFrames
+   -- the texture starts as the first frame; it is updated with the next frame when its turn comes
+   put xt3d_LoadTextureFromImage(sImAnim) into sTexAnim
+   put item 1 of xt3d_ImageInfo(sImAnim) * item 2 of xt3d_ImageInfo(sImAnim) * 4 into sFrameBytes
+   put 0 into sOffset
+   put 0 into sCurrentFrame
+   put 8 into sFrameDelay
+   put 0 into sFrameCounter
+end xtExSetup
+
+on xtExUpdate
+   add 1 to sFrameCounter
+   if sFrameCounter >= sFrameDelay then
+      -- the next frame; after the last one, back to the first
+      add 1 to sCurrentFrame
+      if sCurrentFrame >= sAnimFrames then put 0 into sCurrentFrame
+      -- where that frame starts in the image's data (raylib's C adds this to image.data)
+      put sFrameBytes * sCurrentFrame into sOffset
+      -- the texture gets that frame (UpdateTexture with image.data + offset in raylib's C)
+      xt3d_UpdateTextureFromImage sTexAnim, sImAnim, sCurrentFrame
+      put 0 into sFrameCounter
+   end if
+   if xt3d_IsKeyPressed(262) then   -- KEY_RIGHT
+      add 1 to sFrameDelay
+   else if xt3d_IsKeyPressed(263) then   -- KEY_LEFT
+      subtract 1 from sFrameDelay
+   end if
+   if sFrameDelay > kMaxFrameDelay then
+      put kMaxFrameDelay into sFrameDelay
+   else if sFrameDelay < kMinFrameDelay then
+      put kMinFrameDelay into sFrameDelay
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tW
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText format("TOTAL GIF FRAMES:  %02d", sAnimFrames), 50, 30, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText format("CURRENT FRAME: %02d", sCurrentFrame), 50, 60, 20, 130,130,130,255   -- GRAY
+   xt3d_DrawText format("CURRENT FRAME IMAGE.DATA OFFSET: %02d", sOffset), 50, 90, 20, 130,130,130,255
+   xt3d_DrawText "FRAMES DELAY: ", 100, 305, 10, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText format("%02d frames", sFrameDelay), 620, 305, 10, 80,80,80,255
+   xt3d_DrawText "PRESS RIGHT/LEFT KEYS to CHANGE SPEED!", 290, 350, 10, 80,80,80,255
+   repeat with i = 0 to kMaxFrameDelay - 1
+      if i < sFrameDelay then xt3d_DrawRectangle 190 + 21 * i, 300, 20, 20, 230,41,55,255   -- RED
+      xt3d_DrawRectangleLines 190 + 21 * i, 300, 20, 20, 190,33,55,255   -- MAROON
+   end repeat
+   put item 2 of xt3d_TextureInfo(sTexAnim) into tW
+   xt3d_DrawTexture sTexAnim, xt3d_GetScreenWidth() div 2 - tW div 2, 140, 255,255,255,255
+   xt3d_DrawText "(c) Scarfy sprite by Eiden Marsal", 800 - 200, 450 - 20, 10, 130,130,130,255
+end xtExDraw
+
+on xtExFree
+   if sTexAnim > 0 then xt3d_UnloadTexture sTexAnim
+   if sImAnim > 0 then xt3d_UnloadImage sImAnim   -- every frame
+   put 0 into sTexAnim
+   put 0 into sImAnim
+end xtExFree

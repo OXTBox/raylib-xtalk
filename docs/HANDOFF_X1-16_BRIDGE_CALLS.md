@@ -3,6 +3,62 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
+## Round 5: BUILT, waits for his look (30 Nov, branch `bridge-calls-5` here AND in `xtalk_py`; not merged, not pushed)
+
+His word: "go go go!". Pixels in and out: **bytes cross as LiveCode Data** (a binary string in a script).
+- **Generator:** a new type code `D` in `gen_xt3d.py`. As a parameter the C function takes two (`bytes, count`); the
+  `.lcb` passes `MCDataGetBytePtr(pX), MCDataGetLength(pX)` (the engine's own calls, as OXT's sodium.lcb uses them; the
+  pointer is good during the call only, so every helper copies or uploads at once). As a return the C function returns
+  a pointer and `xt3d_BytesLength()` says how many bytes `MCDataCreateWithBytes` copies (as RenderTextureImageData).
+- **9 helpers** (C in `xt3d_shim.c`, Python twins in `xtalk_py/xtalk/xt3d/helpers.py`):
+  `xt3d_BytesLength()`, `xt3d_LoadImageColors(image)` (r,g,b,a bytes, top row first), `xt3d_ImageFromBytes(w, h,
+  format, bytes)` (copied into MemAlloc memory: UnloadImage frees it), `xt3d_UpdateTexture texture, bytes`,
+  `xt3d_UpdateTextureRec texture, x, y, w, h, bytes` (too few bytes or a rectangle outside the texture: nothing),
+  `xt3d_UpdateTextureFromImage texture, image, frame`, `xt3d_UpdateTextureRecFromImage texture, x, y, image` (inside
+  the DLL; the image's format converted to the texture's when they differ), `xt3d_LoadImageAnim(fileName)` ->
+  image,frames (the image is the first frame; every frame stays in the bridge), `xt3d_ImageKernelConvolution image, numbers`.
+- **Safety:** every handle table now gives each new handle a serial number (`xt_serial_<T>`). A GIF's frames live in
+  the bridge's own record, kept while its handle lives (serial matches); the handle is an ordinary one-frame image.
+  So nothing a script does to it can make a frame read past memory: an unloaded GIF whose slot is reused is refused
+  frame 3, and `ImageFormat` to RGB and back still gives the real frame 3 (both tested in the DLL). (A first version
+  compared data pointers; the advisor's review found that two Image calls can bring the old address back on a
+  one-frame buffer, so it was changed before his rebuild.)
+- **8 examples** (183 of 227): textures_gif_player, textures_image_kernel, textures_raw_data, models_first_person_maze,
+  textures_image_processing (bytes out of the image and back into the texture through the script),
+  textures_cellular_automata (the cells live in the script; 4 new lines a frame go up with UpdateTextureRec: raylib's
+  way is 4 bridge calls a pixel), textures_screen_buffer (fire; only warm pixels are kept, rows built from ready-made
+  black runs; xTalk random, not GetRandomValue a pixel), shaders_game_of_life (Random preset: 256 random rows made once,
+  each tile built from rows picked at random, not 4 million GetRandomValue calls). Plan: 191 doable, 36 missing.
+- **Python engine:** `numToByte` / `byteToNum` were missing; added (interp.py); `xtpy diff` agrees with LiveCode 9.6.3.
+- **Checked here (new this round):** MSVC test build in `C:\xt3d\r5test` (629 exports, no warnings; `C:\xt3d` untouched;
+  not deleted: he may delete it). **The new .lcb compiled with OXT-Beyond's own `Toolchain\lc-compile.exe`, and a test
+  module RUN with its `lc-run.exe` against the r5test DLL** (in `C:\xt3d\r5test\lcrun`): 16 bytes in and out equal;
+  too few / empty bytes refused; LoadImageAnim 6 frames; in a hidden window UpdateTexture reads back exact,
+  UpdateTextureRec lands on the right pixels, an RGB image goes into an RGBA texture converted, frames switch, frame 6
+  and outside rectangles refused, reused slot refused. All 183 examples pass the LiveCode compile/bridge/stand-in check;
+  all 183 run hidden in Python with no script error; 10/10 xtalk_py test files pass; every new picture looked at against
+  raylib's screenshots (the .png beside each .c). Also in real LiveCode 9.6.3 (WSL server, stand-in bridge): a
+  script-built binary string (bytes 0, 128-159, 255, grown with `put after`) reaches an LCB `Data` parameter and comes
+  back byte-exact through the same MCDataGetBytePtr / MCDataCreateWithBytes calls (a tiny LCB library compiled with
+  OXT's lc-compile, loaded with `load extension`); the click-only branches ran there too (all 10 game-of-life presets,
+  Random 19 ms, Draw mode; cellular automata preset and rule-bit clicks; the 8 image processes). Timed there (Linux,
+  stand-in bridge, so not his machine): screen buffer 17 ms a frame, cellular automata 3.6 ms.
+  **Not checked:** the Extension Builder in OXT-Beyond/LiveCode and the 8 in his window (lc-run is the same LCB VM, not the IDE).
+- Not done: core_screen_recording (needs the msf_gif GIF writer: not raylib, not in the DLL). first_person_maze: the
+  hidden run cannot walk (UpdateCamera reads the real keyboard); its wall map was checked by printing it from the bytes.
+  It captures the mouse as raylib's does (DisableCursor; Esc ends the example and gives it back), unlike
+  text_3d_drawing where he freed it: say if it should be free here too.
+- Notes: game_of_life's Draw mode takes a borrowed texture handle each time the draw picture is made (a slot each;
+  noted, like the other borrowed handles). Traps met: `bitAnd`/`bitXor` are operators (`a bitAnd b`), lower than `>`;
+  `out` is reserved in LCB.
+
+**His steps for round 5:** the same four: quit OXT-Beyond, build.bat (ends "exports 629 xt3d functions"),
+Extension Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install), then the 8 in the Examples browser, best
+in this order (each step tests one more piece): textures_gif_player and textures_image_kernel (handles only), then
+textures_raw_data (bytes made in the script go in), then textures_image_processing (bytes out and back in), then the
+rest. Also: delete the folder `C:\xt3d\r5test` (a test build with its own xt3d.lcb: never open that one).
+The bridge folder is left on branch `bridge-calls-5`, so build.bat builds round 5.
+
 ## Round 4: DONE, MERGED + PUSHED (30 Nov late night, branch `bridge-calls-4` here AND in `xtalk_py`)
 
 He built it and ran all 10 (30 Nov): "everything works". His one note, done: text_3d_drawing no longer locks the
@@ -206,7 +262,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1-3 are built, tested by him and merged; round 4 built 30 Nov late night (see the top). Next: round 5 (image pixels in and out), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-4 are built, tested by him and merged; round 5 built 30 Nov (see the top), waits for his look. Next: round 6 (mesh vertex arrays), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)

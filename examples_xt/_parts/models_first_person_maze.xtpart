@@ -1,0 +1,98 @@
+name: models_first_person_maze
+shows: walking inside a maze made from a small picture (GenMeshCubicmap); the picture's pixels (LoadImageColors, as bytes) say where the walls are, so you cannot walk through them.
+keys: mouse looks (the pointer is captured; Esc gives it back), W A S D / arrows walk.
+---
+constant kFirstPerson = 3
+
+local sCamera, sTexCubicmap, sTexAtlas, sModel, sMapW, sMapH, sWall, sCellX, sCellY
+
+on xtExSetup
+   local tImage, tPixels, tInfo
+   xt3d_InitWindow 800, 450, "raylib [models] example - first person maze (xTalk)"
+   put xt3d_CameraCreate(0.2, 0.4, 0.2, 0.185, 0.4, 0, 0, 1, 0, 45, 0) into sCamera   -- CAMERA_PERSPECTIVE
+   put xt3d_LoadImage(xtExResource("cubicmap.png")) into tImage   -- cubicmap image (RAM)
+   put xt3d_LoadTextureFromImage(tImage) into sTexCubicmap   -- to show it (VRAM)
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCubicmap(tImage, 1, 1, 1)) into sModel
+   -- by default each cube takes its part of the texture atlas
+   put xt3d_LoadTexture(xtExResource("cubicmap_atlas.png")) into sTexAtlas
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTexAtlas   -- MATERIAL_MAP_DIFFUSE
+   -- the map's pixels for collisions: 4 bytes r,g,b,a a pixel, top row first. raylib's C keeps the
+   -- Color array; here the red byte of each pixel is read once into an array (255 = a wall)
+   put xt3d_ImageInfo(tImage) into tInfo
+   put item 1 of tInfo into sMapW
+   put item 2 of tInfo into sMapH
+   put xt3d_LoadImageColors(tImage) into tPixels
+   repeat with y = 0 to sMapH - 1
+      repeat with x = 0 to sMapW - 1
+         put byteToNum(byte ((y * sMapW + x) * 4 + 1) of tPixels) is 255 into sWall[x, y]
+      end repeat
+   end repeat
+   xt3d_UnloadImage tImage   -- the image leaves RAM
+   put 0 into sCellX
+   put 0 into sCellY
+   xt3d_DisableCursor   -- the mouse turns the camera (Esc ends the example and gives the pointer back)
+end xtExSetup
+
+on xtExUpdate
+   local tOld, tC, tPX, tPZ
+   put xt3d_CameraGet(sCamera) into tOld   -- px,py,pz,tx,ty,tz,ux,uy,uz,fovy,projection
+   xt3d_UpdateCamera sCamera, kFirstPerson
+   -- player collision, simplified to 2D: a circle of radius 0.1 against the wall squares around it
+   put xt3d_CameraGet(sCamera) into tC
+   put item 1 of tC into tPX
+   put item 3 of tC into tPZ
+   -- the map sits at -16, 0, -8
+   put trunc(tPX + 16 + 0.5) into sCellX
+   put trunc(tPZ + 8 + 0.5) into sCellY
+   -- out-of-limits check
+   if sCellX < 0 then
+      put 0 into sCellX
+   else if sCellX >= sMapW then
+      put sMapW - 1 into sCellX
+   end if
+   if sCellY < 0 then
+      put 0 into sCellY
+   else if sCellY >= sMapH then
+      put sMapH - 1 into sCellY
+   end if
+   -- only the cells around the player; a white pixel (red 255) is a wall
+   repeat with y = sCellY - 1 to sCellY + 1
+      if y >= 0 and y < sMapH then
+         repeat with x = sCellX - 1 to sCellX + 1
+            if x >= 0 and x < sMapW then
+               if sWall[x, y] and xt3d_CheckCollisionCircleRec(tPX, tPZ, 0.1, -16 - 0.5 + x, -8 - 0.5 + y, 1, 1) then
+                  -- a wall: the camera goes back to where it was (raylib's C restores only the position)
+                  xt3d_CameraSet sCamera, item 1 of tOld, item 2 of tOld, item 3 of tOld, item 4 of tC, item 5 of tC, \
+                        item 6 of tC, item 7 of tC, item 8 of tC, item 9 of tC, item 10 of tC, item 11 of tC
+               end if
+            end if
+         end repeat
+      end if
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local tSW
+   put xt3d_GetScreenWidth() into tSW
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, -16, 0, -8, 1, 255,255,255,255   -- the maze
+   xt3d_EndMode3D
+   xt3d_DrawTextureEx sTexCubicmap, tSW - sMapW * 4 - 20, 20, 0, 4, 255,255,255,255
+   xt3d_DrawRectangleLines tSW - sMapW * 4 - 20, 20, sMapW * 4, sMapH * 4, 0,228,48,255   -- GREEN
+   -- the player on the radar
+   xt3d_DrawRectangle tSW - sMapW * 4 - 20 + sCellX * 4, 20 + sCellY * 4, 4, 4, 230,41,55,255   -- RED
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   xt3d_EnableCursor
+   if sTexCubicmap > 0 then xt3d_UnloadTexture sTexCubicmap
+   if sTexAtlas > 0 then xt3d_UnloadTexture sTexAtlas
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sTexCubicmap
+   put 0 into sTexAtlas
+   put 0 into sModel
+   put 0 into sCamera
+end xtExFree

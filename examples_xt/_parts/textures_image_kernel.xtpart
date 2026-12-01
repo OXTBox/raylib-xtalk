@@ -1,0 +1,72 @@
+name: textures_image_kernel
+shows: a cat picture four ways: sharpened, edges (Sobel), blurred (Gaussian six times) and as it is, each made with ImageKernelConvolution and a 3x3 kernel.
+keys: none.
+---
+local sTexCat, sTexSharpened, sTexSobel, sTexGaussian
+
+-- a kernel divided by its sum, so the picture keeps its brightness (a sum of 0 is left as it is)
+function normalizeKernel pKernel
+   local tSum, tOut
+   put 0 into tSum
+   repeat for each item tK in pKernel
+      add tK to tSum
+   end repeat
+   if tSum is 0 then return pKernel
+   repeat for each item tK in pKernel
+      put tK / tSum & comma after tOut
+   end repeat
+   delete the last char of tOut
+   return tOut
+end normalizeKernel
+
+on xtExSetup
+   local tCat, tGaussianKernel, tSobelKernel, tSharpenKernel, tSharpened, tSobel, tGaussian
+   xt3d_InitWindow 800, 450, "raylib [textures] example - image kernel (xTalk)"
+   put xt3d_LoadImage(xtExResource("cat.png")) into tCat   -- in CPU memory (RAM)
+   put normalizeKernel("1,2,1, 2,4,2, 1,2,1") into tGaussianKernel
+   put normalizeKernel("1,0,-1, 2,0,-2, 1,0,-1") into tSobelKernel
+   put normalizeKernel("0,-1,0, -1,5,-1, 0,-1,0") into tSharpenKernel
+   put xt3d_ImageCopy(tCat) into tSharpened
+   xt3d_ImageKernelConvolution tSharpened, tSharpenKernel
+   put xt3d_ImageCopy(tCat) into tSobel
+   xt3d_ImageKernelConvolution tSobel, tSobelKernel
+   put xt3d_ImageCopy(tCat) into tGaussian
+   repeat 6 times
+      xt3d_ImageKernelConvolution tGaussian, tGaussianKernel
+   end repeat
+   xt3d_ImageCrop tCat, 0, 0, 200, 450
+   xt3d_ImageCrop tGaussian, 0, 0, 200, 450
+   xt3d_ImageCrop tSobel, 0, 0, 200, 450
+   xt3d_ImageCrop tSharpened, 0, 0, 200, 450
+   -- to textures (GPU memory); then the images can go
+   put xt3d_LoadTextureFromImage(tCat) into sTexCat
+   put xt3d_LoadTextureFromImage(tSharpened) into sTexSharpened
+   put xt3d_LoadTextureFromImage(tSobel) into sTexSobel
+   put xt3d_LoadTextureFromImage(tGaussian) into sTexGaussian
+   xt3d_UnloadImage tCat
+   xt3d_UnloadImage tGaussian
+   xt3d_UnloadImage tSobel
+   xt3d_UnloadImage tSharpened
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture sTexSharpened, 0, 0, 255,255,255,255
+   xt3d_DrawTexture sTexSobel, 200, 0, 255,255,255,255
+   xt3d_DrawTexture sTexGaussian, 400, 0, 255,255,255,255
+   xt3d_DrawTexture sTexCat, 600, 0, 255,255,255,255
+end xtExDraw
+
+on xtExFree
+   if sTexCat > 0 then xt3d_UnloadTexture sTexCat
+   if sTexGaussian > 0 then xt3d_UnloadTexture sTexGaussian
+   if sTexSobel > 0 then xt3d_UnloadTexture sTexSobel
+   if sTexSharpened > 0 then xt3d_UnloadTexture sTexSharpened
+   put 0 into sTexCat
+   put 0 into sTexGaussian
+   put 0 into sTexSobel
+   put 0 into sTexSharpened
+end xtExFree

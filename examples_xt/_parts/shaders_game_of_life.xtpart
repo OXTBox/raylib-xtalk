@@ -1,0 +1,252 @@
+name: shaders_game_of_life
+shows: Conway's game of life on a 2048 x 2048 world, one generation a step worked out by a shader on the GPU; patterns from small pictures and random cells go into the world with UpdateTextureRec; Draw mode flips cells under the mouse.
+keys: presets, Run / Pause / Draw, zoom and speed on the right; drag to pan (Run and Pause), click and drag to draw (Draw); wheel zooms.
+---
+constant kMenuW = 100
+constant kWindowW = 700
+constant kWindowH = 450
+constant kWorldW = 2048
+constant kWorldH = 2048
+constant kRandomTiles = 8
+constant kRun = 0
+constant kPause = 1
+constant kDraw = 2
+
+local sShader, sWorld, sWorldTex, sCur, sPrev, sZoom, sOffX, sOffY, sFramesPerStep, sFrame, sPreset, sMode
+local sZoomIn, sZoomOut, sFaster, sSlower, sImDraw, sPrevMouseX, sPrevMouseY, sFirstColor
+local sNames, sPosX, sPosY, sFiles
+
+-- the picture of the world on screen used in Draw mode goes (it is made again when needed)
+on freeImageToDraw
+   if sImDraw > 0 then xt3d_UnloadImage sImDraw
+   put 0 into sImDraw
+end freeImageToDraw
+
+on xtExSetup
+   local tLoc, tPattern, tInfo
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - game of life (xTalk)"
+   put "Glider,R-pentomino,Acorn,Spaceships,Still lifes,Oscillators,Puffer train,Glider Gun,Breeder,Random" into sNames
+   put "0.5,0.5,0.5,0.1,0.5,0.5,0.1,0.2,0.1,0.5" into sPosX   -- where each preset sits in the world (0..1)
+   put "0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.2,0.5,0.5" into sPosY
+   put "glider,r_pentomino,acorn,spaceships,still_lifes,oscillators,puffer_train,glider_gun,breeder" into sFiles
+   put 1 into sZoom
+   put (kWorldW - kWindowW) / 2 into sOffX   -- centred on the window
+   put (kWorldH - kWindowH) / 2 into sOffY
+   put 1 into sFramesPerStep
+   put 0 into sFrame
+   put -1 into sPreset   -- no preset button pressed
+   put kRun into sMode   -- running at the start
+   put false into sZoomIn
+   put false into sZoomOut
+   put false into sFaster
+   put false into sSlower
+   put 0 into sImDraw
+   put 0 into sPrevMouseX
+   put 0 into sPrevMouseY
+   put -1 into sFirstColor
+   -- the shader that works out the next generation, told the size of the world
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/game_of_life.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "resolution") into tLoc
+   xt3d_SetShaderValueFloats sShader, tLoc, 2, kWorldW, kWorldH, 0, 0   -- SHADER_UNIFORM_VEC2
+   -- two worlds: the current one and the one before; each step draws one into the other through the shader
+   put xt3d_LoadRenderTexture(kWorldW, kWorldH) into sWorld[1]
+   put xt3d_LoadRenderTexture(kWorldW, kWorldH) into sWorld[2]
+   put xt3d_RenderTextureGetTexture(sWorld[1]) into sWorldTex[1]   -- borrowed: UnloadRenderTexture frees them
+   put xt3d_RenderTextureGetTexture(sWorld[2]) into sWorldTex[2]
+   xt3d_BeginTextureMode sWorld[2]
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_EndTextureMode
+   -- an R-pentomino in the middle (the picture's pixels go into the world texture as they are)
+   put xt3d_LoadImage(xtExResource("game_of_life/r_pentomino.png")) into tPattern
+   xt3d_UpdateTextureRecFromImage sWorldTex[2], kWorldW div 2, kWorldH div 2, tPattern
+   xt3d_UnloadImage tPattern
+   put 2 into sCur
+   put 1 into sPrev
+end xtExSetup
+
+-- the Random preset: raylib's C sets 15 cells in 100 black, one GetRandomValue a cell (4 million). A script
+-- makes 256 random rows once and builds each 256 x 256 tile from rows picked at random: random-looking, quick
+on loadRandomWorld
+   local tTileW, tTileH, tBlack, tWhite, tRows, tRow, tTile
+   put kWorldW div kRandomTiles into tTileW
+   put kWorldH div kRandomTiles into tTileH
+   put numToByte(0) & numToByte(0) & numToByte(0) & numToByte(255) into tBlack   -- BLACK
+   put numToByte(245) & numToByte(245) & numToByte(245) & numToByte(255) into tWhite   -- RAYWHITE
+   repeat with r = 1 to 256
+      put empty into tRow
+      repeat tTileW times
+         if random(101) - 1 < 15 then
+            put tBlack after tRow
+         else
+            put tWhite after tRow
+         end if
+      end repeat
+      put tRow into tRows[r]
+   end repeat
+   repeat with i = 0 to kRandomTiles - 1
+      repeat with j = 0 to kRandomTiles - 1
+         put empty into tTile
+         repeat tTileH times
+            put tRows[random(256)] after tTile
+         end repeat
+         xt3d_UpdateTextureRec sWorldTex[sCur], tTileW * i, tTileH * j, tTileW, tTileH, tTile
+      end repeat
+   end repeat
+end loadRandomWorld
+
+on xtExUpdate
+   local tWheel, tCX, tCY, tMouse, tMX, tMY, tDecX, tDecY, tSizeX, tSizeY, tRT, tPrevColor, tPattern, tInfo, tTemp
+   add 1 to sFrame
+   -- zoom: by the buttons or the mouse wheel
+   put xt3d_GetMouseWheelMove() into tWheel
+   if sZoomIn or (sZoomOut and sZoom > 1) or tWheel <> 0 then
+      freeImageToDraw   -- the zoom changes: the picture to draw on is made again
+      put sOffX + (kWindowW / 2) / sZoom into tCX
+      put sOffY + (kWindowH / 2) / sZoom into tCY
+      if sZoomIn or tWheel > 0 then put sZoom * 2 into sZoom
+      if (sZoomOut or tWheel < 0) and sZoom > 1 then put sZoom / 2 into sZoom
+      put tCX - (kWindowW / 2) / sZoom into sOffX
+      put tCY - (kWindowH / 2) / sZoom into sOffY
+   end if
+   -- speed: frames a step
+   if sFaster and sFramesPerStep > 1 then subtract 1 from sFramesPerStep
+   if sSlower then add 1 to sFramesPerStep
+   put xt3d_GetMousePosition() into tMouse
+   put item 1 of tMouse into tMX
+   put item 2 of tMouse into tMY
+   if sMode = kRun or sMode = kPause then
+      freeImageToDraw   -- not needed in these modes
+      -- pan with the left mouse button
+      if xt3d_IsMouseButtonDown(0) and tMX < kWindowW then
+         subtract (tMX - sPrevMouseX) / sZoom from sOffX
+         subtract (tMY - sPrevMouseY) / sZoom from sOffY
+      end if
+      put tMX into sPrevMouseX
+      put tMY into sPrevMouseY
+   else
+      -- Draw mode: the part of the world on screen as an image; a cell under the mouse is set to the
+      -- opposite of the first cell clicked, and the image goes back into the world (UpdateTextureRec)
+      put sOffX - floor(sOffX) into tDecX
+      put sOffY - floor(sOffY) into tDecY
+      put ceiling((kWindowW + tDecX * sZoom) / sZoom) into tSizeX
+      put ceiling((kWindowH + tDecY * sZoom) / sZoom) into tSizeY
+      if sOffX + tSizeX >= kWorldW then put kWorldW - floor(sOffX) into tSizeX
+      if sOffY + tSizeY >= kWorldH then put kWorldH - floor(sOffY) into tSizeY
+      if sImDraw = 0 then
+         put xt3d_LoadRenderTexture(tSizeX, tSizeY) into tRT
+         xt3d_BeginTextureMode tRT
+         xt3d_DrawTexturePro sWorldTex[sCur], floor(sOffX), floor(sOffY), tSizeX, -tSizeY, 0, 0, tSizeX, tSizeY, 0, 0, 0, 255,255,255,255
+         xt3d_EndTextureMode
+         put xt3d_RenderTextureGetTexture(tRT) into tTemp
+         put xt3d_LoadImageFromTexture(tTemp) into sImDraw
+         xt3d_UnloadRenderTexture tRT
+      end if
+      if xt3d_IsMouseButtonDown(0) and tMX < kWindowW then
+         put trunc((tMX + tDecX * sZoom) / sZoom) into tCX
+         put trunc((tMY + tDecY * sZoom) / sZoom) into tCY
+         if tCX >= tSizeX then put tSizeX - 1 into tCX
+         if tCY >= tSizeY then put tSizeY - 1 into tCY
+         if sFirstColor = -1 then
+            if item 1 of xt3d_GetImageColor(sImDraw, tCX, tCY) < 5 then
+               put 0 into sFirstColor
+            else
+               put 1 into sFirstColor
+            end if
+         end if
+         if item 1 of xt3d_GetImageColor(sImDraw, tCX, tCY) < 5 then
+            put 0 into tPrevColor
+         else
+            put 1 into tPrevColor
+         end if
+         if sFirstColor = 1 then
+            xt3d_ImageDrawPixel sImDraw, tCX, tCY, 0,0,0,255   -- BLACK
+         else
+            xt3d_ImageDrawPixel sImDraw, tCX, tCY, 245,245,245,255   -- RAYWHITE
+         end if
+         if tPrevColor <> sFirstColor then
+            xt3d_UpdateTextureRecFromImage sWorldTex[sCur], floor(sOffX), floor(sOffY), sImDraw
+         end if
+      else
+         put -1 into sFirstColor
+      end if
+   end if
+   -- a preset chosen
+   if sPreset >= 0 then
+      if sPreset < the number of items of sNames - 1 then
+         put xt3d_LoadImage(xtExResource("game_of_life/" & item sPreset + 1 of sFiles & ".png")) into tPattern
+         xt3d_BeginTextureMode sWorld[sCur]
+         xt3d_ClearBackground 245,245,245,255
+         xt3d_EndTextureMode
+         put xt3d_ImageInfo(tPattern) into tInfo
+         xt3d_UpdateTextureRecFromImage sWorldTex[sCur], trunc(kWorldW * item sPreset + 1 of sPosX - item 1 of tInfo / 2), \
+               trunc(kWorldH * item sPreset + 1 of sPosY - item 2 of tInfo / 2), tPattern
+         xt3d_UnloadImage tPattern
+      else
+         loadRandomWorld
+      end if
+      put kPause into sMode
+      put kWorldW * item sPreset + 1 of sPosX - kWindowW / sZoom / 2 into sOffX
+      put kWorldH * item sPreset + 1 of sPosY - kWindowH / sZoom / 2 into sOffY
+   end if
+   -- the window stays inside the world
+   if sOffX < 0 then put 0 into sOffX
+   if sOffY < 0 then put 0 into sOffY
+   if sOffX > kWorldW - kWindowW / sZoom then put kWorldW - kWindowW / sZoom into sOffX
+   if sOffY > kWorldH - kWindowH / sZoom then put kWorldH - kWindowH / sZoom into sOffY
+   -- one generation: swap the worlds, draw the previous one into the current one through the shader
+   if sMode = kRun and sFrame mod sFramesPerStep = 0 then
+      put sCur into tTemp
+      put sPrev into sCur
+      put tTemp into sPrev
+      xt3d_BeginTextureMode sWorld[sCur]
+      xt3d_BeginShaderMode sShader
+      xt3d_DrawTexturePro sWorldTex[sPrev], 0, 0, kWorldW, -kWorldH, 0, 0, kWorldW, kWorldH, 0, 0, 0, 245,245,245,255
+      xt3d_EndShaderMode
+      xt3d_EndTextureMode
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tState
+   xt3d_DrawTexturePro sWorldTex[sCur], sOffX, sOffY, kWindowW / sZoom, kWindowH / sZoom, 0, 0, kWindowW, kWindowH, 0, 0, 0, 255,255,255,255
+   xt3d_DrawLine kWindowW, 0, kWindowW, 450, 218,218,218,255
+   xt3d_DrawRectangle kWindowW, 0, 800 - kWindowW, 450, 232,232,232,255
+   xt3d_DrawText "Conway's", 704, 4, 20, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawText " game of", 704, 19, 20, 0,82,172,255
+   xt3d_DrawText "  life", 708, 34, 20, 0,82,172,255
+   xt3d_DrawText "in raylib", 757, 42, 6, 0,0,0,255   -- BLACK
+   xt3d_DrawText "Presets", 710, 58, 8, 130,130,130,255   -- GRAY
+   put -1 into sPreset
+   repeat with i = 0 to the number of items of sNames - 1
+      if xtGuiButton(710, 70 + 18 * i, 80, 16, item i + 1 of sNames) then put i into sPreset
+   end repeat
+   -- GuiToggleGroup "Run\nPause\nDraw": raygui puts the three one below the other (a line break between names)
+   repeat with i = 0 to 2
+      put xtGuiState(710, 258 + 18 * i, 80, 16) into tState
+      if tState is among the items of "1,2" and xt3d_IsMouseButtonReleased(0) then put i into sMode
+      if i = sMode then put 2 into tState
+      xtGuiRect 710, 258 + 18 * i, 80, 16, 1, xtGuiColor("border", tState), xtGuiColor("base", tState)
+      xtGuiText item i + 1 of "Run,Pause,Draw", 710, 258 + 18 * i, 80, 16, "center", xtGuiColor("text", tState)
+   end repeat
+   xt3d_DrawText "Zoom: " & sZoom & "x", 710, 316, 8, 130,130,130,255
+   put xtGuiButton(710, 328, 80, 16, "Zoom in") into sZoomIn
+   put xtGuiButton(710, 346, 80, 16, "Zoom out") into sZoomOut
+   if sFramesPerStep > 1 then
+      xt3d_DrawText "Speed: " & sFramesPerStep & " frames", 710, 370, 8, 130,130,130,255
+   else
+      xt3d_DrawText "Speed: " & sFramesPerStep & " frame", 710, 370, 8, 130,130,130,255
+   end if
+   put xtGuiButton(710, 382, 80, 16, "Faster") into sFaster
+   put xtGuiButton(710, 400, 80, 16, "Slower") into sSlower
+   xt3d_DrawFPS 712, 426
+end xtExDraw
+
+on xtExFree
+   freeImageToDraw
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sWorld[1] > 0 then xt3d_UnloadRenderTexture sWorld[1]
+   if sWorld[2] > 0 then xt3d_UnloadRenderTexture sWorld[2]
+   put 0 into sShader
+   put empty into sWorld
+   put empty into sWorldTex
+end xtExFree
