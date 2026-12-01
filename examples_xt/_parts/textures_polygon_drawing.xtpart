@@ -1,0 +1,68 @@
+name: textures_polygon_drawing
+shows: a cat picture cut to a ten-sided shape and spinning: each triangle of the fan is given its texture coordinates by hand with rlgl (raylib's DrawTexturePoly).
+keys: none.
+---
+local sTexture, sTexId, sTexcoords, sPoints, sAngle
+
+on xtExSetup
+   local i, tUV
+   xt3d_InitWindow 800, 450, "raylib [textures] example - polygon drawing (xTalk)"
+   xt3d_ClearWindowState 128
+   -- 10 points and back to the start, as texture coordinates (0..1); the shape's points are the same, centred, 256 wide
+   put "0.75,0" & cr & "0.25,0" & cr & "0,0.5" & cr & "0,0.75" & cr & "0.25,1" & cr & "0.375,0.875" & cr \
+         & "0.625,0.875" & cr & "0.75,1" & cr & "1,0.75" & cr & "1,0.5" & cr & "0.75,0" into sTexcoords
+   put empty into sPoints
+   repeat with i = 1 to 11
+      put line i of sTexcoords into tUV
+      put (item 1 of tUV - 0.5) * 256 & "," & (item 2 of tUV - 0.5) * 256 & cr after sPoints
+   end repeat
+   delete char -1 of sPoints
+   put xt3d_LoadTexture(xtExResource("cat.png")) into sTexture
+   put item 1 of xt3d_TextureInfo(sTexture) into sTexId   -- texture.id, for rlSetTexture
+   put 0 into sAngle
+end xtExSetup
+
+on xtExUpdate
+   add 1 to sAngle
+end xtExUpdate
+
+-- raylib's DrawTexturePoly: a fan of triangles from the centre, each with its texture coordinates
+command xtTexturePoly cx, cy, pPositions
+   local i, a, b, ta, tb
+   xt3d_rlSetTexture sTexId
+   xt3d_rlBegin 4   -- RL_TRIANGLES
+   xt3d_rlColor4ub 255, 255, 255, 255   -- tint WHITE
+   repeat with i = 1 to 10
+      put line i of pPositions into a
+      put line i + 1 of pPositions into b
+      put line i of sTexcoords into ta
+      put line i + 1 of sTexcoords into tb
+      xt3d_rlTexCoord2f 0.5, 0.5
+      xt3d_rlVertex2f cx, cy
+      xt3d_rlTexCoord2f item 1 of ta, item 2 of ta
+      xt3d_rlVertex2f item 1 of a + cx, item 2 of a + cy
+      xt3d_rlTexCoord2f item 1 of tb, item 2 of tb
+      xt3d_rlVertex2f item 1 of b + cx, item 2 of b + cy
+   end repeat
+   xt3d_rlEnd
+   xt3d_rlSetTexture 0
+end xtTexturePoly
+
+on xtExDraw
+   local i, p, c, s, tPositions
+   -- every point turned by the angle (raymath's Vector2Rotate)
+   put cos(sAngle * pi / 180) into c
+   put sin(sAngle * pi / 180) into s
+   repeat with i = 1 to 11
+      put line i of sPoints into p
+      put item 1 of p * c - item 2 of p * s & "," & item 1 of p * s + item 2 of p * c & cr after tPositions
+   end repeat
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "textured polygon", 20, 20, 20, 80,80,80,255   -- DARKGRAY
+   xtTexturePoly xt3d_GetScreenWidth() / 2, xt3d_GetScreenHeight() / 2, tPositions
+end xtExDraw
+
+on xtExFree
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   put 0 into sTexture
+end xtExFree
