@@ -37,7 +37,7 @@ on xtExSetup
    put xt3d_LoadShader("", xtExResource("shaders/glsl330/alpha_discard.fs")) into sShader
    put false into sShowLetterBox
    put false into sShowTextBox
-   xt3d_DisableCursor
+   -- raylib's C calls DisableCursor here; left out (owner, 30 Nov): the mouse must stay free to click the cube
 end xtExSetup
 
 -- a glyph's fields, asked once: value,offsetX,offsetY,advanceX,recX,recY,recW,recH
