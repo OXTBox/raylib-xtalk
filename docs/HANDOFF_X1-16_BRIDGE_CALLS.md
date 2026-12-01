@@ -1,7 +1,57 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon. Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
+
+## Round 3: BUILT, waits for his rebuild and run (30 Nov late night, branch `bridge-calls-3` here AND in `xtalk_py`)
+
+Not merged, not pushed. The bridge folder is left on `bridge-calls-3`, so build.bat builds round 3.
+- **38 more rl calls, generated** (added to `RLGL_WRAP` in `gen_xt3d.py`, exactly what the 8 examples call):
+  framebuffers (rlLoadFramebuffer, rlEnable/DisableFramebuffer, rlFramebufferAttach, rlFramebufferComplete,
+  rlUnloadFramebuffer, rlBindFramebuffer, rlBlitFramebuffer, rlActiveDrawBuffers), rlLoadTextureDepth, rlUnloadTexture,
+  shaders (rlEnable/DisableShader, rlGetLocationUniform, rlSetUniformSampler, rlSetUniformMatrix), texture slots
+  (rlActiveTextureSlot, rlEnable/DisableTexture), rlGetMatrixModelview/Projection, rlClearColor, rlClearScreenBuffers,
+  rlEnable/DisableColorBlend, rlEnable/DisableDepthMask, rlViewport, rlGetFramebufferWidth/Height,
+  rlGetCullDistanceNear/Far, rlLoadDrawQuad, rlLoadDrawCube, vertex arrays (rlEnable/DisableVertexArray,
+  rlSetVertexAttribute, rlEnableVertexAttribute). Every signature checked in the 6.2 `rlgl.h`.
+- **10 helpers** (C in `xt3d_shim.c`, Python twins in `xtalk_py/xtalk/xt3d/helpers.py`):
+  - the four rl calls that take a data pointer: `xt3d_rlLoadTexture w, h, format, mipmaps` and
+    `xt3d_rlLoadTextureCubemap size, format, mipmaps` (no data: what every example passes), `xt3d_rlSetUniform
+    locIndex, numbers, uniformType`, `xt3d_rlLoadVertexBuffer numbers, dynamic`;
+  - GL ids inside raylib's structs: `xt3d_ShaderGetId(shader)`, `xt3d_MeshGetVaoId(mesh)`, `xt3d_MeshSetVboId mesh,
+    index, id`, `xt3d_RenderTextureFromIds(fbo, colourId, depthId, w, h)` (a render texture built by hand;
+    UnloadRenderTexture frees the colour texture, the framebuffer and its depth attachment),
+    `xt3d_RenderTextureGetDepth(target)` (borrowed, like RenderTextureGetTexture), `xt3d_TextureFromId(id, w, h,
+    mipmaps, format)` (a view: UnloadTexture on it deletes the GL texture, so only for ids it should own).
+- **8 examples** (165 of 227): shaders_vertex_displacement, shaders_depth_writing, shaders_depth_rendering,
+  shaders_hybrid_rendering, shaders_shadowmap_rendering, shaders_deferred_rendering, shaders_lightmap_rendering,
+  models_skybox_rendering. Plan: 175 doable now, 52 missing.
+- **Checked here:** MSVC test build in `C:\xt3d_r3test` (614 exports, no warnings; `C:\xt3d` untouched; the temp
+  folder could not be deleted from WSL, a safety rule: he deletes it). All 165 examples run hidden in the Python
+  engine with no script error (`run_example_xt.py --all`). All 165 examples pass the LiveCode
+  compile/bridge/stand-in check; all 9 xtalk_py test files pass; each new picture looked at against raylib's.
+  Control runs with one call taken out: vertex displacement without rlSetUniformSampler loses the plane, shadowmap
+  without rlEnableTexture is all shadow, lightmap without rlEnableVertexAttribute is one flat colour.
+  **Not checked:** the .lcb in the Extension Builder and the 8 in his xt3d window.
+- Deviations and findings:
+  - depth_writing: the `depth_write.fs` raylib ships now writes `1 - blue` as depth (not `1 - depth`, as the C
+    comment says), so purple is always in front; our picture follows the shader, raylib's screenshot is older.
+  - hybrid_rendering: the C's camera orbits at the purple cube's top face (screenshot is from another camera).
+  - lightmap: the extra buffer goes in `vboId[5]` (texcoords2); raylib's C writes slot 2, the normals buffer.
+  - skybox: H swaps to the panorama path (raylib loads a dropped file: round 7). raylib 6.2 is built without HDR, so
+    `dresden_square_2k.hdr` (CC0) is a 1024 x 512 PNG (`tools/hdr_to_png.py`); the panorama looks blocky up close
+    (point filtering, as raylib's).
+  - deferred: raylib's screenshot has a see-through background (clear colour 0,0,0,0); ours shows black.
+  - Handle slots: the DLL outlives each example, and some handles are never released (the three deferred views,
+    borrowed textures such as RenderTextureGetTexture/GetDepth, the lightmap's material: raylib's C does not unload
+    it either). A few slots a run; noted, not fixed.
+  - Not done: shaders_rlgl_compute (compute needs OpenGL 4.3, the 6.2 build is 3.3), models_point_rendering
+    (mesh colour arrays: round 6).
+- The survey (`tools/raylib_examples_survey.py`) now counts the four pointer helpers as covering their rl calls.
+
+**His steps for round 3:** the same four: quit OXT-Beyond, build.bat (ends "exports 614 xt3d functions"),
+Extension Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install in LiveCode and OXT-Beyond), then the 8
+in the Examples browser. Also: delete the folder `C:\xt3d_r3test` (a test build).
 
 ## Round 2: DONE, MERGED + PUSHED (30 Nov night; he built it and tested all 11: "working flawlessly")
 
@@ -35,7 +85,7 @@ name, never with -A).
 Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install, in both LiveCode and OXT-Beyond as he did for round 1),
 then the 11 in the Examples browser.
 
-**Next: round 3** (the rest of rlgl: framebuffers, depth textures, vertex buffers, compute) after his round-2 run.
+Round 3 built 30 Nov late night (see the top).
 
 ## Round 1: DONE, MERGED + PUSHED (30 Nov late; he built it and tested all 14 in LiveCode and OXT-Beyond)
 
@@ -115,7 +165,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1 and 2 are built (see the top). Next: round 3 after his round-2 run.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-3 are built (see the top). Next: his round-3 run; then round 4 (LoadFontEx codepoints), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)

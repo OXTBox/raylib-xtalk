@@ -1,10 +1,10 @@
 {
  "raylib_version": "6.2",
  "counts": {
-  "raylib_functions": 644,
-  "wrapped": 518,
+  "raylib_functions": 682,
+  "wrapped": 556,
   "skipped": 126,
-  "helpers": 48
+  "helpers": 58
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -18235,6 +18235,66 @@
    "returns_type": "nothing"
   },
   {
+   "raylib": "rlViewport",
+   "module": "rlgl",
+   "description": "Set the viewport area",
+   "c_prototype": "void rlViewport(int x, int y, int width, int height)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlViewport",
+   "needs_window": true,
+   "signature": "4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "width",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "height",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlGetCullDistanceNear",
+   "module": "rlgl",
+   "description": "Get cull plane distance near",
+   "c_prototype": "double rlGetCullDistanceNear(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlGetCullDistanceNear",
+   "needs_window": true,
+   "signature": "",
+   "returns": "f",
+   "params": [],
+   "returns_type": "number"
+  },
+  {
+   "raylib": "rlGetCullDistanceFar",
+   "module": "rlgl",
+   "description": "Get cull plane distance far",
+   "c_prototype": "double rlGetCullDistanceFar(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlGetCullDistanceFar",
+   "needs_window": true,
+   "signature": "",
+   "returns": "f",
+   "params": [],
+   "returns_type": "number"
+  },
+  {
    "raylib": "rlBegin",
    "module": "rlgl",
    "description": "Initialize drawing mode (how to organize vertex)",
@@ -18441,6 +18501,300 @@
    "returns_type": "nothing"
   },
   {
+   "raylib": "rlEnableVertexArray",
+   "module": "rlgl",
+   "description": "Enable vertex array (VAO, if supported)",
+   "c_prototype": "bool rlEnableVertexArray(unsigned int vaoId)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableVertexArray",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "b",
+   "params": [
+    {
+     "name": "vaoId",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "boolean"
+  },
+  {
+   "raylib": "rlDisableVertexArray",
+   "module": "rlgl",
+   "description": "Disable vertex array (VAO, if supported)",
+   "c_prototype": "void rlDisableVertexArray(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDisableVertexArray",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlEnableVertexAttribute",
+   "module": "rlgl",
+   "description": "Enable vertex attribute index",
+   "c_prototype": "void rlEnableVertexAttribute(unsigned int index)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableVertexAttribute",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "index",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlActiveTextureSlot",
+   "module": "rlgl",
+   "description": "Select and active a texture slot",
+   "c_prototype": "void rlActiveTextureSlot(int slot)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlActiveTextureSlot",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "slot",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlEnableTexture",
+   "module": "rlgl",
+   "description": "Enable texture",
+   "c_prototype": "void rlEnableTexture(unsigned int id)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableTexture",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlDisableTexture",
+   "module": "rlgl",
+   "description": "Disable texture",
+   "c_prototype": "void rlDisableTexture(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDisableTexture",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlEnableShader",
+   "module": "rlgl",
+   "description": "Enable shader program",
+   "c_prototype": "void rlEnableShader(unsigned int id)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableShader",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlDisableShader",
+   "module": "rlgl",
+   "description": "Disable shader program",
+   "c_prototype": "void rlDisableShader(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDisableShader",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlEnableFramebuffer",
+   "module": "rlgl",
+   "description": "Enable render texture (fbo)",
+   "c_prototype": "void rlEnableFramebuffer(unsigned int id)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableFramebuffer",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlDisableFramebuffer",
+   "module": "rlgl",
+   "description": "Disable render texture (fbo), return to default framebuffer",
+   "c_prototype": "void rlDisableFramebuffer(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDisableFramebuffer",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlActiveDrawBuffers",
+   "module": "rlgl",
+   "description": "Activate multiple draw color buffers",
+   "c_prototype": "void rlActiveDrawBuffers(int count)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlActiveDrawBuffers",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "count",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlBlitFramebuffer",
+   "module": "rlgl",
+   "description": "Blit active framebuffer to main framebuffer",
+   "c_prototype": "void rlBlitFramebuffer(int srcX, int srcY, int srcWidth, int srcHeight, int dstX, int dstY, int dstWidth, int dstHeight, int bufferMask)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlBlitFramebuffer",
+   "needs_window": true,
+   "signature": "9i",
+   "returns": "",
+   "params": [
+    {
+     "name": "srcX",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "srcY",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "srcWidth",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "srcHeight",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "dstX",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "dstY",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "dstWidth",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "dstHeight",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "bufferMask",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlBindFramebuffer",
+   "module": "rlgl",
+   "description": "Bind framebuffer (FBO)",
+   "c_prototype": "void rlBindFramebuffer(unsigned int target, unsigned int framebuffer)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlBindFramebuffer",
+   "needs_window": true,
+   "signature": "2i",
+   "returns": "",
+   "params": [
+    {
+     "name": "target",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "framebuffer",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlEnableColorBlend",
+   "module": "rlgl",
+   "description": "Enable color blending",
+   "c_prototype": "void rlEnableColorBlend(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableColorBlend",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlDisableColorBlend",
+   "module": "rlgl",
+   "description": "Disable color blending",
+   "c_prototype": "void rlDisableColorBlend(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDisableColorBlend",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
    "raylib": "rlEnableDepthTest",
    "module": "rlgl",
    "description": "Enable depth test",
@@ -18467,6 +18821,32 @@
    "returns_type": "nothing"
   },
   {
+   "raylib": "rlEnableDepthMask",
+   "module": "rlgl",
+   "description": "Enable depth write",
+   "c_prototype": "void rlEnableDepthMask(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableDepthMask",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlDisableDepthMask",
+   "module": "rlgl",
+   "description": "Disable depth write",
+   "c_prototype": "void rlDisableDepthMask(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDisableDepthMask",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
    "raylib": "rlEnableBackfaceCulling",
    "module": "rlgl",
    "description": "Enable backface culling",
@@ -18486,6 +18866,53 @@
    "c_prototype": "void rlDisableBackfaceCulling(void)",
    "status": "wrapped",
    "xt3d": "xt3d_rlDisableBackfaceCulling",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlClearColor",
+   "module": "rlgl",
+   "description": "Clear color buffer with color",
+   "c_prototype": "void rlClearColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlClearColor",
+   "needs_window": true,
+   "signature": "4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlClearScreenBuffers",
+   "module": "rlgl",
+   "description": "Clear used screen buffers (color and depth)",
+   "c_prototype": "void rlClearScreenBuffers(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlClearScreenBuffers",
    "needs_window": true,
    "signature": "",
    "returns": "",
@@ -18535,6 +18962,32 @@
     }
    ],
    "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlGetFramebufferWidth",
+   "module": "rlgl",
+   "description": "Get default framebuffer width",
+   "c_prototype": "int rlGetFramebufferWidth(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlGetFramebufferWidth",
+   "needs_window": true,
+   "signature": "",
+   "returns": "i",
+   "params": [],
+   "returns_type": "number"
+  },
+  {
+   "raylib": "rlGetFramebufferHeight",
+   "module": "rlgl",
+   "description": "Get default framebuffer height",
+   "c_prototype": "int rlGetFramebufferHeight(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlGetFramebufferHeight",
+   "needs_window": true,
+   "signature": "",
+   "returns": "i",
+   "params": [],
+   "returns_type": "number"
   },
   {
    "raylib": "rlGetShaderIdDefault",
@@ -18599,6 +19052,361 @@
     }
    ],
    "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlSetVertexAttribute",
+   "module": "rlgl",
+   "description": "Set vertex attribute data configuration",
+   "c_prototype": "void rlSetVertexAttribute(unsigned int index, int compSize, int type, bool normalized, int stride, int offset)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlSetVertexAttribute",
+   "needs_window": true,
+   "signature": "3ib2i",
+   "returns": "",
+   "params": [
+    {
+     "name": "index",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "compSize",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "type",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "normalized",
+     "type": "Boolean",
+     "handle": false
+    },
+    {
+     "name": "stride",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "offset",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlLoadTextureDepth",
+   "module": "rlgl",
+   "description": "Load depth texture/renderbuffer (to be attached to fbo)",
+   "c_prototype": "unsigned int rlLoadTextureDepth(int width, int height, bool useRenderBuffer)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlLoadTextureDepth",
+   "needs_window": true,
+   "signature": "2ib",
+   "returns": "i",
+   "params": [
+    {
+     "name": "width",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "height",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "useRenderBuffer",
+     "type": "Boolean",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": "rlUnloadTexture",
+   "module": "rlgl",
+   "description": "Unload texture from GPU memory",
+   "c_prototype": "void rlUnloadTexture(unsigned int id)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlUnloadTexture",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlLoadFramebuffer",
+   "module": "rlgl",
+   "description": "Load an empty framebuffer",
+   "c_prototype": "unsigned int rlLoadFramebuffer(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlLoadFramebuffer",
+   "needs_window": true,
+   "signature": "",
+   "returns": "i",
+   "params": [],
+   "returns_type": "number"
+  },
+  {
+   "raylib": "rlFramebufferAttach",
+   "module": "rlgl",
+   "description": "Attach texture/renderbuffer to a framebuffer",
+   "c_prototype": "void rlFramebufferAttach(unsigned int id, unsigned int texId, int attachType, int texType, int mipLevel)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlFramebufferAttach",
+   "needs_window": true,
+   "signature": "5i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "texId",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "attachType",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "texType",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mipLevel",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlFramebufferComplete",
+   "module": "rlgl",
+   "description": "Verify framebuffer is complete",
+   "c_prototype": "bool rlFramebufferComplete(unsigned int id)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlFramebufferComplete",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "b",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "boolean"
+  },
+  {
+   "raylib": "rlUnloadFramebuffer",
+   "module": "rlgl",
+   "description": "Delete framebuffer from GPU",
+   "c_prototype": "void rlUnloadFramebuffer(unsigned int id)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlUnloadFramebuffer",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlGetLocationUniform",
+   "module": "rlgl",
+   "description": "Get shader location uniform, requires shader program id",
+   "c_prototype": "int rlGetLocationUniform(unsigned int id, const char * uniformName)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlGetLocationUniform",
+   "needs_window": true,
+   "signature": "is",
+   "returns": "i",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "uniformName",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": "rlSetUniformMatrix",
+   "module": "rlgl",
+   "description": "Set shader value matrix",
+   "c_prototype": "void rlSetUniformMatrix(int locIndex, Matrix mat)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlSetUniformMatrix",
+   "needs_window": true,
+   "signature": "i16f",
+   "returns": "",
+   "params": [
+    {
+     "name": "locIndex",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m0",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m1",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m2",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m3",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m4",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m5",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m6",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m7",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m8",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m9",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m10",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m11",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m12",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m13",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m14",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mat_m15",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlSetUniformSampler",
+   "module": "rlgl",
+   "description": "Set shader value sampler",
+   "c_prototype": "void rlSetUniformSampler(int locIndex, unsigned int textureId)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlSetUniformSampler",
+   "needs_window": true,
+   "signature": "2i",
+   "returns": "",
+   "params": [
+    {
+     "name": "locIndex",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "textureId",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlGetMatrixModelview",
+   "module": "rlgl",
+   "description": "Get internal modelview matrix",
+   "c_prototype": "Matrix rlGetMatrixModelview(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlGetMatrixModelview",
+   "needs_window": true,
+   "signature": "",
+   "returns": "s",
+   "params": [],
+   "returns_type": "string"
+  },
+  {
+   "raylib": "rlGetMatrixProjection",
+   "module": "rlgl",
+   "description": "Get internal projection matrix",
+   "c_prototype": "Matrix rlGetMatrixProjection(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlGetMatrixProjection",
+   "needs_window": true,
+   "signature": "",
+   "returns": "s",
+   "params": [],
+   "returns_type": "string"
   },
   {
    "raylib": "rlSetMatrixProjection",
@@ -18692,6 +19500,32 @@
      "handle": false
     }
    ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlLoadDrawCube",
+   "module": "rlgl",
+   "description": "Load and draw a cube",
+   "c_prototype": "void rlLoadDrawCube(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlLoadDrawCube",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlLoadDrawQuad",
+   "module": "rlgl",
+   "description": "Load and draw a quad",
+   "c_prototype": "void rlLoadDrawQuad(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlLoadDrawQuad",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
    "returns_type": "nothing"
   },
   {
@@ -19949,6 +20783,266 @@
     {
      "name": "numbers",
      "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: an empty GPU texture (rlLoadTexture with no data); returns its GL id",
+   "status": "helper",
+   "xt3d": "xt3d_rlLoadTexture",
+   "signature": "4i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "width",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "height",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "format",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mipmapCount",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: an empty cubemap texture (6 faces of size x size, no data); returns its GL id",
+   "status": "helper",
+   "xt3d": "xt3d_rlLoadTextureCubemap",
+   "signature": "3i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "size",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "format",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mipmapCount",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: set a uniform of the enabled shader from a number list (count = numbers / components)",
+   "status": "helper",
+   "xt3d": "xt3d_rlSetUniform",
+   "signature": "isi",
+   "returns": "",
+   "params": [
+    {
+     "name": "locIndex",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "uniformType",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: a vertex buffer of floats from a number list; returns its GL id",
+   "status": "helper",
+   "xt3d": "xt3d_rlLoadVertexBuffer",
+   "signature": "sb",
+   "returns": "i",
+   "params": [
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "dynamic",
+     "type": "Boolean",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "shader.id, the GL program id (for rlEnableShader, rlGetLocationUniform)",
+   "status": "helper",
+   "xt3d": "xt3d_ShaderGetId",
+   "signature": "i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "shader",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A render texture handle from GL ids (rlLoadFramebuffer, rlLoadTexture, rlLoadTextureDepth); UnloadRenderTexture frees all three",
+   "status": "helper",
+   "xt3d": "xt3d_RenderTextureFromIds",
+   "signature": "5i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "fboId",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "colorId",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "depthId",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "width",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "height",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Borrowed texture handle for a render texture depth buffer; do not unload",
+   "status": "helper",
+   "xt3d": "xt3d_RenderTextureGetDepth",
+   "signature": "i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "target",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A texture handle for a GL texture id; UnloadTexture on it deletes that GL texture (leave it alone if something else frees the id)",
+   "status": "helper",
+   "xt3d": "xt3d_TextureFromId",
+   "signature": "5i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "width",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "height",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mipmaps",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "format",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "mesh.vaoId, the GL vertex array id (for rlEnableVertexArray)",
+   "status": "helper",
+   "xt3d": "xt3d_MeshGetVaoId",
+   "signature": "i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "mesh",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "mesh.vboId[index] = id (0..6; 5 = texcoords2) so UnloadMesh frees that buffer",
+   "status": "helper",
+   "xt3d": "xt3d_MeshSetVboId",
+   "signature": "3i",
+   "returns": "",
+   "params": [
+    {
+     "name": "mesh",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "index",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "id",
+     "type": "Number",
      "handle": false
     }
    ],

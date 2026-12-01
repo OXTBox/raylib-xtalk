@@ -171,6 +171,15 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_magnifying_glass | a magnifying glass showing hidden bunnies (custom blend) | mouse |
 | textures/textures_portal_window | an arch that is a window into another place (off-centre projection) | mouse look, WASD |
 | shaders/shaders_hot_reloading | edit resources/shaders/glsl330/reload.fs while it runs | click, A, mouse |
+| **round 3 (30 Nov late night): these 8 need the round-3 bridge (framebuffers, texture slots, vertex buffers), so the rebuilt xt3d.dll** | | |
+| shaders/shaders_vertex_displacement | a plane lifted by a Perlin noise texture on slot 1 | WASD + mouse |
+| shaders/shaders_depth_writing | a shader writes its own depth (render texture with a depth texture) | - |
+| shaders/shaders_depth_rendering | the depth buffer drawn as grey | WASD + mouse, Z |
+| shaders/shaders_hybrid_rendering | ray-marched shapes and drawn cubes in one depth buffer | - |
+| shaders/shaders_shadowmap_rendering | a walking robot and a cube cast shadows (shadow map) | arrows, F |
+| shaders/shaders_deferred_rendering | four point lights over a G-buffer; 1-3 show its textures | Y R G B, 1-4 |
+| shaders/shaders_lightmap_rendering | a floor lit by a 16 x 16 lightmap (second texture coordinates) | - |
+| models/models_skybox_rendering | a skybox; H: a panorama turned into a cubemap on the GPU | WASD + mouse, H |
 
 ## Files (pictures, models, shaders)
 

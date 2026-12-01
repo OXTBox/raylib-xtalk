@@ -23,6 +23,8 @@ CATS = ['core', 'shapes', 'models', 'textures', 'text', 'others', 'shaders', 'au
 RLGL_COVERED = {
     'rlEnableBackfaceCulling': 'xt3d_SetBackfaceCulling', 'rlDisableBackfaceCulling': 'xt3d_SetBackfaceCulling',
     'rlSetCullFace': 'xt3d_SetCullFace', 'rlMultMatrixf': 'xt3d_rlMultMatrixf (16 numbers)', 'rlEnableWireMode': 'xt3d_SetWireMode', 'rlDisableWireMode': 'xt3d_SetWireMode',
+    'rlLoadTexture': 'xt3d_rlLoadTexture (no data)', 'rlLoadTextureCubemap': 'xt3d_rlLoadTextureCubemap (no data)',
+    'rlSetUniform': 'xt3d_rlSetUniform (number list)', 'rlLoadVertexBuffer': 'xt3d_rlLoadVertexBuffer (number list)',
     'rlEnableDepthTest': 'xt3d_SetDepthTest', 'rlDisableDepthTest': 'xt3d_SetDepthTest', 'rlSetLineWidth': 'xt3d_SetLineWidth',
 }
 # skipped raylib calls that LiveCode does by itself

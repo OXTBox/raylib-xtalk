@@ -151,7 +151,8 @@ def flatten(f):
     return cp,rc,body
 
 # rlgl (raylib's low-level layer, rlgl.h beside raylib.h): only these are wrapped, the immediate-mode drawing and
-# matrix calls the raylib examples use (round 2, 30 Nov). Framebuffers, vertex buffers, compute: later rounds.
+# matrix calls the raylib examples use (round 2, 30 Nov); round 3 (30 Nov late night): framebuffers, texture slots, uniforms,
+# vertex arrays. Compute shaders are not wrapped: the raylib 6.2 build is OpenGL 3.3, compute needs 4.3.
 # Every name here must come out wrapped, or the generator stops (a silently skipped call is a missing handler).
 RLGL_WRAP = set('''
  rlMatrixMode rlPushMatrix rlPopMatrix rlLoadIdentity rlTranslatef rlRotatef rlScalef
@@ -159,6 +160,14 @@ RLGL_WRAP = set('''
  rlCheckRenderBatchLimit rlDrawRenderBatchActive rlSetMatrixProjection
  rlEnableDepthTest rlDisableDepthTest rlEnableBackfaceCulling rlDisableBackfaceCulling
  rlSetBlendFactorsSeparate rlGetShaderIdDefault
+ rlLoadFramebuffer rlEnableFramebuffer rlDisableFramebuffer rlFramebufferAttach rlFramebufferComplete rlUnloadFramebuffer
+ rlBindFramebuffer rlBlitFramebuffer rlActiveDrawBuffers rlLoadTextureDepth rlUnloadTexture
+ rlEnableShader rlDisableShader rlGetLocationUniform rlSetUniformSampler rlSetUniformMatrix
+ rlActiveTextureSlot rlEnableTexture rlDisableTexture
+ rlGetMatrixModelview rlGetMatrixProjection rlClearColor rlClearScreenBuffers rlEnableColorBlend rlDisableColorBlend
+ rlEnableDepthMask rlDisableDepthMask rlViewport rlGetFramebufferWidth rlGetFramebufferHeight
+ rlGetCullDistanceNear rlGetCullDistanceFar rlLoadDrawQuad rlLoadDrawCube
+ rlEnableVertexArray rlDisableVertexArray rlSetVertexAttribute rlEnableVertexAttribute
 '''.split())
 
 # hand-written helpers in xt3d_shim.c: (name, return code, [(param,code)], description)
@@ -209,6 +218,16 @@ EXTRA=[
  ('SetLineWidth','v','width:f','Line width for what is drawn next'),
  ('rlMultMatrixf','v',' '.join('m%d:f'%i for i in range(16)),'rlgl: multiply the current matrix by 16 numbers m0..m15 (raylib field order, as ModelSetTransform)'),
  ('rlVertexList','v','dims:i numbers:s','rlgl: rlVertex2f (dims 2) or rlVertex3f (dims 3) for every 2 or 3 numbers of a list, between rlBegin and rlEnd'),
+ ('rlLoadTexture','u','width:i height:i format:i mipmapCount:i','rlgl: an empty GPU texture (rlLoadTexture with no data); returns its GL id'),
+ ('rlLoadTextureCubemap','u','size:i format:i mipmapCount:i','rlgl: an empty cubemap texture (6 faces of size x size, no data); returns its GL id'),
+ ('rlSetUniform','v','locIndex:i numbers:s uniformType:i','rlgl: set a uniform of the enabled shader from a number list (count = numbers / components)'),
+ ('rlLoadVertexBuffer','u','numbers:s dynamic:b','rlgl: a vertex buffer of floats from a number list; returns its GL id'),
+ ('ShaderGetId','u','shader:h','shader.id, the GL program id (for rlEnableShader, rlGetLocationUniform)'),
+ ('RenderTextureFromIds','h','fboId:u colorId:u depthId:u width:i height:i','A render texture handle from GL ids (rlLoadFramebuffer, rlLoadTexture, rlLoadTextureDepth); UnloadRenderTexture frees all three'),
+ ('RenderTextureGetDepth','h','target:h','Borrowed texture handle for a render texture depth buffer; do not unload'),
+ ('TextureFromId','h','id:u width:i height:i mipmaps:i format:i','A texture handle for a GL texture id; UnloadTexture on it deletes that GL texture (leave it alone if something else frees the id)'),
+ ('MeshGetVaoId','u','mesh:h','mesh.vaoId, the GL vertex array id (for rlEnableVertexArray)'),
+ ('MeshSetVboId','v','mesh:h index:i id:u','mesh.vboId[index] = id (0..6; 5 = texcoords2) so UnloadMesh frees that buffer'),
  ('ResultLength','i','','Length in bytes of the most recent text result (diagnostic)'),
  ('ResultByte','i','index:i','One byte of the most recent text result, 0-based (diagnostic)'),
  ('SetTraceLogFile','b','fileName:s','Send raylib\'s log messages to a text file (empty name: back to the console); works before the window opens'),
