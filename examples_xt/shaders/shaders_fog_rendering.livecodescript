@@ -3,7 +3,7 @@ script "shaders_fog_rendering"
 -- shaders_fog_rendering: our xTalk version of the raylib example "shaders_fog_rendering" (shaders/shaders_fog_rendering.c)
 -- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
 --
--- What it shows: fog in a lighting shader: a spinning torus, a cube, a sphere and a row of tori fading into grey with distance. raylib sends each model's own matrix to the shader through shader.locs[] (set here with xt3d_ShaderSetLocation).
+-- What it shows: fog in a lighting shader: a spinning torus, a cube, a sphere and a row of tori fading into grey with distance (shader.locs[] set as raylib's example does, with xt3d_ShaderSetLocation).
 -- Keys: Up / Down make the fog thicker or thinner; the camera circles by itself.
 --       Esc or the raylib window's close box ends it; closing this small stack ends it too.
 --
@@ -113,6 +113,59 @@ command xtExCancelPending
 end xtExCancelPending
 
 -------------------------------------------------------------------------- this example
+-------------------------------------------------------------------------- raylib's rlights.h, in xTalk
+
+-- raylib's lighting examples share rlights.h: up to four lights a shader reads as lights[0..3] (enabled, type,
+-- position, target, colour). The same here: xtLightCreate answers the light's number (1..4, 0 when four exist);
+-- change sLights[n]["enabled"] / ["position"] / ["target"] / ["color"] and call xtLightUpdate to send them.
+-- Positions and targets are "x,y,z", colours "r,g,b,a" (0-255). Types: 0 directional, 1 point (LIGHT_...).
+-- tools/make_example_xt.py adds this part to an example that calls xtLight...
+
+local sLights, sLightCount
+
+function xtLightCreate pType, pPos, pTarget, pColor, pShader
+   local n
+   if sLightCount is empty then put 0 into sLightCount
+   if sLightCount >= 4 then return 0   -- MAX_LIGHTS
+   put sLightCount + 1 into n
+   put true into sLights[n]["enabled"]
+   put pType into sLights[n]["type"]
+   put pPos into sLights[n]["position"]
+   put pTarget into sLights[n]["target"]
+   put pColor into sLights[n]["color"]
+   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].enabled") into sLights[n]["enabledLoc"]
+   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].type") into sLights[n]["typeLoc"]
+   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].position") into sLights[n]["positionLoc"]
+   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].target") into sLights[n]["targetLoc"]
+   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].color") into sLights[n]["colorLoc"]
+   xtLightUpdate pShader, n
+   put n into sLightCount
+   return n
+end xtLightCreate
+
+-- UpdateLightValues: send one light's values to the shader
+command xtLightUpdate pShader, n
+   local tP, tT, tC
+   if sLights[n]["enabled"] is true then
+      xt3d_SetShaderValueInt pShader, sLights[n]["enabledLoc"], 1
+   else
+      xt3d_SetShaderValueInt pShader, sLights[n]["enabledLoc"], 0
+   end if
+   xt3d_SetShaderValueInt pShader, sLights[n]["typeLoc"], sLights[n]["type"]
+   put sLights[n]["position"] into tP
+   xt3d_SetShaderValueFloats pShader, sLights[n]["positionLoc"], 3, item 1 of tP, item 2 of tP, item 3 of tP, 0
+   put sLights[n]["target"] into tT
+   xt3d_SetShaderValueFloats pShader, sLights[n]["targetLoc"], 3, item 1 of tT, item 2 of tT, item 3 of tT, 0
+   put sLights[n]["color"] into tC
+   xt3d_SetShaderValueFloats pShader, sLights[n]["colorLoc"], 4, item 1 of tC / 255, item 2 of tC / 255, item 3 of tC / 255, item 4 of tC / 255
+end xtLightUpdate
+
+-- a new run starts with no lights (raylib's lightsCount lives as long as the program)
+command xtLightsReset
+   put empty into sLights
+   put 0 into sLightCount
+end xtLightsReset
+
 
 constant kOrbital = 2   -- CAMERA_ORBITAL
 
@@ -262,56 +315,3 @@ command xtExMakeFolders pFolder
       if tSoFar is not empty and tSoFar is not "C:" and there is not a folder tSoFar then create folder tSoFar
    end repeat
 end xtExMakeFolders
-
--------------------------------------------------------------------------- raylib's rlights.h, in xTalk
-
--- raylib's lighting examples share rlights.h: up to four lights a shader reads as lights[0..3] (enabled, type,
--- position, target, colour). The same here: xtLightCreate answers the light's number (1..4, 0 when four exist);
--- change sLights[n]["enabled"] / ["position"] / ["target"] / ["color"] and call xtLightUpdate to send them.
--- Positions and targets are "x,y,z", colours "r,g,b,a" (0-255). Types: 0 directional, 1 point (LIGHT_...).
--- tools/make_example_xt.py adds this part to an example that calls xtLight...
-
-local sLights, sLightCount
-
-function xtLightCreate pType, pPos, pTarget, pColor, pShader
-   local n
-   if sLightCount is empty then put 0 into sLightCount
-   if sLightCount >= 4 then return 0   -- MAX_LIGHTS
-   put sLightCount + 1 into n
-   put true into sLights[n]["enabled"]
-   put pType into sLights[n]["type"]
-   put pPos into sLights[n]["position"]
-   put pTarget into sLights[n]["target"]
-   put pColor into sLights[n]["color"]
-   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].enabled") into sLights[n]["enabledLoc"]
-   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].type") into sLights[n]["typeLoc"]
-   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].position") into sLights[n]["positionLoc"]
-   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].target") into sLights[n]["targetLoc"]
-   put xt3d_GetShaderLocation(pShader, "lights[" & sLightCount & "].color") into sLights[n]["colorLoc"]
-   xtLightUpdate pShader, n
-   put n into sLightCount
-   return n
-end xtLightCreate
-
--- UpdateLightValues: send one light's values to the shader
-command xtLightUpdate pShader, n
-   local tP, tT, tC
-   if sLights[n]["enabled"] is true then
-      xt3d_SetShaderValueInt pShader, sLights[n]["enabledLoc"], 1
-   else
-      xt3d_SetShaderValueInt pShader, sLights[n]["enabledLoc"], 0
-   end if
-   xt3d_SetShaderValueInt pShader, sLights[n]["typeLoc"], sLights[n]["type"]
-   put sLights[n]["position"] into tP
-   xt3d_SetShaderValueFloats pShader, sLights[n]["positionLoc"], 3, item 1 of tP, item 2 of tP, item 3 of tP, 0
-   put sLights[n]["target"] into tT
-   xt3d_SetShaderValueFloats pShader, sLights[n]["targetLoc"], 3, item 1 of tT, item 2 of tT, item 3 of tT, 0
-   put sLights[n]["color"] into tC
-   xt3d_SetShaderValueFloats pShader, sLights[n]["colorLoc"], 4, item 1 of tC / 255, item 2 of tC / 255, item 3 of tC / 255, item 4 of tC / 255
-end xtLightUpdate
-
--- a new run starts with no lights (raylib's lightsCount lives as long as the program)
-command xtLightsReset
-   put empty into sLights
-   put 0 into sLightCount
-end xtLightsReset

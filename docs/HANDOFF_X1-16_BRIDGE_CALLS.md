@@ -23,6 +23,13 @@ Branch `bridge-calls-1` in this repo AND in `xtalk_py` (not merged, not pushed).
   models_animation_blending. Each: LiveCode 9.6.3 compile + bridge check + stand-in run, hidden Python run with the
   picture looked at against the C. All 146 pass both checks. New shared parts: `_parts/_lights.xtinc` (rlights.h),
   `xtGuiListView` and right-to-left progress bar in `_gui.xtinc`. Shader files copied into resources (zlib).
+- **Proof that ShaderSetLocation works:** control runs with the call taken out: shaders_simple_mask loses its mask
+  (solid plasma) and shaders_normalmap_rendering its lighting; with it both match raylib. shaders_fog_rendering looks
+  the same either way (raylib already finds `matModel`/`viewPos` by their default names), so it proves nothing.
+- **Fixed after the advisor's review:** LiveCode 9.6.3 shares a script local only with handlers BELOW its `local`
+  line (measured; a handler above gets its own empty variable). `_lights.xtinc` now goes above the example's own
+  part, and examples ask `xtGuiOpenBox()` instead of reading `sGuiOpen`. The Python engine shares them either way
+  (logged in ISSUES). core_directory_files keeps paths with "/" (raylib answers `C:\...` on Windows).
 - Noticed, not fixed: `text_words_alignment` and `core_text_file_loading` call `xt3d_GetFontDefault()` every frame,
   and each call makes a new handle (the table grows; the font is not copied on the GPU). The new examples take it once.
 - After his rebuild: add the three calls to `xtalk_py/tests/xt3d_cases.txt` so they get golden answers from the real bridge.

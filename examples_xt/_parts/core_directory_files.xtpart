@@ -13,17 +13,17 @@ end xtExSetup
 
 -- LoadDirectoryFilesEx(dir, "DIRS*;.png;.c", false): the folders, then the .png and .c files, as full paths
 -- (raylib lists them in the order the system gives; here folders first, each group sorted)
+-- On Windows raylib answers C:\... : the path is kept with "/" (LiveCode's own separator; raylib takes both)
 command xtLoadList
-   local tSep, tLine, tOut
-   put "/" into tSep
-   if sDir contains "\" then put "\" into tSep
-   if char -1 of sDir is tSep then delete char -1 of sDir
+   local tLine, tOut
+   replace "\" with "/" in sDir
+   if char -1 of sDir is "/" and the number of chars of sDir > 1 and char -2 of sDir is not ":" then delete char -1 of sDir
    repeat for each line tLine in folders(sDir)
       if tLine is "." or tLine is ".." then next repeat
-      put sDir & tSep & tLine & cr after tOut
+      put xtJoin(sDir, tLine) & cr after tOut
    end repeat
    repeat for each line tLine in files(sDir)
-      if tLine ends with ".png" or tLine ends with ".c" then put sDir & tSep & tLine & cr after tOut
+      if tLine ends with ".png" or tLine ends with ".c" then put xtJoin(sDir, tLine) & cr after tOut
    end repeat
    delete char -1 of tOut
    put tOut into sList
@@ -31,6 +31,12 @@ command xtLoadList
    put -1 into sActive
    put -1 into sFocus
 end xtLoadList
+
+-- a folder and a name: one "/" between (a root such as "/" or "C:/" has its own)
+function xtJoin pDir, pName
+   if char -1 of pDir is "/" then return pDir & pName
+   return pDir & "/" & pName
+end xtJoin
 
 on xtExUpdate
    local tPath

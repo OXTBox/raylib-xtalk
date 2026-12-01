@@ -1,5 +1,5 @@
 name: shaders_fog_rendering
-shows: fog in a lighting shader: a spinning torus, a cube, a sphere and a row of tori fading into grey with distance. raylib sends each model's own matrix to the shader through shader.locs[] (set here with xt3d_ShaderSetLocation).
+shows: fog in a lighting shader: a spinning torus, a cube, a sphere and a row of tori fading into grey with distance (shader.locs[] set as raylib's example does, with xt3d_ShaderSetLocation).
 keys: Up / Down make the fog thicker or thinner; the camera circles by itself.
 ---
 constant kOrbital = 2   -- CAMERA_ORBITAL

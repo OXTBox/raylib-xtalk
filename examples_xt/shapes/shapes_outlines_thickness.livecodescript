@@ -263,6 +263,12 @@ function xtGuiState pX, pY, pW, pH
    return 1
 end xtGuiState
 
+-- the dropdown box open now as "x,y,w,h" (raygui's dropdownEditMode), empty when none. Examples ask this
+-- function: sGuiOpen is declared below their own handlers, and LiveCode would give them a variable of their own
+function xtGuiOpenBox
+   return sGuiOpen
+end xtGuiOpenBox
+
 command xtGuiDisable
    put true into sGuiDisabled
 end xtGuiDisable

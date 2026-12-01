@@ -225,10 +225,10 @@ on xtExDraw
    if sTransition then xt3d_DrawText "ANIM TRANSITION BLENDING!", 170, 50, 30, 0,121,241,255   -- BLUE
 
    -- a speed slider is disabled while the list above it is open (raylib's dropdownEditMode)
-   if sGuiOpen is "10,10,160,24" then xtGuiDisable
+   if xtGuiOpenBox() is "10,10,160,24" then xtGuiDisable
    xtGuiSlider 10, 38, 160, 12, empty, format("x%.1f", sSpeed0), sSpeed0, 0.1, 2
    xtGuiEnable
-   if sGuiOpen is (tW - 170) & ",10,160,24" then xtGuiDisable
+   if xtGuiOpenBox() is (tW - 170) & ",10,160,24" then xtGuiDisable
    xtGuiSlider tW - 170, 38, 160, 12, format("%.1fx", sSpeed1), empty, sSpeed1, 0.1, 2
    xtGuiEnable
 
@@ -420,6 +420,12 @@ function xtGuiState pX, pY, pW, pH
    if xt3d_IsMouseButtonDown(0) then return 2
    return 1
 end xtGuiState
+
+-- the dropdown box open now as "x,y,w,h" (raygui's dropdownEditMode), empty when none. Examples ask this
+-- function: sGuiOpen is declared below their own handlers, and LiveCode would give them a variable of their own
+function xtGuiOpenBox
+   return sGuiOpen
+end xtGuiOpenBox
 
 command xtGuiDisable
    put true into sGuiDisabled

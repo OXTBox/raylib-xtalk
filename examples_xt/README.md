@@ -151,7 +151,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_image_drawing | a cat cropped, flipped, drawn onto parrots, text added, one texture | - |
 | core/core_directory_files | a folder browser (raygui list view in xTalk) | click a folder, "<", wheel |
 | shaders/shaders_basic_lighting | four coloured point lights (rlights.h in xTalk) | Y, R, G, B |
-| shaders/shaders_fog_rendering | fog by distance; each model's matrix reaches the shader via shader.locs | Up/Down |
+| shaders/shaders_fog_rendering | fog by distance through a lighting shader | Up/Down |
 | shaders/shaders_simple_mask | a mask texture (emission map via shader.locs) cutting plasma | mouse look, WASD |
 | shaders/shaders_palette_switch | grey levels as palette indexes (ivec3 array, SetShaderValueV) | Left/Right |
 | shaders/shaders_cel_shading | toon bands and an inverted-hull outline on a car | Z, C, Q/E |
