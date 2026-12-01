@@ -13,7 +13,7 @@ His word: "Go on to round 7". Dropped files. This folder is left on `bridge-call
 - **2 new examples** (191 of 227; plan 202 doable, 25 missing): core_drop_files, models_loading.
 - **3 built examples now take the drop** (regenerated from their parts; diffed first: only the drop lines changed, his
   commented-out cursor calls in text_3d_drawing kept): text_font_filters (.ttf at the current size), text_3d_drawing
-  (.ttf, or .fnt with its picture beside it), models_skybox_rendering (one .png .bmp or .tga; H still swaps).
+  (.ttf, or .fnt with its picture beside it), models_skybox_rendering (one .png or .bmp; H still swaps; raylib 6.2 as built reads no .tga, .jpg or .hdr).
 - **Two raylib quirks kept or fixed, on purpose:** text_3d_drawing's C asks a dropped .ttf for `(int)0.8 = 0` pixels
   (an empty font): ours asks 32 (raylib's FONT_TTF_DEFAULT_SIZE) when the size is under 1. A dropped .fnt sets the
   size to the font's base size, as raylib's C, so the text is huge (Left shrinks it). models_loading keeps raylib's

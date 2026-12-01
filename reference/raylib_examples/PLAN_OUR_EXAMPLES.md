@@ -34,7 +34,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
   on the raylib window since the last call, one a line ("" when none; stops at a whole path before 8 KB), so
   IsFileDropped is false again after it. New: core_drop_files, models_loading. The 3 built ones that kept raylib's
   "drop a file" line now take the drop: text_font_filters (.ttf), text_3d_drawing (.ttf, or .fnt with its picture
-  beside it), models_skybox_rendering (.png .bmp .tga: the raylib 6.2 build reads no .jpg or .hdr). Still missing:
+  beside it), models_skybox_rendering (.png .bmp: the raylib 6.2 build reads no .jpg, .hdr or .tga). Still missing:
   core_automation_events (the automation event calls). The hidden Python run drops files too:
   `run_example_xt.py NAME --drop PATH:FRAME`. Paths are passed back byte for byte; a path with letters outside
   Western European ones was not tried in LiveCode. **Checked on Windows by Claude: MSVC build (637 exports). Not yet:

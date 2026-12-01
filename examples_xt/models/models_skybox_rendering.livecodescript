@@ -4,7 +4,7 @@ script "models_skybox_rendering"
 -- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
 --
 -- What it shows: a skybox: a cube drawn around the camera with a cubemap texture (a cross-shaped picture cut into 6 faces), back faces and depth writes turned off (rlDisableBackfaceCulling, rlDisableDepthMask). H swaps to a panorama photo turned into a cubemap on the GPU by rlgl calls: a framebuffer, rlLoadTextureCubemap, and one rlLoadDrawCube per face (raylib's useHDR path).
--- Keys: W A S D and the mouse walk and look (first person); H swaps between the cross skybox and the panorama; drop one .png .bmp or .tga on the raylib window: a cross picture (or, after H, a panorama) becomes the sky.
+-- Keys: W A S D and the mouse walk and look (first person); H swaps between the cross skybox and the panorama; drop one .png or .bmp on the raylib window: a cross picture (or, after H, a panorama) becomes the sky.
 --       Esc or the raylib window's close box ends it; closing this small stack ends it too.
 --
 -- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
@@ -269,9 +269,9 @@ on xtExUpdate
    end if
    if xt3d_IsFileDropped() then
       put xt3d_LoadDroppedFiles() into tPaths
-      -- one file only, as raylib's C; its list is .png;.jpg;.hdr;.bmp;.tga, but the raylib 6.2 build of the
-      -- bridge reads no .jpg or .hdr
-      if the number of lines of tPaths = 1 and xt3d_IsFileExtension(tPaths, ".png;.bmp;.tga") then xtLoadSkybox tPaths
+      -- one file only, as raylib's C; its list is .png;.jpg;.hdr;.bmp;.tga, but raylib 6.2 as built (its default
+      -- config) reads no .jpg, .hdr or .tga (measured 1 Dec: a .tga gives "Data format not supported")
+      if the number of lines of tPaths = 1 and xt3d_IsFileExtension(tPaths, ".png;.bmp") then xtLoadSkybox tPaths
    end if
 end xtExUpdate
 
