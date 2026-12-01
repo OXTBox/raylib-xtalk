@@ -3,7 +3,11 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 6: BUILT, waits for his rebuild (1 Dec, branch `bridge-calls-6` here AND in `xtalk_py`; not merged, not pushed)
+## Round 6: DONE, MERGED + PUSHED (1 Dec, branch `bridge-calls-6` here AND in `xtalk_py`)
+
+He rebuilt the extension and ran all 6 in LiveCode 9.6.3 (1 Dec): "all examples work without any noticeable issue ...
+they look really good". He did not compare them with raylib's pictures (no unexpected behaviour seen). The 100,000-point
+cap was "a good call": at that size it gets slow, especially with DrawPoint3D. Merged into master / main and pushed on his word.
 
 His word: "Go". Mesh arrays as number lists (text), so a script reads a mesh and builds one the raylib way.
 - **3 helpers** (C in `xt3d_shim.c`, Python twins in `xtalk_py/xtalk/xt3d/helpers.py`):
@@ -321,7 +325,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1-5 are built, tested by him and merged; round 6 built 1 Dec and waits for his rebuild (see the top). Next after his word: round 7 (dropped files), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Next: round 7 (dropped files), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
