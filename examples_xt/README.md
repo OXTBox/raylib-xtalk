@@ -191,6 +191,15 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | text/text_font_sdf | a signed distance field font stays sharp when big | wheel, hold Space |
 | text/text_font_filters | point / bilinear / trilinear filters on a font atlas | wheel, 1 2 3, Left/Right |
 | text/text_3d_drawing | text as quads in 3D: waves, layers, typing | type, arrows, Home/End, Tab, F1-F3, click |
+| **round 5 (30 Nov): these 8 need the round-5 bridge (pixels in and out as bytes), so the rebuilt xt3d.dll** | | |
+| textures/textures_gif_player | an animated GIF, one frame at a time into one texture | Left/Right |
+| textures/textures_image_kernel | a cat sharpened, edge-found and blurred by 3x3 kernels | - |
+| textures/textures_raw_data | a raw picture file, and a checked texture made byte by byte in script | - |
+| models/models_first_person_maze | walk in a maze; the map picture's bytes say where the walls are | WASD + mouse |
+| textures/textures_image_processing | a picture processed on the CPU, its bytes round-tripped through the script | click, Up/Down |
+| textures/textures_cellular_automata | one-dimensional automata (rule 30 ...), new lines sent as bytes | click presets and bits |
+| textures/textures_screen_buffer | a fire made pixel by pixel, sent up as bytes each frame | - |
+| shaders/shaders_game_of_life | Conway's life on the GPU (2048 x 2048), patterns put in with UpdateTextureRec | buttons, drag, wheel |
 
 ## Files (pictures, models, shaders)
 

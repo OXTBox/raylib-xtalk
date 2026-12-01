@@ -74,8 +74,10 @@ static Matrix xt_matrix(float m0, float m1, float m2, float m3, float m4, float 
 
 /* One growable table per resource type. Slot 0 is a zeroed dummy so that an
  * invalid handle reaches raylib as an empty struct instead of a wild pointer. */
+static unsigned int xt_serial = 0;   /* every new handle gets the next number: tells a reused slot apart */
 #define XT_TABLE(T) \
     static T   *xt_tab_##T = NULL; \
+    static unsigned int *xt_ser_##T = NULL; \
     static char *xt_use_##T = NULL; \
     static int   xt_cap_##T = 0; \
     static void xt_grow_##T(int want) { \
@@ -84,6 +86,8 @@ static Matrix xt_matrix(float m0, float m1, float m2, float m3, float m4, float 
         while (cap < want) cap *= 2; \
         xt_tab_##T = (T *)realloc(xt_tab_##T, sizeof(T) * (size_t)cap); \
         xt_use_##T = (char *)realloc(xt_use_##T, (size_t)cap); \
+        xt_ser_##T = (unsigned int *)realloc(xt_ser_##T, sizeof(unsigned int) * (size_t)cap); \
+        memset(xt_ser_##T + xt_cap_##T, 0, sizeof(unsigned int) * (size_t)(cap - xt_cap_##T)); \
         memset(xt_tab_##T + xt_cap_##T, 0, sizeof(T) * (size_t)(cap - xt_cap_##T)); \
         memset(xt_use_##T + xt_cap_##T, 0, (size_t)(cap - xt_cap_##T)); \
         xt_cap_##T = cap; \
@@ -98,11 +102,14 @@ static Matrix xt_matrix(float m0, float m1, float m2, float m3, float m4, float 
         int h; \
         for (h = 1; h < xt_cap_##T; h++) if (!xt_use_##T[h]) break; \
         if (h == xt_cap_##T) xt_grow_##T(h + 1); \
-        xt_tab_##T[h] = v; xt_use_##T[h] = 1; \
+        xt_tab_##T[h] = v; xt_use_##T[h] = 1; xt_ser_##T[h] = ++xt_serial; \
         return h; \
     } \
     static void xt_free_##T(int h) { \
-        if (h > 0 && h < xt_cap_##T) { xt_use_##T[h] = 0; memset(&xt_tab_##T[h], 0, sizeof(T)); } \
+        if (h > 0 && h < xt_cap_##T) { xt_use_##T[h] = 0; xt_ser_##T[h] = 0; memset(&xt_tab_##T[h], 0, sizeof(T)); } \
+    } \
+    static inline unsigned int xt_serial_##T(int h) { \
+        return (h > 0 && h < xt_cap_##T && xt_use_##T[h]) ? xt_ser_##T[h] : 0; \
     } \
     static int xt_count_##T(void) { \
         int n = 0; for (int h = 1; h < xt_cap_##T; h++) n += xt_use_##T[h]; return n; \
@@ -885,4 +892,165 @@ XT3D_API int xt3d_HandleCount(const char *typeName)
     XT_CNT(AudioStream) XT_CNT(Camera3D) XT_CNT(Camera2D)
 #undef XT_CNT
     return -1;
+}
+
+/* --- pixels in and out (round 5 of x1-16)
+ * Bytes cross as LiveCode Data (a binary string in script): the .lcb passes a Data value in as
+ * pointer + length (MCDataGetBytePtr / MCDataGetLength), so a byte parameter is two C parameters
+ * here; the pointer is good only during the call, so every helper copies or uploads at once.
+ * Bytes out: the helper fills xt_bytes and returns it; the .lcb copies xt3d_BytesLength() bytes
+ * into a Data value (MCDataCreateWithBytes), as RenderTextureImageData does. */
+
+static unsigned char *xt_bytes = NULL;
+static int xt_bytes_len = 0;
+static unsigned char xt_no_bytes[4] = {0, 0, 0, 0};
+
+XT3D_API int xt3d_BytesLength(void) { return xt_bytes_len; }
+
+/* Pixels of an image as RGBA bytes (4 a pixel, top row first), as raylib's LoadImageColors */
+XT3D_API void *xt3d_LoadImageColors(int image)
+{
+    Image *im = xt_Image(image);
+    xt_bytes_len = 0;
+    if (!im->data || im->width <= 0 || im->height <= 0) return xt_no_bytes;
+    Color *c = LoadImageColors(*im);
+    if (!c) return xt_no_bytes;
+    int n = im->width * im->height * 4;
+    unsigned char *p = (unsigned char *)realloc(xt_bytes, (size_t)n);
+    if (!p) { UnloadImageColors(c); return xt_no_bytes; }
+    xt_bytes = p;
+    memcpy(xt_bytes, c, (size_t)n);
+    UnloadImageColors(c);
+    xt_bytes_len = n;
+    return xt_bytes;
+}
+
+/* A new image from bytes in a pixel format (7 = R8G8B8A8: 4 bytes r,g,b,a a pixel, top row first);
+ * 0 when there are fewer bytes than the picture needs. Copied into raylib's memory: UnloadImage frees it. */
+XT3D_API int xt3d_ImageFromBytes(int width, int height, int format, const unsigned char *data, int dataLen)
+{
+    if (width <= 0 || height <= 0) return 0;
+    int size = GetPixelDataSize(width, height, format);
+    if (size <= 0 || !data || dataLen < size) return 0;
+    void *p = MemAlloc((unsigned int)size);
+    if (!p) return 0;
+    memcpy(p, data, (size_t)size);
+    Image img;
+    img.data = p; img.width = width; img.height = height; img.mipmaps = 1; img.format = format;
+    return xt_new_Image(img);
+}
+
+/* UpdateTexture with bytes in the texture's own format (GetPixelDataSize of the whole texture);
+ * nothing happens when there are too few bytes (raylib would read past them) */
+XT3D_API void xt3d_UpdateTexture(int texture, const unsigned char *data, int dataLen)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    Texture *t = xt_Texture(texture);
+    if (!t->id) return;
+    int size = GetPixelDataSize(t->width, t->height, t->format);
+    if (size <= 0 || !data || dataLen < size) return;
+    UpdateTexture(*t, data);
+}
+
+static int xt_rec_inside(Texture *t, int x, int y, int w, int h)
+{
+    return w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= t->width && y + h <= t->height;
+}
+
+/* UpdateTextureRec: bytes for a w x h rectangle at x,y (inside the texture, the texture's format) */
+XT3D_API void xt3d_UpdateTextureRec(int texture, int x, int y, int w, int h, const unsigned char *data, int dataLen)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    Texture *t = xt_Texture(texture);
+    if (!t->id || !xt_rec_inside(t, x, y, w, h)) return;
+    int size = GetPixelDataSize(w, h, t->format);
+    if (size <= 0 || !data || dataLen < size) return;
+    UpdateTextureRec(*t, (Rectangle){ (float)x, (float)y, (float)w, (float)h }, data);
+}
+
+/* Images from LoadImageAnim: the frame count, the handle's serial number and the data pointer it came
+ * with. A handle that was unloaded (and its slot perhaps reused) or whose pixels were replaced (ImageFormat,
+ * ImageResize...) no longer matches and counts as one frame, so no frame is ever read past its memory. */
+#define XT_ANIM_MAX 64
+static struct { unsigned int serial; void *data; int frames; } xt_anim[XT_ANIM_MAX];
+
+static int xt_image_frames(int image, Image *im)
+{
+    unsigned int ser = xt_serial_Image(image);
+    if (!ser || !im->data) return 1;
+    for (int i = 0; i < XT_ANIM_MAX; i++)
+        if (xt_anim[i].serial == ser && xt_anim[i].data == im->data) return xt_anim[i].frames;
+    return 1;
+}
+
+/* LoadImageAnim: an animated GIF as one image whose frames follow each other in its data;
+ * answers image,frames ("0,0" when it fails). UnloadImage frees every frame. */
+XT3D_API int xt3d_LoadImageAnim(const char *fileName)
+{
+    int frames = 0;
+    Image img = LoadImageAnim(fileName, &frames);
+    if (!img.data) return xt_set("0,0");
+    if (frames < 1) frames = 1;
+    int h = xt_new_Image(img);
+    static int next = 0;   /* the oldest entry goes first: 64 GIFs alive at once is plenty */
+    xt_anim[next].serial = xt_serial_Image(h); xt_anim[next].data = img.data; xt_anim[next].frames = frames;
+    next = (next + 1) % XT_ANIM_MAX;
+    return xt_set("%d,%d", h, frames);
+}
+
+/* Upload size bytes of an image's pixels (src, in its format) into a texture rectangle,
+ * converting to the texture's format when the two differ */
+static void xt_upload(Texture *t, int x, int y, int w, int h, int format, const unsigned char *src)
+{
+    if (format == t->format) {
+        UpdateTextureRec(*t, (Rectangle){ (float)x, (float)y, (float)w, (float)h }, src);
+        return;
+    }
+    int size = GetPixelDataSize(w, h, format);
+    Image tmp;
+    tmp.data = MemAlloc((unsigned int)size);
+    if (!tmp.data) return;
+    memcpy(tmp.data, src, (size_t)size);
+    tmp.width = w; tmp.height = h; tmp.mipmaps = 1; tmp.format = format;
+    ImageFormat(&tmp, t->format);
+    if (tmp.format == t->format && tmp.data)   /* compressed formats cannot be made: then nothing */
+        UpdateTextureRec(*t, (Rectangle){ (float)x, (float)y, (float)w, (float)h }, tmp.data);
+    UnloadImage(tmp);
+}
+
+/* UpdateTexture(texture, image.data) for an image of the texture's size; frame picks a frame of a
+ * LoadImageAnim image (0 = the first, or any other image) */
+XT3D_API void xt3d_UpdateTextureFromImage(int texture, int image, int frame)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    Texture *t = xt_Texture(texture);
+    Image *im = xt_Image(image);
+    if (!t->id || !im->data || im->width != t->width || im->height != t->height) return;
+    if (frame < 0 || frame >= xt_image_frames(image, im)) return;
+    int size = GetPixelDataSize(im->width, im->height, im->format);
+    if (size <= 0) return;
+    xt_upload(t, 0, 0, im->width, im->height, im->format, (const unsigned char *)im->data + (size_t)frame * (size_t)size);
+}
+
+/* UpdateTextureRec(texture, {x, y, image.width, image.height}, image.data): the whole image at x,y,
+ * which must fit inside the texture */
+XT3D_API void xt3d_UpdateTextureRecFromImage(int texture, int x, int y, int image)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    Texture *t = xt_Texture(texture);
+    Image *im = xt_Image(image);
+    if (!t->id || !im->data || !xt_rec_inside(t, x, y, im->width, im->height)) return;
+    if (GetPixelDataSize(im->width, im->height, im->format) <= 0) return;
+    xt_upload(t, x, y, im->width, im->height, im->format, (const unsigned char *)im->data);
+}
+
+/* ImageKernelConvolution with the kernel as a number list (9 numbers = 3x3, 25 = 5x5 ...) */
+XT3D_API void xt3d_ImageKernelConvolution(int image, const char *kernel)
+{
+    Image *im = xt_Image(image);
+    if (!im->data) return;
+    float *k = NULL;
+    int n = xt_parse_floats(kernel, &k);
+    if (n > 0) ImageKernelConvolution(im, k, n);
+    free(k);
 }

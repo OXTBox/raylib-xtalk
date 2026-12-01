@@ -1,0 +1,158 @@
+name: textures_cellular_automata
+shows: a one-dimensional cellular automaton (Wolfram's elementary rules) growing down the screen, four lines a frame; each new line is made in script and sent to the texture as bytes (UpdateTextureRec).
+keys: click a preset rule (top left) or a rule bit (top right) to change the rule.
+---
+constant kImageW = 800
+constant kImageH = 400
+constant kRuleX = 585
+constant kRuleY = 10
+constant kRuleSpacing = 15
+constant kRuleGroupSpacing = 50
+constant kRuleSize = 14
+constant kRuleInner = 10
+constant kPresetW = 42
+constant kPresetH = 22
+constant kLinesPerFrame = 4
+
+local sTexture, sRule, sLine, sPresets, sPrev, sBlack, sWhite, sClear, sMouseCell
+
+-- the picture starts again: all RAYWHITE but the top centre pixel, BLACK
+on resetImage
+   local tTop
+   put sClear into tTop
+   xt3d_UpdateTexture sTexture, tTop
+   xt3d_UpdateTextureRec sTexture, kImageW div 2, 0, 1, 1, sBlack
+   -- the state of the line above, one char a cell (1 = black)
+   put empty into sPrev
+   repeat kImageW times
+      put "0" after sPrev
+   end repeat
+   put "1" into char kImageW div 2 + 1 of sPrev
+   put 1 into sLine
+end resetImage
+
+on xtExSetup
+   local tImage
+   xt3d_InitWindow 800, 450, "raylib [textures] example - cellular automata (xTalk)"
+   -- the texture that shows the automaton; raylib's C keeps an Image and reads and draws its pixels one
+   -- by one (four bridge calls a pixel here); the cells live in script instead and each new line goes up as bytes
+   put xt3d_GenImageColor(kImageW, kImageH, 245,245,245,255) into tImage   -- RAYWHITE
+   put xt3d_LoadTextureFromImage(tImage) into sTexture
+   put xt3d_LoadImageColors(tImage) into sClear   -- a whole white picture as bytes, to start again with
+   xt3d_UnloadImage tImage
+   put numToByte(0) & numToByte(0) & numToByte(0) & numToByte(255) into sBlack   -- BLACK, r,g,b,a
+   put numToByte(245) & numToByte(245) & numToByte(245) & numToByte(255) into sWhite   -- RAYWHITE
+   put "18,30,60,86,102,124,126,150,182,225" into sPresets   -- some interesting rules
+   put 30 into sRule   -- the starting rule
+   resetImage
+end xtExSetup
+
+-- the next line from the line above: each cell looks at the three above it (left 4, centre 2, right 1) and
+-- the rule's bit of that number says black or white; the two edge cells are never computed (always white)
+function computeLine pLine
+   local tBit, tNext, tBytes, tV
+   repeat with b = 0 to 7
+      put ((sRule bitAnd (2 ^ b)) > 0) into tBit[b]
+   end repeat
+   put "0" into tNext
+   put sWhite into tBytes
+   repeat with i = 2 to kImageW - 1
+      put 4 * char i - 1 of sPrev + 2 * char i of sPrev + char i + 1 of sPrev into tV
+      if tBit[tV] then
+         put "1" after tNext
+         put sBlack after tBytes
+      else
+         put "0" after tNext
+         put sWhite after tBytes
+      end if
+   end repeat
+   put "0" after tNext
+   put sWhite after tBytes
+   put tNext into sPrev
+   return tBytes
+end computeLine
+
+on xtExUpdate
+   local tMouse, tMX, tMY, tCX, tCY, tBytes, tCount
+   put xt3d_GetMousePosition() into tMouse
+   put item 1 of tMouse into tMX
+   put item 2 of tMouse into tMY
+   put -1 into sMouseCell   -- -1 outside every button; 0-7 rule cells; 8 and up the presets
+   repeat with i = 0 to 7
+      put kRuleX - kRuleGroupSpacing * i + kRuleSpacing into tCX
+      put kRuleY + kRuleSpacing into tCY
+      if tMX >= tCX and tMX <= tCX + kRuleSize and tMY >= tCY and tMY <= tCY + kRuleSize then
+         put i into sMouseCell
+         exit repeat
+      end if
+   end repeat
+   if sMouseCell < 0 then
+      repeat with i = 0 to the number of items of sPresets - 1
+         put 4 + (kPresetW + 2) * (i div 2) into tCX
+         put 2 + (kPresetH + 2) * (i mod 2) into tCY
+         if tMX >= tCX and tMX <= tCX + kPresetW and tMY >= tCY and tMY <= tCY + kPresetH then
+            put i + 8 into sMouseCell
+            exit repeat
+         end if
+      end repeat
+   end if
+   if xt3d_IsMouseButtonPressed(0) and sMouseCell >= 0 then   -- MOUSE_BUTTON_LEFT
+      -- the rule changes by a preset or by flipping one bit
+      if sMouseCell < 8 then
+         put sRule bitXor (2 ^ sMouseCell) into sRule
+      else
+         put item sMouseCell - 7 of sPresets into sRule
+      end if
+      resetImage
+   end if
+   -- the next lines, sent to the texture together (4 lines, 800 pixels, 4 bytes a pixel)
+   if sLine < kImageH then
+      put 0 into tCount
+      repeat with i = 0 to kLinesPerFrame - 1
+         if sLine + i >= kImageH then exit repeat
+         put computeLine(sLine + i) after tBytes
+         add 1 to tCount
+      end repeat
+      xt3d_UpdateTextureRec sTexture, 0, sLine, kImageW, tCount, tBytes
+      add kLinesPerFrame to sLine
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tX
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture sTexture, 0, 450 - kImageH, 255,255,255,255
+   -- the presets
+   repeat with i = 0 to the number of items of sPresets - 1
+      xt3d_DrawText item i + 1 of sPresets, 8 + (kPresetW + 2) * (i div 2), 4 + (kPresetH + 2) * (i mod 2), 20, 130,130,130,255   -- GRAY
+      xt3d_DrawRectangleLines 4 + (kPresetW + 2) * (i div 2), 2 + (kPresetH + 2) * (i mod 2), kPresetW, kPresetH, 0,121,241,255   -- BLUE
+      if sMouseCell = i + 8 then
+         xt3d_DrawRectangleLinesEx 2 + (kPresetW + 2) * (i div 2), (kPresetH + 2) * (i mod 2), kPresetW + 4, kPresetH + 4, 3, 230,41,55,255   -- RED
+      end if
+   end repeat
+   -- the rule bits
+   repeat with i = 0 to 7
+      put kRuleX - kRuleGroupSpacing * i into tX
+      -- the three input cells
+      repeat with j = 0 to 2
+         xt3d_DrawRectangleLines tX + kRuleSpacing * j, kRuleY, kRuleSize, kRuleSize, 130,130,130,255   -- GRAY
+         if (i bitAnd (4 div (2 ^ j))) > 0 then
+            xt3d_DrawRectangle tX + 2 + kRuleSpacing * j, kRuleY + 2, kRuleInner, kRuleInner, 0,0,0,255   -- BLACK
+         end if
+      end repeat
+      -- the output cell
+      xt3d_DrawRectangleLines tX + kRuleSpacing, kRuleY + kRuleSpacing, kRuleSize, kRuleSize, 0,121,241,255   -- BLUE
+      if (sRule bitAnd (2 ^ i)) > 0 then
+         xt3d_DrawRectangle tX + 2 + kRuleSpacing, kRuleY + 2 + kRuleSpacing, kRuleInner, kRuleInner, 0,0,0,255
+      end if
+      if sMouseCell = i then
+         xt3d_DrawRectangleLinesEx tX + kRuleSpacing - 2, kRuleY + kRuleSpacing - 2, kRuleSize + 4, kRuleSize + 4, 3, 230,41,55,255   -- RED
+      end if
+   end repeat
+   xt3d_DrawText "RULE: " & sRule, kRuleX + kRuleSpacing * 4, kRuleY + 1, 30, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   put 0 into sTexture
+end xtExFree

@@ -48,6 +48,10 @@ LIVECODE_DOES = {
     'GetCodepoint': 'a codepoint list (xt3d_LoadCodepoints)', 'GetCodepointNext': 'a codepoint list (xt3d_LoadCodepoints)',
     'GetCodepointPrevious': 'a codepoint list (xt3d_LoadCodepoints)', 'LoadFontData': 'xt3d_LoadFontAtlas',
     'GenImageFontAtlas': 'xt3d_LoadFontAtlas', 'UnloadFontData': '-',
+    # round 5 (30 Nov): pixels in and out, as bytes (LiveCode Data)
+    'LoadImageColors': 'xt3d_LoadImageColors (bytes)', 'UnloadImageColors': '-', 'UpdateTexture': 'xt3d_UpdateTexture (bytes) / FromImage',
+    'UpdateTextureRec': 'xt3d_UpdateTextureRec (bytes) / RecFromImage', 'LoadImageAnim': 'xt3d_LoadImageAnim (image,frames)',
+    'ImageKernelConvolution': 'xt3d_ImageKernelConvolution (number list)',
 }
 C_STD = set('''printf sprintf snprintf fprintf puts malloc calloc realloc free memcpy memset memmove strcpy strncpy strcat
 strlen strcmp strncmp strstr strchr strtok atoi atof sinf cosf tanf sqrtf powf fabsf fabs floorf ceilf roundf fmodf
@@ -61,7 +65,7 @@ FIELDS = [  # (regex on the code, label, verdict)
     (r'\.(?:vertices|texcoords|normals|indices|colors|tangents|animVertices|animNormals|boneIds|boneWeights)\b', 'mesh vertex arrays', 'missing'),
     (r'\.(?:glyphs|recs)\b', 'font glyphs / recs (FontGlyph)', 'ok'),
     (r'\.baseSize\b', 'font.baseSize (FontInfo)', 'ok'),
-    (r'\b(?:image|img|im|screen|canvas|pixels)\w*\.data\b|\(\s*Color\s*\*\s*\)', 'image pixel data', 'missing'),
+    (r'\b(?:image|img|im|screen|canvas|pixels)\w*\.data\b|\(\s*Color\s*\*\s*\)', 'image pixel data (bytes: LoadImageColors, ImageFromBytes, UpdateTexture)', 'ok'),
     (r'\.maps\s*\[[^\]]*\]\s*\.value\b', 'material map value', 'missing'),
     (r'\.(?:bones|framePoses|bindPose)\b', 'skeleton bones / poses', 'missing'),
     (r'\.looping\b', 'music.looping', 'missing'),
@@ -157,6 +161,8 @@ def main(argv):
                     (fields_ok if verdict == 'ok' else fields_missing).append(label)
             for f in fields_missing:
                 missing['field: ' + f] = 'struct field'
+            if re.search(r'\bmsf_gif_', code):   # a GIF writer bundled beside the example, not raylib: not in the DLL
+                missing['msf_gif (GIF writer library)'] = 'library'
             n = len(body_lines)
             size = 'S' if n < 70 else 'M' if n < 150 else 'L' if n < 300 else 'XL'
             tier = 'missing' if missing else ('xtalk' if xtalk else 'yes')

@@ -1,0 +1,113 @@
+name: textures_image_processing
+shows: a picture changed on the CPU (grayscale, tint, invert, contrast, brightness, blur, flips); its pixels come back to the script as bytes (LoadImageColors) and go up into the texture again (UpdateTexture).
+keys: click a process, or Up / Down to step through them.
+---
+constant kProcesses = 9
+
+local sImOrigin, sImCopy, sTexture, sCurrent, sReload, sHover, sNames
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - image processing (xTalk)"
+   put xt3d_LoadImage(xtExResource("parrots.png")) into sImOrigin   -- in CPU memory (RAM)
+   xt3d_ImageFormat sImOrigin, 7   -- RGBA 32 bit (PIXELFORMAT_UNCOMPRESSED_R8G8B8A8): what the texture update needs
+   put xt3d_LoadTextureFromImage(sImOrigin) into sTexture   -- to the GPU (VRAM)
+   put xt3d_ImageCopy(sImOrigin) into sImCopy
+   put "NO PROCESSING,COLOR GRAYSCALE,COLOR TINT,COLOR INVERT,COLOR CONTRAST,COLOR BRIGHTNESS,GAUSSIAN BLUR," & \
+         "FLIP VERTICAL,FLIP HORIZONTAL" into sNames
+   put 0 into sCurrent   -- NONE
+   put false into sReload
+   put -1 into sHover
+end xtExSetup
+
+on xtExUpdate
+   local tMouse, tPixels
+   -- the toggle group, by mouse: buttons 150 x 30 at 40, 50 + 32 * i
+   put xt3d_GetMousePosition() into tMouse
+   put -1 into sHover
+   repeat with i = 0 to kProcesses - 1
+      if xt3d_CheckCollisionPointRec(item 1 of tMouse, item 2 of tMouse, 40, 50 + 32 * i, 150, 30) then
+         put i into sHover
+         if xt3d_IsMouseButtonReleased(0) then   -- MOUSE_BUTTON_LEFT
+            put i into sCurrent
+            put true into sReload
+         end if
+         exit repeat
+      end if
+   end repeat
+   -- and by keyboard
+   if xt3d_IsKeyPressed(264) then   -- KEY_DOWN
+      add 1 to sCurrent
+      if sCurrent > kProcesses - 1 then put 0 into sCurrent
+      put true into sReload
+   else if xt3d_IsKeyPressed(265) then   -- KEY_UP
+      subtract 1 from sCurrent
+      if sCurrent < 0 then put kProcesses - 1 into sCurrent
+      put true into sReload
+   end if
+   if sReload then
+      xt3d_UnloadImage sImCopy   -- the old copy goes
+      put xt3d_ImageCopy(sImOrigin) into sImCopy   -- a fresh copy of the original
+      -- image processing on the CPU is costly; for every frame it belongs in a shader
+      switch sCurrent
+         case 1
+            xt3d_ImageColorGrayscale sImCopy
+            break
+         case 2
+            xt3d_ImageColorTint sImCopy, 0,228,48,255   -- GREEN
+            break
+         case 3
+            xt3d_ImageColorInvert sImCopy
+            break
+         case 4
+            xt3d_ImageColorContrast sImCopy, -40
+            break
+         case 5
+            xt3d_ImageColorBrightness sImCopy, -80
+            break
+         case 6
+            xt3d_ImageBlurGaussian sImCopy, 10
+            break
+         case 7
+            xt3d_ImageFlipVertical sImCopy
+            break
+         case 8
+            xt3d_ImageFlipHorizontal sImCopy
+            break
+      end switch
+      put xt3d_LoadImageColors(sImCopy) into tPixels   -- the pixels as bytes, r,g,b,a (RGBA 32 bit)
+      xt3d_UpdateTexture sTexture, tPixels   -- the texture gets them
+      put false into sReload
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tName, tOn, tW, tH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "IMAGE PROCESSING:", 40, 30, 10, 80,80,80,255   -- DARKGRAY
+   repeat with i = 0 to kProcesses - 1
+      put item i + 1 of sNames into tName
+      put (i = sCurrent or i = sHover) into tOn
+      if tOn then
+         xt3d_DrawRectangle 40, 50 + 32 * i, 150, 30, 102,191,255,255   -- SKYBLUE
+         xt3d_DrawRectangleLines 40, 50 + 32 * i, 150, 30, 0,121,241,255   -- BLUE
+         xt3d_DrawText tName, trunc(40 + 150 / 2 - xt3d_MeasureText(tName, 10) / 2), 50 + 32 * i + 11, 10, 0,82,172,255   -- DARKBLUE
+      else
+         xt3d_DrawRectangle 40, 50 + 32 * i, 150, 30, 200,200,200,255   -- LIGHTGRAY
+         xt3d_DrawRectangleLines 40, 50 + 32 * i, 150, 30, 130,130,130,255   -- GRAY
+         xt3d_DrawText tName, trunc(40 + 150 / 2 - xt3d_MeasureText(tName, 10) / 2), 50 + 32 * i + 11, 10, 80,80,80,255   -- DARKGRAY
+      end if
+   end repeat
+   put item 2 of xt3d_TextureInfo(sTexture) into tW
+   put item 3 of xt3d_TextureInfo(sTexture) into tH
+   xt3d_DrawTexture sTexture, 800 - tW - 60, 450 div 2 - tH div 2, 255,255,255,255
+   xt3d_DrawRectangleLines 800 - tW - 60, 450 div 2 - tH div 2, tW, tH, 0,0,0,255   -- BLACK
+end xtExDraw
+
+on xtExFree
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   if sImOrigin > 0 then xt3d_UnloadImage sImOrigin
+   if sImCopy > 0 then xt3d_UnloadImage sImCopy
+   put 0 into sTexture
+   put 0 into sImOrigin
+   put 0 into sImCopy
+end xtExFree

@@ -7,6 +7,11 @@ metadata version is "0.1.0"
 
 use com.livecode.foreign
 
+-- Bytes (Data) in and out: the engine's own Data calls, as LiveCode's and OXT's extensions use them
+private foreign handler MCDataCreateWithBytes(in pBytes as Pointer, in pCount as LCUIndex, out rData as Data) returns CBool binds to "<builtin>"
+private foreign handler MCDataGetBytePtr(in pData as Data) returns Pointer binds to "<builtin>"
+private foreign handler MCDataGetLength(in pData as Data) returns LCUIndex binds to "<builtin>"
+
 -- Text results: the C side writes into its own buffer and returns the length;
 -- this reads the bytes back one at a time. No C string ever crosses the boundary.
 private handler xtResult(in pLength as Number) returns String
@@ -4483,6 +4488,75 @@ public handler xt3d_MeshSetVboId(in pMesh as Number, in pIndex as Number, in pId
 	end unsafe
 end handler
 
+private foreign handler _xt3d_BytesLength() returns CInt binds to "c:xt3d>xt3d_BytesLength!cdecl"
+public handler xt3d_BytesLength() returns Number
+	unsafe
+		return _xt3d_BytesLength()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_LoadImageColors(in p0 as CInt) returns Pointer binds to "c:xt3d>xt3d_LoadImageColors!cdecl"
+public handler xt3d_LoadImageColors(in pImage as Number) returns Data
+	variable tPtr as Pointer
+	variable tData as Data
+	unsafe
+		put _xt3d_LoadImageColors(pImage) into tPtr
+		MCDataCreateWithBytes(tPtr, _xt3d_BytesLength(), tData)
+	end unsafe
+	return tData
+end handler
+
+private foreign handler _xt3d_ImageFromBytes(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as Pointer, in p3Len as CInt) returns CInt binds to "c:xt3d>xt3d_ImageFromBytes!cdecl"
+public handler xt3d_ImageFromBytes(in pWidth as Number, in pHeight as Number, in pFormat as Number, in pData as Data) returns Number
+	unsafe
+		return _xt3d_ImageFromBytes(pWidth, pHeight, pFormat, MCDataGetBytePtr(pData), MCDataGetLength(pData))
+	end unsafe
+end handler
+
+private foreign handler _xt3d_UpdateTexture(in p0 as CInt, in p1 as Pointer, in p1Len as CInt) returns nothing binds to "c:xt3d>xt3d_UpdateTexture!cdecl"
+public handler xt3d_UpdateTexture(in pTexture as Number, in pData as Data) returns nothing
+	unsafe
+		_xt3d_UpdateTexture(pTexture, MCDataGetBytePtr(pData), MCDataGetLength(pData))
+	end unsafe
+end handler
+
+private foreign handler _xt3d_UpdateTextureRec(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt, in p4 as CInt, in p5 as Pointer, in p5Len as CInt) returns nothing binds to "c:xt3d>xt3d_UpdateTextureRec!cdecl"
+public handler xt3d_UpdateTextureRec(in pTexture as Number, in pX as Number, in pY as Number, in pWidth as Number, in pHeight as Number, in pData as Data) returns nothing
+	unsafe
+		_xt3d_UpdateTextureRec(pTexture, pX, pY, pWidth, pHeight, MCDataGetBytePtr(pData), MCDataGetLength(pData))
+	end unsafe
+end handler
+
+private foreign handler _xt3d_LoadImageAnim(in p0 as ZStringNative) returns CInt binds to "c:xt3d>xt3d_LoadImageAnim!cdecl"
+public handler xt3d_LoadImageAnim(in pFileName as String) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_LoadImageAnim(pFileName) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_UpdateTextureFromImage(in p0 as CInt, in p1 as CInt, in p2 as CInt) returns nothing binds to "c:xt3d>xt3d_UpdateTextureFromImage!cdecl"
+public handler xt3d_UpdateTextureFromImage(in pTexture as Number, in pImage as Number, in pFrame as Number) returns nothing
+	unsafe
+		_xt3d_UpdateTextureFromImage(pTexture, pImage, pFrame)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_UpdateTextureRecFromImage(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt) returns nothing binds to "c:xt3d>xt3d_UpdateTextureRecFromImage!cdecl"
+public handler xt3d_UpdateTextureRecFromImage(in pTexture as Number, in pX as Number, in pY as Number, in pImage as Number) returns nothing
+	unsafe
+		_xt3d_UpdateTextureRecFromImage(pTexture, pX, pY, pImage)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_ImageKernelConvolution(in p0 as CInt, in p1 as ZStringNative) returns nothing binds to "c:xt3d>xt3d_ImageKernelConvolution!cdecl"
+public handler xt3d_ImageKernelConvolution(in pImage as Number, in pKernel as String) returns nothing
+	unsafe
+		_xt3d_ImageKernelConvolution(pImage, pKernel)
+	end unsafe
+end handler
+
 private foreign handler _xt3d_ResultLength() returns CInt binds to "c:xt3d>xt3d_ResultLength!cdecl"
 public handler xt3d_ResultLength() returns Number
 	unsafe
@@ -4512,8 +4586,6 @@ public handler xt3d_HandleCount(in pTypeName as String) returns Number
 end handler
 
 -- Frame transfer: copies the latest converted frame into a Data value for "set the imageData of image"
-private foreign handler MCDataCreateWithBytes(in pBytes as Pointer, in pCount as LCUIndex, out rData as Data) returns CBool binds to "<builtin>"
-
 public handler xt3d_RenderTextureImageData(in pTarget as Number) returns Data
 	variable tPtr as Pointer
 	variable tData as Data
