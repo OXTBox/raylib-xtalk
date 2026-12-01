@@ -1,0 +1,59 @@
+name: shaders_palette_switch
+shows: one grey picture shown through three colour palettes: the shader reads each grey level as a palette index; the palette (8 colours of 3 numbers) goes to it as a uniform array with xt3d_SetShaderValueV.
+keys: Left / Right change the palette.
+---
+local sShader, sPaletteLoc, sCurrent
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - palette switch (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/palette_switch.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "palette") into sPaletteLoc
+   put 0 into sCurrent
+end xtExSetup
+
+-- the three palettes, 8 colours of r g b (0-255) each
+function xtPalette p
+   switch p
+      case 0   -- 3-BIT RGB
+         return "0,0,0, 255,0,0, 0,255,0, 0,0,255, 0,255,255, 255,0,255, 255,255,0, 255,255,255"
+      case 1   -- AMMO-8 (GameBoy-like)
+         return "4,12,6, 17,35,24, 30,58,41, 48,93,66, 77,128,97, 137,162,87, 190,220,127, 238,255,204"
+      default  -- RKBV (2-strip film)
+         return "21,25,26, 138,76,88, 217,98,117, 230,184,193, 69,107,115, 75,151,166, 165,189,194, 255,245,247"
+   end switch
+end xtPalette
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(262) then        -- KEY_RIGHT
+      add 1 to sCurrent
+   else if xt3d_IsKeyPressed(263) then   -- KEY_LEFT
+      subtract 1 from sCurrent
+   end if
+   if sCurrent >= 3 then
+      put 0 into sCurrent
+   else if sCurrent < 0 then
+      put 2 into sCurrent
+   end if
+   xt3d_SetShaderValueV sShader, sPaletteLoc, 6, xtPalette(sCurrent)   -- SHADER_UNIFORM_IVEC3, 8 of them
+end xtExUpdate
+
+on xtExDraw
+   local i, tLine
+   put 450 div 8 into tLine
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   repeat with i = 0 to 7
+      xt3d_DrawRectangle 0, tLine * i, xt3d_GetScreenWidth(), tLine, i, i, i, 255   -- grey level i = palette index i
+   end repeat
+   xt3d_EndShaderMode
+   xt3d_DrawText "< >", 10, 10, 30, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawText "CURRENT PALETTE:", 60, 15, 20, 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText line (sCurrent + 1) of ("3-BIT RGB" & cr & "AMMO-8 (GameBoy-like)" & cr & "RKBV (2-strip film)"), 300, 15, 20, 230,41,55,255   -- RED
+   xt3d_DrawFPS 700, 15
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   put 0 into sShader
+end xtExFree
