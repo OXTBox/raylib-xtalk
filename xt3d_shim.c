@@ -350,6 +350,56 @@ XT3D_API void xt3d_SetShaderValueInt(int shader, int locIndex, int value)
     SetShaderValue(*xt_Shader(shader), locIndex, &value, SHADER_UNIFORM_INT);
 }
 
+static int xt_parse_floats(const char *text, float **out);
+
+/* Uniform arrays: numbers in a text list (commas, spaces or line breaks), as many
+ * as the type needs per element times the element count. uniformType is raylib's
+ * ShaderUniformDataType (0 float .. 3 vec4, 4 int .. 7 ivec4, 8 uint .. 11 uivec4,
+ * 12 sampler2d). A short last element is dropped. */
+XT3D_API void xt3d_SetShaderValueV(int shader, int locIndex, int uniformType, const char *numbers)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    if (uniformType < SHADER_UNIFORM_FLOAT || uniformType > SHADER_UNIFORM_SAMPLER2D) return;
+    int comps = uniformType == SHADER_UNIFORM_SAMPLER2D ? 1 : (uniformType % 4) + 1;
+    float *f = NULL;
+    int n = xt_parse_floats(numbers, &f);
+    int count = n / comps;
+    if (count > 0) {
+        if (uniformType <= SHADER_UNIFORM_VEC4) {
+            SetShaderValueV(*xt_Shader(shader), locIndex, f, uniformType, count);
+        } else {
+            int *iv = (int *)malloc(sizeof(int) * (size_t)(count * comps));
+            if (iv) {
+                for (int i = 0; i < count * comps; i++) iv[i] = (int)f[i];   /* uint shares the int bit pattern */
+                SetShaderValueV(*xt_Shader(shader), locIndex, iv, uniformType, count);
+                free(iv);
+            }
+        }
+    }
+    free(f);
+}
+
+/* shader.locs[locIndex] = location (raylib's ShaderLocationIndex: 0 vertex position ..
+ * 9 matrix model, 11 vector view (camera position), 12 colour diffuse .. 15 map albedo,
+ * 17 map normal ...). The default shader's locations are shared by everything raylib
+ * draws, so they are never changed here. */
+XT3D_API void xt3d_ShaderSetLocation(int shader, int locIndex, int location)
+{
+    if (!IsWindowReady()) return;   /* no window: no default shader to compare with */
+    Shader *s = xt_Shader(shader);
+    if (!s->locs || locIndex < 0 || locIndex >= RL_MAX_SHADER_LOCATIONS) return;
+    if (s->locs == rlGetShaderLocsDefault()) return;
+    s->locs[locIndex] = location;
+}
+
+/* --- font fields */
+
+XT3D_API int xt3d_FontInfo(int font)
+{
+    Font *f = xt_Font(font);
+    return xt_set("%d,%d,%d", f->baseSize, f->glyphCount, f->glyphPadding);
+}
+
 /* --- picking */
 
 XT3D_API int xt3d_GetRayCollisionModel(float ray_px, float ray_py, float ray_pz,
