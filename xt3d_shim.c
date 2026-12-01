@@ -418,6 +418,21 @@ XT3D_API void xt3d_rlVertexList(int dims, const char *numbers)
     free(f);
 }
 
+/* Textured vertices in one call: every 5 numbers u,v,x,y,z of the list are one rlTexCoord2f + rlVertex3f (round 4, for
+ * glyph quads: a string of text is one call instead of ten a letter). The caller does rlBegin / rlEnd, rlSetTexture,
+ * colour and normal, as raylib's C does. */
+XT3D_API void xt3d_rlTexturedVertexList(const char *numbers)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    float *f = NULL;
+    int n = xt_parse_floats(numbers, &f) / 5;
+    for (int i = 0; i < n; i++) {
+        rlTexCoord2f(f[5*i], f[5*i + 1]);
+        rlVertex3f(f[5*i + 2], f[5*i + 3], f[5*i + 4]);
+    }
+    free(f);
+}
+
 /* --- rlgl round 3: framebuffers, texture slots, vertex buffers (x1-16, 30 Nov late night).
  * The plain rl* calls are generated; these take what LCB cannot pass (a data pointer), or reach GL ids that
  * live inside raylib's structs (shader.id, mesh.vaoId, a RenderTexture built by hand from ids). */
@@ -531,6 +546,98 @@ XT3D_API int xt3d_FontInfo(int font)
 {
     Font *f = xt_Font(font);
     return xt_set("%d,%d,%d", f->baseSize, f->glyphCount, f->glyphPadding);
+}
+
+/* --- fonts with chosen characters (x1-16 round 4, 30 Nov late night) */
+
+/* a number list of codepoints as an int array; NULL and 0 for an empty list (raylib then takes its 95 ASCII) */
+static int xt_parse_ints(const char *numbers, int **out)
+{
+    float *f = NULL;
+    int n = xt_parse_floats(numbers, &f);   /* a float holds every codepoint (up to 0x10FFFF) exactly */
+    int *v = NULL;
+    if (n > 0) {
+        v = (int *)malloc(sizeof(int) * (size_t)n);
+        if (v) for (int i = 0; i < n; i++) v[i] = (int)f[i];
+        else n = 0;
+    }
+    free(f);
+    *out = v;
+    return n;
+}
+
+/* LoadFontEx with the codepoints as a number list ("" = raylib's default 95 characters) */
+XT3D_API int xt3d_LoadFontEx(const char *fileName, int fontSize, const char *codepoints)
+{
+    if (!IsWindowReady()) return 0;   /* the atlas is a GPU texture */
+    int *cp = NULL;
+    int n = xt_parse_ints(codepoints, &cp);
+    Font font = LoadFontEx(fileName, fontSize, cp, n);
+    free(cp);
+    return xt_new_Font(font);
+}
+
+/* LoadCodepoints: every codepoint of a UTF-8 text as a number list (the text result holds up to about 1100) */
+XT3D_API int xt3d_LoadCodepoints(const char *text)
+{
+    int count = 0;
+    int *cp = LoadCodepoints(text ? text : "", &count);
+    int len = 0;
+    xt_result[0] = 0;
+    for (int i = 0; i < count; i++) {
+        char item[16];
+        int k = snprintf(item, sizeof item, i ? ",%d" : "%d", cp[i]);
+        if (len + k >= XT_RESULT_MAX) break;   /* whole numbers only */
+        memcpy(xt_result + len, item, (size_t)k);
+        len += k;
+    }
+    xt_result[len] = 0;
+    xt_result_len = len;
+    UnloadCodepoints(cp);
+    return len;
+}
+
+/* one glyph of a font by its index (GetGlyphIndex gives it): font.glyphs[index] and font.recs[index] as
+ * value,offsetX,offsetY,advanceX,recX,recY,recWidth,recHeight; "" for an index outside the font */
+XT3D_API int xt3d_FontGlyph(int font, int index)
+{
+    Font *f = xt_Font(font);
+    if (!f->glyphs || !f->recs || index < 0 || index >= f->glyphCount) return xt_set("%s", "");
+    GlyphInfo *g = &f->glyphs[index];
+    Rectangle *r = &f->recs[index];
+    return xt_set("%d,%d,%d,%d,%.9g,%.9g,%.9g,%.9g", g->value, g->offsetX, g->offsetY, g->advanceX,
+                  (double)r->x, (double)r->y, (double)r->width, (double)r->height);
+}
+
+/* Borrowed texture handle for a font's atlas (font.texture); do not unload: UnloadFont frees it */
+XT3D_API int xt3d_FontGetTexture(int font)
+{
+    return xt_new_Texture(xt_Font(font)->texture);
+}
+
+/* A font built the long way, as raylib's font SDF example does: LoadFileData, LoadFontData (fontType 0 default,
+ * 1 bitmap, 2 SDF), GenImageFontAtlas (padding, packMethod 0 simple / 1 skyline), LoadTextureFromImage.
+ * glyphPadding stays 0, as in the example. UnloadFont frees it. */
+XT3D_API int xt3d_LoadFontAtlas(const char *fileName, int fontSize, const char *codepoints, int fontType,
+                                int padding, int packMethod)
+{
+    if (!IsWindowReady()) return 0;
+    int dataSize = 0;
+    unsigned char *data = LoadFileData(fileName, &dataSize);
+    if (!data) return 0;
+    int *cp = NULL;
+    int n = xt_parse_ints(codepoints, &cp);
+    Font font = { 0 };
+    font.baseSize = fontSize;
+    font.glyphCount = n > 0 ? n : 95;
+    font.glyphs = LoadFontData(data, dataSize, fontSize, cp, n, fontType, &font.glyphCount);
+    free(cp);
+    UnloadFileData(data);
+    if (!font.glyphs) return 0;
+    Image atlas = GenImageFontAtlas(font.glyphs, &font.recs, font.glyphCount, fontSize, padding, packMethod);
+    font.texture = LoadTextureFromImage(atlas);
+    UnloadImage(atlas);
+    return xt_new_Font(font);
 }
 
 /* --- picking */

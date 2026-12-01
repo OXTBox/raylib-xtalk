@@ -1,0 +1,56 @@
+name: text_font_loading
+shows: the same text in two fonts: an AngelCode BMFont (a picture of letters + a .fnt list) and a TTF font made at size 32 with 250 characters (xt3d_LoadFontEx with a codepoint list), including Latin-1 letters such as accents.
+keys: hold Space to show the TTF font.
+---
+local sFontBm, sFontTtf, sMsg
+
+on xtExSetup
+   local i, tCodes
+   xt3d_InitWindow 800, 450, "raylib [text] example - font loading (xTalk)"
+   xt3d_ClearWindowState 128
+   -- the message: ! to ~, then the Latin-1 letters from inverted ? (191) to y with diaeresis (255), in 5 lines;
+   -- built from numbers so this file stays plain ASCII, then sent to raylib as UTF-8
+   repeat with i = 33 to 126
+      put numToCodepoint(i) after sMsg
+      if i = 73 or i = 109 then put return after sMsg   -- after I and m
+   end repeat
+   repeat with i = 191 to 255
+      put numToCodepoint(i) after sMsg
+      if i = 210 or i = 246 then put return after sMsg   -- after O grave and o diaeresis
+   end repeat
+   put textEncode(sMsg, "UTF-8") into sMsg
+
+   -- a .fnt names its picture (pixantiqua.png) and raylib looks beside the .fnt: fetch the picture first, so that a
+   -- copy made on Windows (xtExResource copies \\wsl$ files to the temporary folder) has it beside it too
+   get xtExResource("pixantiqua.png")
+   put xt3d_LoadFont(xtExResource("pixantiqua.fnt")) into sFontBm
+   -- raylib's LoadFontEx(file, 32, 0, 250): no list but a count = the 250 codepoints from 32 on
+   repeat with i = 32 to 281
+      put i & "," after tCodes
+   end repeat
+   delete char -1 of tCodes
+   put xt3d_LoadFontEx(xtExResource("pixantiqua.ttf"), 32, tCodes) into sFontTtf
+   xt3d_SetTextLineSpacing 16
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "Hold SPACE to use TTF generated font", 20, 20, 20, 200,200,200,255   -- LIGHTGRAY
+   if not xt3d_IsKeyDown(32) then   -- KEY_SPACE
+      xt3d_DrawTextEx sFontBm, sMsg, 20, 100, item 1 of xt3d_FontInfo(sFontBm), 2, 190,33,55,255   -- MAROON
+      xt3d_DrawText "Using BMFont (Angelcode) imported", 20, xt3d_GetScreenHeight() - 30, 20, 130,130,130,255   -- GRAY
+   else
+      xt3d_DrawTextEx sFontTtf, sMsg, 20, 100, item 1 of xt3d_FontInfo(sFontTtf), 2, 0,158,47,255   -- LIME
+      xt3d_DrawText "Using TTF font generated", 20, xt3d_GetScreenHeight() - 30, 20, 130,130,130,255
+   end if
+end xtExDraw
+
+on xtExFree
+   if sFontBm > 0 then xt3d_UnloadFont sFontBm
+   if sFontTtf > 0 then xt3d_UnloadFont sFontTtf
+   put 0 into sFontBm
+   put 0 into sFontTtf
+end xtExFree

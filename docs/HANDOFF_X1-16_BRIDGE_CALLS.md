@@ -3,6 +3,47 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
+## Round 4: DONE, MERGED + PUSHED (30 Nov late night, branch `bridge-calls-4` here AND in `xtalk_py`)
+
+He built it and ran all 10 (30 Nov): "everything works". His one note, done: text_3d_drawing no longer locks the
+mouse: after trying it, he commented out every cursor call, so the mouse is always free and visible (also in F3's
+free camera). Found on the way: the Examples browser launcher does not re-read a script from disk when an example
+is closed and opened again in the same session; restart the launcher to see a changed script.
+
+Merged into master / main and pushed on his word.
+- **6 helpers** (C in `xt3d_shim.c`, Python twins in `xtalk_py/xtalk/xt3d/helpers.py`; no new generated calls):
+  `xt3d_LoadFontEx(fileName, fontSize, codepoints)` (number list, "" = the default 95; raylib's "NULL + count N" is the
+  list 32..31+N, made in xTalk), `xt3d_LoadCodepoints(utf8Text)` (number list; the text result holds about 1100),
+  `xt3d_FontGlyph(font, index)` (value,offsetX,offsetY,advanceX,recX,recY,recW,recH; index from GetGlyphIndex; ""
+  outside the font), `xt3d_FontGetTexture(font)` (borrowed), `xt3d_LoadFontAtlas(fileName, fontSize, codepoints,
+  fontType, padding, packMethod)` (LoadFileData + LoadFontData + GenImageFontAtlas + LoadTextureFromImage, glyphPadding 0
+  as in raylib's SDF example), `xt3d_rlTexturedVertexList numbers` (rlTexCoord2f + rlVertex3f for every 5 numbers
+  u,v,x,y,z: a string of 3D text is one call).
+- **10 examples** (175 of 227): text_font_loading, textures_image_text, text_unicode_ranges, text_codepoints_loading,
+  text_rectangle_bounds, text_inline_styling, text_unicode_emojis, text_font_sdf, text_font_filters, text_3d_drawing.
+  Plan: 183 doable, 44 missing.
+- **Why codepoint lists:** the Python engine has no `codepoint` chunk yet (LiveCode has); raylib's C steps through
+  codepoints too, so the examples take `xt3d_LoadCodepoints` once and walk numbers. All non-ASCII text in the scripts is
+  written as codepoint numbers (numToCodepoint + textEncode "UTF-8"), so the files stay plain ASCII.
+- **Checked here:** MSVC test build in `C:\xt3d\r4test` (620 exports, no warnings; deleted after; `C:\xt3d` untouched).
+  All 10 pass the LiveCode compile/bridge/stand-in check; all 175 examples run hidden in Python with no script error;
+  9/9 xtalk_py test files pass; every picture looked at against raylib's (unicode ranges at range 2 is the same as
+  raylib's screenshot, "?" where Noto Sans TC has no glyph). **Not checked:** the .lcb and the 10 in his xt3d window.
+- Notes:
+  - text_3d_drawing: about 480 glyph quads a frame. raylib's C spends ~15 rlgl calls a glyph; measured in the bench
+    (LiveCode, round-3 DLL): 480 glyphs that way = 36 ms of bridge calls alone. So each string's quads are gathered as
+    numbers and drawn with one xt3d_rlTexturedVertexList call (about 10 calls a string). Same picture (checked).
+  - Checked in the real LiveCode bench too: UTF-8 bytes reach the DLL intact (GetCodepointCount of hiragana, an emoji
+    and the Latin-1 letters whose UTF-8 bytes CP1252 lacks = 7, right).
+  - .fnt fonts: raylib looks for the .fnt's picture beside it; xtExResource copies \\wsl$ files to the temporary
+    folder one by one, so the examples fetch the picture first (text_font_loading, text_unicode_emojis).
+  - text_font_filters and text_3d_drawing keep raylib's "drop a font file" line; dropped files come with round 7.
+  - text_codepoints_loading: Left/Right move raylib's text pointer, which nothing on screen shows (the same in C).
+  - Traps met: `tW` and `tw` are one variable (names ignore case); `by` is reserved; a one-line `if` before `else`.
+
+**His steps for round 4:** the same four: quit OXT-Beyond, build.bat (ends "exports 620 xt3d functions"),
+Extension Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install), then the 10 in the Examples browser.
+
 ## Round 3: DONE, MERGED + PUSHED (30 Nov late night; he built it and ran all 8: "all tests work!")
 
 Branch `bridge-calls-3` here AND in `xtalk_py`, merged into master / main and pushed on his word.
@@ -165,7 +206,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1-3 are built, tested by him and merged (see the top). Next: round 4 (LoadFontEx codepoints), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-3 are built, tested by him and merged; round 4 built 30 Nov late night (see the top). Next: round 5 (image pixels in and out), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)

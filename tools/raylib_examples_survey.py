@@ -43,6 +43,11 @@ LIVECODE_DOES = {
     'LoadTextLines': 'lines of', 'UnloadTextLines': '-', 'ComputeMD5': 'md5Digest', 'ComputeSHA1': 'sha1Digest',
     'EncodeDataBase64': 'base64Encode', 'DecodeDataBase64': 'base64Decode', 'CompressData': 'compress',
     'DecompressData': 'decompress', 'SetShaderValueV': 'xt3d_SetShaderValueV (number list)',
+    # round 4 (30 Nov): fonts with chosen characters
+    'LoadFontEx': 'xt3d_LoadFontEx (codepoint list)', 'LoadCodepoints': 'xt3d_LoadCodepoints', 'UnloadCodepoints': '-',
+    'GetCodepoint': 'a codepoint list (xt3d_LoadCodepoints)', 'GetCodepointNext': 'a codepoint list (xt3d_LoadCodepoints)',
+    'GetCodepointPrevious': 'a codepoint list (xt3d_LoadCodepoints)', 'LoadFontData': 'xt3d_LoadFontAtlas',
+    'GenImageFontAtlas': 'xt3d_LoadFontAtlas', 'UnloadFontData': '-',
 }
 C_STD = set('''printf sprintf snprintf fprintf puts malloc calloc realloc free memcpy memset memmove strcpy strncpy strcat
 strlen strcmp strncmp strstr strchr strtok atoi atof sinf cosf tanf sqrtf powf fabsf fabs floorf ceilf roundf fmodf
@@ -54,7 +59,7 @@ memcmp strtof strtol clock min max fminf fmaxf truncf hypotf getchar isspace'''.
 FIELDS = [  # (regex on the code, label, verdict)
     (r'\.locs\s*\[', 'shader.locs[] (ShaderSetLocation)', 'ok'),
     (r'\.(?:vertices|texcoords|normals|indices|colors|tangents|animVertices|animNormals|boneIds|boneWeights)\b', 'mesh vertex arrays', 'missing'),
-    (r'\.(?:glyphs|recs)\b', 'font glyphs / recs', 'missing'),
+    (r'\.(?:glyphs|recs)\b', 'font glyphs / recs (FontGlyph)', 'ok'),
     (r'\.baseSize\b', 'font.baseSize (FontInfo)', 'ok'),
     (r'\b(?:image|img|im|screen|canvas|pixels)\w*\.data\b|\(\s*Color\s*\*\s*\)', 'image pixel data', 'missing'),
     (r'\.maps\s*\[[^\]]*\]\s*\.value\b', 'material map value', 'missing'),

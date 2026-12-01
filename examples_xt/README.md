@@ -180,6 +180,17 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shaders/shaders_deferred_rendering | four point lights over a G-buffer; 1-3 show its textures | Y R G B, 1-4 |
 | shaders/shaders_lightmap_rendering | a floor lit by a 16 x 16 lightmap (second texture coordinates) | - |
 | models/models_skybox_rendering | a skybox; H: a panorama turned into a cubemap on the GPU | WASD + mouse, H |
+| **round 4 (30 Nov late night): these 10 need the round-4 bridge (fonts with chosen characters), so the rebuilt xt3d.dll** | | |
+| text/text_font_loading | a BMFont and a TTF made with 250 characters, accents included | hold Space |
+| textures/textures_image_text | text drawn into a picture with a TTF font | hold Space (atlas) |
+| text/text_unicode_ranges | one font reloaded with Latin, Greek, Cyrillic, CJK ranges | 0-4 |
+| text/text_codepoints_loading | a font with only the 49 characters a Japanese poem needs | Space, Left/Right |
+| text/text_rectangle_bounds | text wrapped inside a box you can resize | Space, drag the corner |
+| text/text_inline_styling | colour codes inside the text ([cRRGGBBAA], [b...], [r]) | - |
+| text/text_unicode_emojis | emojis from a font; click one for a message in 13 languages | click, Space |
+| text/text_font_sdf | a signed distance field font stays sharp when big | wheel, hold Space |
+| text/text_font_filters | point / bilinear / trilinear filters on a font atlas | wheel, 1 2 3, Left/Right |
+| text/text_3d_drawing | text as quads in 3D: waves, layers, typing | type, arrows, Home/End, Tab, F1-F3, click |
 
 ## Files (pictures, models, shaders)
 

@@ -4258,6 +4258,45 @@ public handler xt3d_FontInfo(in pFont as Number) returns String
 	return xtResult(tLength)
 end handler
 
+private foreign handler _xt3d_LoadFontEx(in p0 as ZStringNative, in p1 as CInt, in p2 as ZStringNative) returns CInt binds to "c:xt3d>xt3d_LoadFontEx!cdecl"
+public handler xt3d_LoadFontEx(in pFileName as String, in pFontSize as Number, in pCodepoints as String) returns Number
+	unsafe
+		return _xt3d_LoadFontEx(pFileName, pFontSize, pCodepoints)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_LoadCodepoints(in p0 as ZStringNative) returns CInt binds to "c:xt3d>xt3d_LoadCodepoints!cdecl"
+public handler xt3d_LoadCodepoints(in pText as String) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_LoadCodepoints(pText) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_FontGlyph(in p0 as CInt, in p1 as CInt) returns CInt binds to "c:xt3d>xt3d_FontGlyph!cdecl"
+public handler xt3d_FontGlyph(in pFont as Number, in pIndex as Number) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_FontGlyph(pFont, pIndex) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_FontGetTexture(in p0 as CInt) returns CInt binds to "c:xt3d>xt3d_FontGetTexture!cdecl"
+public handler xt3d_FontGetTexture(in pFont as Number) returns Number
+	unsafe
+		return _xt3d_FontGetTexture(pFont)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_LoadFontAtlas(in p0 as ZStringNative, in p1 as CInt, in p2 as ZStringNative, in p3 as CInt, in p4 as CInt, in p5 as CInt) returns CInt binds to "c:xt3d>xt3d_LoadFontAtlas!cdecl"
+public handler xt3d_LoadFontAtlas(in pFileName as String, in pFontSize as Number, in pCodepoints as String, in pFontType as Number, in pPadding as Number, in pPackMethod as Number) returns Number
+	unsafe
+		return _xt3d_LoadFontAtlas(pFileName, pFontSize, pCodepoints, pFontType, pPadding, pPackMethod)
+	end unsafe
+end handler
+
 private foreign handler _xt3d_GetRayCollisionModel(in p0 as CFloat, in p1 as CFloat, in p2 as CFloat, in p3 as CFloat, in p4 as CFloat, in p5 as CFloat, in p6 as CInt) returns CInt binds to "c:xt3d>xt3d_GetRayCollisionModel!cdecl"
 public handler xt3d_GetRayCollisionModel(in pRay_px as Number, in pRay_py as Number, in pRay_pz as Number, in pRay_dx as Number, in pRay_dy as Number, in pRay_dz as Number, in pModel as Number) returns String
 	variable tLength as Number
@@ -4364,6 +4403,13 @@ private foreign handler _xt3d_rlVertexList(in p0 as CInt, in p1 as ZStringNative
 public handler xt3d_rlVertexList(in pDims as Number, in pNumbers as String) returns nothing
 	unsafe
 		_xt3d_rlVertexList(pDims, pNumbers)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlTexturedVertexList(in p0 as ZStringNative) returns nothing binds to "c:xt3d>xt3d_rlTexturedVertexList!cdecl"
+public handler xt3d_rlTexturedVertexList(in pNumbers as String) returns nothing
+	unsafe
+		_xt3d_rlTexturedVertexList(pNumbers)
 	end unsafe
 end handler
 

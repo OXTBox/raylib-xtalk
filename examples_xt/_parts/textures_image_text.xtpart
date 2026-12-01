@@ -1,0 +1,54 @@
+name: textures_image_text
+shows: text drawn INTO a picture (ImageDrawTextEx on the parrots image, before it becomes a texture) with a TTF font made from the codepoints of a text (xt3d_LoadCodepoints + xt3d_LoadFontEx); Space shows the font's atlas texture.
+keys: hold Space to show the font atlas.
+---
+local sTexture, sFont, sFontTex, sPosX, sPosY
+
+on xtExSetup
+   local tImage, tCodes, tInfo
+   xt3d_InitWindow 800, 450, "raylib [textures] example - image text (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadImage(xtExResource("parrots.png")) into tImage
+   -- the font holds only the characters of this text (all ASCII, so plain text is already UTF-8)
+   put xt3d_LoadCodepoints(" !" & quote & "#$%&'()*+,-./0123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~") into tCodes
+   put xt3d_LoadFontEx(xtExResource("KAISG.ttf"), 64, tCodes) into sFont
+   put xt3d_FontGetTexture(sFont) into sFontTex   -- borrowed: freed with the font
+   xt3d_ImageDrawTextEx tImage, sFont, "[Parrots font drawing]", 20, 20, item 1 of xt3d_FontInfo(sFont), 0, 230,41,55,255   -- RED
+   put xt3d_LoadTextureFromImage(tImage) into sTexture
+   xt3d_UnloadImage tImage
+   put xt3d_TextureInfo(sTexture) into tInfo   -- id,width,height,...
+   put 800 / 2 - item 2 of tInfo / 2 into sPosX
+   put 450 / 2 - item 3 of tInfo / 2 - 20 into sPosY
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   local tInfo, tScale, tW, tH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if not xt3d_IsKeyDown(32) then   -- KEY_SPACE
+      xt3d_DrawTextureV sTexture, sPosX, sPosY, 255,255,255,255
+      xt3d_DrawTextEx sFont, "[Parrots font drawing]", sPosX + 20, sPosY + 20 + 280, item 1 of xt3d_FontInfo(sFont), 0, \
+            255,255,255,255   -- WHITE
+   else
+      -- the atlas, as big as fits the screen
+      put xt3d_TextureInfo(sFontTex) into tInfo
+      if item 2 of tInfo / item 3 of tInfo >= 800 / 450 then
+         put 800 / item 2 of tInfo into tScale
+      else
+         put 450 / item 3 of tInfo into tScale
+      end if
+      put item 2 of tInfo * tScale into tW
+      put item 3 of tInfo * tScale into tH
+      xt3d_DrawTextureEx sFontTex, (800 - tW) / 2, (450 - tH) / 2, 0, tScale, 0,0,0,255   -- BLACK
+   end if
+   xt3d_DrawText "PRESS SPACE to SHOW FONT ATLAS USED", 290, 420, 10, 80,80,80,255   -- DARKGRAY
+end xtExDraw
+
+on xtExFree
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   if sFont > 0 then xt3d_UnloadFont sFont
+   put 0 into sTexture
+   put 0 into sFont
+end xtExFree

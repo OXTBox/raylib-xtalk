@@ -1,0 +1,65 @@
+name: text_font_filters
+shows: one TTF font made at 96 px (xt3d_LoadFontEx) with mipmaps on its atlas (xt3d_FontGetTexture + GenTextureMipmaps), drawn at any size with the three texture filters: point (blocky), bilinear and trilinear (smooth when small).
+keys: mouse wheel changes the size; 1 2 3 pick the filter; Left / Right move the text. (Dropping a TTF file onto the window, as raylib's C does, comes with dropped files in a later round.)
+---
+local sMsg, sFont, sFontTex, sFontSize, sX, sY, sFilter
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [text] example - font filters (xTalk)"
+   xt3d_ClearWindowState 128
+   put "Loaded Font" into sMsg
+   put xt3d_LoadFontEx(xtExResource("KAISG.ttf"), 96, "") into sFont   -- "" = the default 95 characters
+   put xt3d_FontGetTexture(sFont) into sFontTex   -- borrowed: freed with the font
+   xt3d_GenTextureMipmaps sFontTex
+   put item 1 of xt3d_FontInfo(sFont) into sFontSize
+   put 40 into sX
+   put 450 / 2 - 80 into sY
+   xt3d_SetTextureFilter sFontTex, 0   -- TEXTURE_FILTER_POINT
+   put 0 into sFilter
+end xtExSetup
+
+on xtExUpdate
+   add xt3d_GetMouseWheelMove() * 4 to sFontSize
+   if xt3d_IsKeyPressed(49) then   -- KEY_ONE
+      xt3d_SetTextureFilter sFontTex, 0   -- POINT
+      put 0 into sFilter
+   else if xt3d_IsKeyPressed(50) then   -- KEY_TWO
+      xt3d_SetTextureFilter sFontTex, 1   -- BILINEAR
+      put 1 into sFilter
+   else if xt3d_IsKeyPressed(51) then   -- KEY_THREE
+      xt3d_SetTextureFilter sFontTex, 2   -- TRILINEAR (uses the mipmaps)
+      put 2 into sFilter
+   end if
+   if xt3d_IsKeyDown(263) then   -- KEY_LEFT
+      subtract 10 from sX
+   else if xt3d_IsKeyDown(262) then   -- KEY_RIGHT
+      add 10 to sX
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tSize
+   put xt3d_MeasureTextEx(sFont, sMsg, sFontSize, 0) into tSize
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "Use mouse wheel to change font size", 20, 20, 10, 130,130,130,255   -- GRAY
+   xt3d_DrawText "Use KEY_RIGHT and KEY_LEFT to move text", 20, 40, 10, 130,130,130,255
+   xt3d_DrawText "Use 1, 2, 3 to change texture filter", 20, 60, 10, 130,130,130,255
+   xt3d_DrawText "Drop a new TTF font for dynamic loading", 20, 80, 10, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawTextEx sFont, sMsg, sX, sY, sFontSize, 0, 0,0,0,255   -- BLACK
+   xt3d_DrawRectangle 0, 450 - 80, 800, 80, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText format("Font size: %02.02f", sFontSize), 20, 450 - 50, 10, 80,80,80,255
+   xt3d_DrawText format("Text size: [%02.02f, %02.02f]", item 1 of tSize, item 2 of tSize), 20, 450 - 30, 10, 80,80,80,255
+   xt3d_DrawText "CURRENT TEXTURE FILTER:", 250, 400, 20, 130,130,130,255
+   if sFilter is 0 then
+      xt3d_DrawText "POINT", 570, 400, 20, 0,0,0,255
+   else if sFilter is 1 then
+      xt3d_DrawText "BILINEAR", 570, 400, 20, 0,0,0,255
+   else
+      xt3d_DrawText "TRILINEAR", 570, 400, 20, 0,0,0,255
+   end if
+end xtExDraw
+
+on xtExFree
+   if sFont > 0 then xt3d_UnloadFont sFont
+   put 0 into sFont
+end xtExFree

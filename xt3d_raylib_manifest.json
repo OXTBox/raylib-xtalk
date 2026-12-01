@@ -4,7 +4,7 @@
   "raylib_functions": 682,
   "wrapped": 556,
   "skipped": 126,
-  "helpers": 58
+  "helpers": 64
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -12510,7 +12510,7 @@
    "description": "Load font from file with defined codepoints and generation size, use NULL for codepoints and 0 for codepointCount to load the default character set, font size is provided in pixels height",
    "c_prototype": "Font LoadFontEx(const char * fileName, int fontSize, const int * codepoints, int codepointCount)",
    "status": "skipped",
-   "reason": "parameter type const int *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "LoadFontFromImage",
@@ -13101,7 +13101,7 @@
    "description": "Load all codepoints from a UTF-8 text string, codepoints count returned by parameter",
    "c_prototype": "int * LoadCodepoints(const char * text, int * count)",
    "status": "skipped",
-   "reason": "parameter type int *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "UnloadCodepoints",
@@ -20423,6 +20423,131 @@
   {
    "raylib": null,
    "module": "xt3d",
+   "description": "Load a font with the codepoints of a number list (\"\" = the default 95 characters)",
+   "status": "helper",
+   "xt3d": "xt3d_LoadFontEx",
+   "signature": "sis",
+   "returns": "i",
+   "params": [
+    {
+     "name": "fileName",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "fontSize",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "codepoints",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Every codepoint of a UTF-8 text as a number list (up to about 1100)",
+   "status": "helper",
+   "xt3d": "xt3d_LoadCodepoints",
+   "signature": "s",
+   "returns": "s",
+   "params": [
+    {
+     "name": "text",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Glyph index of a font: value,offsetX,offsetY,advanceX,recX,recY,recWidth,recHeight (\"\" outside the font)",
+   "status": "helper",
+   "xt3d": "xt3d_FontGlyph",
+   "signature": "2i",
+   "returns": "s",
+   "params": [
+    {
+     "name": "font",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "index",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Borrowed texture handle for a font atlas; do not unload",
+   "status": "helper",
+   "xt3d": "xt3d_FontGetTexture",
+   "signature": "i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "font",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A font via LoadFontData + GenImageFontAtlas (fontType 0 default, 1 bitmap, 2 SDF; packMethod 0 simple, 1 skyline)",
+   "status": "helper",
+   "xt3d": "xt3d_LoadFontAtlas",
+   "signature": "sis3i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "fileName",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "fontSize",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "codepoints",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "fontType",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "padding",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "packMethod",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
    "description": "Nearest ray hit over every mesh of a model: hit,distance,px,py,pz,nx,ny,nz",
    "status": "helper",
    "xt3d": "xt3d_GetRayCollisionModel",
@@ -20780,6 +20905,23 @@
      "type": "Number",
      "handle": false
     },
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: rlTexCoord2f + rlVertex3f for every 5 numbers u,v,x,y,z of a list, between rlBegin and rlEnd",
+   "status": "helper",
+   "xt3d": "xt3d_rlTexturedVertexList",
+   "signature": "s",
+   "returns": "",
+   "params": [
     {
      "name": "numbers",
      "type": "String",

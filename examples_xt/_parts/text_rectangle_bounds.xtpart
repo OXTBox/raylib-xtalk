@@ -1,0 +1,150 @@
+name: text_rectangle_bounds
+shows: text kept inside a box you can resize, with word wrap on or off; each glyph is measured from the font's own glyph table (xt3d_FontGlyph: advanceX, rec width) and drawn one by one with DrawTextCodepoint.
+keys: Space toggles word wrap; drag the small square at the box's bottom right corner to resize it.
+---
+local sFont, sBase, sCodes, sLen, sWrap, sResizing, sBox, sLastMouse, sBorder, sWidthOf
+
+on xtExSetup
+   local tText, c, n
+   xt3d_InitWindow 800, 450, "raylib [text] example - rectangle bounds (xTalk)"
+   xt3d_ClearWindowState 128
+   put "Text cannot escape" & tab & "this container" & tab & "...word wrap also works when active so here's " & \
+         "a long text for testing." & return & return & "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod " & \
+         "tempor incididunt ut labore et dolore magna aliqua. Nec ullamcorper sit amet risus nullam eget felis eget." into tText
+   -- the text as codepoints, 0-based like the C loop (all ASCII here: one byte, one codepoint)
+   put 0 into n
+   repeat for each item c in xt3d_LoadCodepoints(tText)
+      put c into sCodes[n]
+      add 1 to n
+   end repeat
+   put n into sLen
+   put true into sWrap
+   put false into sResizing
+   put "25,25," & 800 - 50 & "," & 450 - 250 into sBox   -- x,y,width,height
+   put "0,0" into sLastMouse
+   put xt3d_GetFontDefault() into sFont
+   put item 1 of xt3d_FontInfo(sFont) into sBase
+end xtExSetup
+
+-- a glyph's width before scaling: advanceX, or its rectangle's width when advanceX is 0 (asked once a codepoint)
+function xtGlyphWidth pCode
+   local g
+   if sWidthOf[pCode] is empty then
+      put xt3d_FontGlyph(sFont, xt3d_GetGlyphIndex(sFont, pCode)) into g   -- value,offsetX,offsetY,advanceX,recX,recY,recW,recH
+      if item 4 of g = 0 then put item 7 of g into sWidthOf[pCode] else put item 4 of g into sWidthOf[pCode]
+   end if
+   return sWidthOf[pCode]
+end xtGlyphWidth
+
+-- raylib's DrawTextBoxed (DrawTextBoxedSelectable with nothing selected). Word wrap measures a line first
+-- (state 0), then goes back to its start and draws it (state 1).
+on xtDrawTextBoxed pX, pY, pW, pH, pSize, pSpacing, pWrap, pR, pG, pB, pA
+   local tScale, tState, tStart, tEnd, i, cp, tGlyphW, tOffX, tOffY, tLineH
+   put pSize / sBase into tScale
+   put (sBase + sBase / 2) * tScale into tLineH
+   if pWrap then put 0 into tState else put 1 into tState
+   put -1 into tStart
+   put -1 into tEnd
+   put 0 into tOffX
+   put 0 into tOffY
+   put 0 into i
+   repeat while i < sLen
+      put sCodes[i] into cp
+      put 0 into tGlyphW
+      if cp is not 10 then
+         put xtGlyphWidth(cp) * tScale into tGlyphW
+         if i + 1 < sLen then add pSpacing to tGlyphW
+      end if
+      if tState is 0 then   -- measuring: where does this line end?
+         if cp is 32 or cp is 9 or cp is 10 then put i into tEnd
+         if tOffX + tGlyphW > pW then
+            if tEnd < 1 then put i into tEnd
+            if i = tEnd then subtract 1 from tEnd
+            if tStart + 1 = tEnd then put i - 1 into tEnd
+            put 1 into tState
+         else if i + 1 = sLen then
+            put i into tEnd
+            put 1 into tState
+         else if cp is 10 then
+            put 1 into tState
+         end if
+         if tState is 1 then   -- back to the line's start, to draw it
+            put 0 into tOffX
+            put tStart into i
+            put 0 into tGlyphW
+         end if
+      else   -- drawing
+         if cp is 10 then
+            if not pWrap then
+               add tLineH to tOffY
+               put 0 into tOffX
+            end if
+         else
+            if not pWrap and tOffX + tGlyphW > pW then
+               add tLineH to tOffY
+               put 0 into tOffX
+            end if
+            if tOffY + sBase * tScale > pH then exit repeat
+            if cp is not 32 and cp is not 9 then
+               xt3d_DrawTextCodepoint sFont, cp, pX + tOffX, pY + tOffY, pSize, pR, pG, pB, pA
+            end if
+         end if
+         if pWrap and i = tEnd then
+            add tLineH to tOffY
+            put 0 into tOffX
+            put tEnd into tStart
+            put -1 into tEnd
+            put 0 into tGlyphW
+            put 0 into tState
+         end if
+      end if
+      if tOffX is not 0 or cp is not 32 then add tGlyphW to tOffX   -- no leading spaces
+      add 1 to i
+   end repeat
+end xtDrawTextBoxed
+
+on xtExUpdate
+   local tMouse, tW, tH
+   if xt3d_IsKeyPressed(32) then put not sWrap into sWrap   -- KEY_SPACE
+   put xt3d_GetMousePosition() into tMouse
+   if xt3d_CheckCollisionPointRec(item 1 of tMouse, item 2 of tMouse, item 1 of sBox, item 2 of sBox, item 3 of sBox, item 4 of sBox) then
+      put "190,33,55,102" into sBorder   -- Fade(MAROON, 0.4)
+   else if not sResizing then
+      put "190,33,55,255" into sBorder   -- MAROON
+   end if
+   if sResizing then
+      if xt3d_IsMouseButtonReleased(0) then put false into sResizing   -- MOUSE_BUTTON_LEFT
+      put item 3 of sBox + (item 1 of tMouse - item 1 of sLastMouse) into tW
+      put max(60, min(800 - 50, tW)) into item 3 of sBox
+      put item 4 of sBox + (item 2 of tMouse - item 2 of sLastMouse) into tH
+      put max(60, min(450 - 160, tH)) into item 4 of sBox
+   else
+      if xt3d_IsMouseButtonDown(0) and xt3d_CheckCollisionPointRec(item 1 of tMouse, item 2 of tMouse, \
+            item 1 of sBox + item 3 of sBox - 17, item 2 of sBox + item 4 of sBox - 17, 14, 14) then put true into sResizing
+   end if
+   put tMouse into sLastMouse
+end xtExUpdate
+
+on xtExDraw
+   local b
+   put sBorder into b
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawRectangleLinesEx item 1 of sBox, item 2 of sBox, item 3 of sBox, item 4 of sBox, 3, item 1 of b, item 2 of b, item 3 of b, item 4 of b
+   xtDrawTextBoxed item 1 of sBox + 4, item 2 of sBox + 4, item 3 of sBox - 4, item 4 of sBox - 4, 20, 2, sWrap, 130,130,130,255   -- GRAY
+   xt3d_DrawRectangleRec item 1 of sBox + item 3 of sBox - 17, item 2 of sBox + item 4 of sBox - 17, 14, 14, item 1 of b, item 2 of b, item 3 of b, item 4 of b
+   xt3d_DrawRectangle 0, 450 - 54, 800, 54, 130,130,130,255   -- GRAY
+   xt3d_DrawRectangleRec 382, 450 - 34, 12, 12, 190,33,55,255   -- MAROON
+   xt3d_DrawText "Word Wrap: ", 313, 450 - 115, 20, 0,0,0,255   -- BLACK
+   if sWrap then
+      xt3d_DrawText "ON", 447, 450 - 115, 20, 230,41,55,255   -- RED
+   else
+      xt3d_DrawText "OFF", 447, 450 - 115, 20, 0,0,0,255
+   end if
+   xt3d_DrawText "Press [SPACE] to toggle word wrap", 218, 450 - 86, 20, 130,130,130,255
+   xt3d_DrawText "Click hold & drag the    to resize the container", 155, 450 - 38, 20, 245,245,245,255   -- RAYWHITE
+end xtExDraw
+
+on xtExFree
+   put 0 into sFont   -- the default font belongs to raylib
+   put empty into sWidthOf
+end xtExFree
