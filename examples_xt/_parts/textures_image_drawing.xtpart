@@ -1,0 +1,57 @@
+name: textures_image_drawing
+shows: pictures composed on the CPU before upload: a cat cropped, flipped and resized onto the parrots, pixels and shapes drawn, text written with a sprite font at its own size (font.baseSize from xt3d_FontInfo), then one texture.
+keys: none.
+---
+local sTexture, sW, sH
+
+on xtExSetup
+   local tCat, tParrots, tFont, tInfo, tCW, tCH
+   xt3d_InitWindow 800, 450, "raylib [textures] example - image drawing (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadImage(xtExResource("cat.png")) into tCat
+   xt3d_ImageCrop tCat, 100, 10, 280, 380
+   xt3d_ImageFlipHorizontal tCat
+   xt3d_ImageResize tCat, 150, 200
+   put xt3d_ImageInfo(tCat) into tInfo
+   put item 1 of tInfo into tCW
+   put item 2 of tInfo into tCH
+
+   put xt3d_LoadImage(xtExResource("parrots.png")) into tParrots
+   xt3d_ImageDrawImagePro tParrots, tCat, 0, 0, tCW, tCH, 30, 40, tCW * 1.5, tCH * 1.5, 0, 0, 0, 255,255,255,255   -- WHITE
+   put xt3d_ImageInfo(tParrots) into tInfo
+   xt3d_ImageCrop tParrots, 0, 50, item 1 of tInfo, item 2 of tInfo - 100
+
+   xt3d_ImageDrawPixel tParrots, 10, 10, 245,245,245,255   -- RAYWHITE
+   xt3d_ImageDrawCircleLines tParrots, 10, 10, 5, 245,245,245,255
+   xt3d_ImageDrawRectangle tParrots, 5, 20, 10, 10, 245,245,245,255
+   xt3d_UnloadImage tCat
+
+   put xt3d_LoadFont(xtExResource("custom_jupiter_crash.png")) into tFont
+   xt3d_ImageDrawTextEx tParrots, tFont, "PARROTS & CAT", 300, 230, item 1 of xt3d_FontInfo(tFont), -2, 255,255,255,255
+   xt3d_UnloadFont tFont
+
+   put xt3d_LoadTextureFromImage(tParrots) into sTexture
+   xt3d_UnloadImage tParrots
+   put xt3d_TextureInfo(sTexture) into tInfo
+   put item 2 of tInfo into sW
+   put item 3 of tInfo into sH
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   local tX, tY
+   put 800 div 2 - sW div 2 into tX
+   put 450 div 2 - sH div 2 - 40 into tY
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture sTexture, tX, tY, 255,255,255,255
+   xt3d_DrawRectangleLines tX, tY, sW, sH, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "We are drawing only one texture from various images composed!", 240, 350, 10, 80,80,80,255
+   xt3d_DrawText "Source images have been cropped, scaled, flipped and copied one over the other.", 190, 370, 10, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   put 0 into sTexture
+end xtExFree

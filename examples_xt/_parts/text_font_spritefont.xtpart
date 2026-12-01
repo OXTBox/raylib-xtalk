@@ -1,0 +1,47 @@
+name: text_font_spritefont
+shows: three custom sprite fonts (pictures of letters) drawn at their own size, read with xt3d_FontInfo.
+keys: none.
+---
+local sFont1, sFont2, sFont3, sPos1, sPos2, sPos3
+
+constant kMsg1 = "THIS IS A custom SPRITE FONT..."
+constant kMsg2 = "...and this is ANOTHER CUSTOM font..."
+constant kMsg3 = "...and a THIRD one! GREAT! :D"
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [text] example - font spritefont (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadFont(xtExResource("custom_mecha.png")) into sFont1
+   put xt3d_LoadFont(xtExResource("custom_alagard.png")) into sFont2
+   put xt3d_LoadFont(xtExResource("custom_jupiter_crash.png")) into sFont3
+   put xtCentered(sFont1, kMsg1, -3, -80) into sPos1
+   put xtCentered(sFont2, kMsg2, -2, -10) into sPos2
+   put xtCentered(sFont3, kMsg3, 2, 50) into sPos3
+end xtExSetup
+
+-- x,y of a line centred across the window at the font's own size (font.baseSize), shifted up/down by pDy
+function xtCentered pFont, pMsg, pSpacing, pDy
+   local tSize, tWidth
+   put item 1 of xt3d_FontInfo(pFont) into tSize
+   put item 1 of xt3d_MeasureTextEx(pFont, pMsg, tSize, pSpacing) into tWidth
+   return (800 / 2 - tWidth / 2) & "," & (450 / 2 - tSize / 2 + pDy)
+end xtCentered
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTextEx sFont1, kMsg1, item 1 of sPos1, item 2 of sPos1, item 1 of xt3d_FontInfo(sFont1), -3, 255,255,255,255   -- WHITE
+   xt3d_DrawTextEx sFont2, kMsg2, item 1 of sPos2, item 2 of sPos2, item 1 of xt3d_FontInfo(sFont2), -2, 255,255,255,255
+   xt3d_DrawTextEx sFont3, kMsg3, item 1 of sPos3, item 2 of sPos3, item 1 of xt3d_FontInfo(sFont3), 2, 255,255,255,255
+end xtExDraw
+
+on xtExFree
+   if sFont1 > 0 then xt3d_UnloadFont sFont1
+   if sFont2 > 0 then xt3d_UnloadFont sFont2
+   if sFont3 > 0 then xt3d_UnloadFont sFont3
+   put 0 into sFont1
+   put 0 into sFont2
+   put 0 into sFont3
+end xtExFree

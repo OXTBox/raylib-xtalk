@@ -54,6 +54,7 @@ STUB_ANSWERS = {
     'xt3d_GetRenderHeight': '450', 'xt3d_GetMouseWheelMove': '1', 'xt3d_GetFrameTime': '0.016',
     'xt3d_Version': '"xt3d stub"',
     'xt3d_TextureInfo': '"1,256,256,1,7"', 'xt3d_ImageInfo': '"256,256,1,7"',   # id,w,h,mipmaps,format: a real size
+    'xt3d_FontInfo': '"32,95,0"',   # baseSize,glyphCount,glyphPadding: a real font
 }
 SMOKE = """
 global gXtStubTrue
