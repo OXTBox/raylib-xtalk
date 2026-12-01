@@ -3,6 +3,40 @@
 Monday, November 30, 2026, late afternoon. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
+## Round 2: DONE here, waits for his rebuild (30 Nov, night)
+
+Branch `bridge-calls-2` in this repo AND in `xtalk_py` (not merged, not pushed; the bridge folder is left on it, so
+build.bat builds round 2). His ExamplesBrowser_Launcher.exe and changed launcher stay uncommitted (files are added by
+name, never with -A).
+- **25 rlgl calls, generated** (not hand-written): `gen_xt3d.py` reads `rlgl.h` beside `raylib.h`, wraps only the
+  names in `RLGL_WRAP` (exactly what the 11 examples call) and stops if one of them is not wrapped. `unsigned char` is
+  now an int parameter (for rlColor4ub; it wrapped nothing else: 493 -> 518). Every signature is the same in the 6.2
+  and 6.5 headers; mode numbers come from the 6.2 `rlgl.h` (RL_LINES 1, RL_TRIANGLES 4, RL_QUADS 7, RL_MODELVIEW
+  5888, RL_PROJECTION 5889). Python side: `xtalk_py/tools/gen_xt3d_py.py` re-made `generated.py` (25 new).
+- **Two helpers:** `xt3d_rlMultMatrixf m0..m15` (rlgl reads matf[k] as mk, checked in the 6.2 code) and
+  `xt3d_rlVertexList dims, numbers` (many vertices in one call). Why: a bridge call costs 1 to 3.5 microseconds in
+  LiveCode (measured in the bench with his round-1 DLL, 10,000 calls), and the xTalk maths per vertex costs more;
+  shapes that never change are worked out once and drawn with one call (solar system: 1728 vertices a sphere;
+  rectangle advanced: 20 -> 4 ms a frame in Python).
+- **Checked here:** MSVC test build in a temp folder (566 exports, then deleted; C:\xt3d untouched). Python: a
+  matrix-moved square drawn with rlMultMatrixf + rlVertexList; all 9 xtalk_py test files pass; all 157 examples pass
+  the LiveCode compile/bridge/stand-in check and run hidden with no script error; each new picture looked at against
+  the C (triangle drag, zoom toward the mouse, colour pick, cube faces checked corner by corner against both C
+  functions, portal parallax from a side position, hot reload swapping shaders). **Not checked:** the .lcb and the 11
+  in his xt3d window. raylib's own UpdateCamera (free camera in portal window) reads the real keyboard, so the hidden
+  run cannot move it.
+- Deviations: shaders_hot_reloading uses IsShaderValid (no shader id getter) and watches the file's text, not its
+  date, so editing the file on \\wsl$ works; shapes_rectangle_advanced follows raylib's triangle path (the example
+  is compiled without SUPPORT_QUADS_DRAW_MODE).
+- Hidden-run trap: `--mouse` starts at 0,0; moving it onto a handle on the same frame the button goes down counts the
+  whole jump as a drag. Place the mouse a few frames before pressing.
+
+**His steps for round 2:** the same four: quit OXT-Beyond, build.bat (ends "exports 566 xt3d functions"), Extension
+Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install, in both LiveCode and OXT-Beyond as he did for round 1),
+then the 11 in the Examples browser.
+
+**Next: round 3** (the rest of rlgl: framebuffers, depth textures, vertex buffers, compute) after his round-2 run.
+
 ## Round 1: DONE, MERGED + PUSHED (30 Nov late; he built it and tested all 14 in LiveCode and OXT-Beyond)
 
 Branch `bridge-calls-1` in this repo AND in `xtalk_py` (not merged, not pushed). What is in it:
@@ -81,7 +115,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Round 1 is built (see the top). Next: round 2 (rlgl immediate mode), after his round-1 run.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1 and 2 are built (see the top). Next: round 3 after his round-2 run.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
