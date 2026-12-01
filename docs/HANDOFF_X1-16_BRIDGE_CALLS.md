@@ -16,10 +16,13 @@ His word: "go go go!". Pixels in and out: **bytes cross as LiveCode Data** (a bi
   `xt3d_UpdateTextureRec texture, x, y, w, h, bytes` (too few bytes or a rectangle outside the texture: nothing),
   `xt3d_UpdateTextureFromImage texture, image, frame`, `xt3d_UpdateTextureRecFromImage texture, x, y, image` (inside
   the DLL; the image's format converted to the texture's when they differ), `xt3d_LoadImageAnim(fileName)` ->
-  image,frames, `xt3d_ImageKernelConvolution image, numbers`.
-- **Safety:** every handle table now gives each new handle a serial number (`xt_serial_<T>`). A LoadImageAnim image is
-  remembered by serial + data pointer, so an unloaded GIF whose slot is reused by a plain image can never be read past
-  its memory (frame > 0 of a plain image is refused: tested).
+  image,frames (the image is the first frame; every frame stays in the bridge), `xt3d_ImageKernelConvolution image, numbers`.
+- **Safety:** every handle table now gives each new handle a serial number (`xt_serial_<T>`). A GIF's frames live in
+  the bridge's own record, kept while its handle lives (serial matches); the handle is an ordinary one-frame image.
+  So nothing a script does to it can make a frame read past memory: an unloaded GIF whose slot is reused is refused
+  frame 3, and `ImageFormat` to RGB and back still gives the real frame 3 (both tested in the DLL). (A first version
+  compared data pointers; the advisor's review found that two Image calls can bring the old address back on a
+  one-frame buffer, so it was changed before his rebuild.)
 - **8 examples** (183 of 227): textures_gif_player, textures_image_kernel, textures_raw_data, models_first_person_maze,
   textures_image_processing (bytes out of the image and back into the texture through the script),
   textures_cellular_automata (the cells live in the script; 4 new lines a frame go up with UpdateTextureRec: raylib's
@@ -34,16 +37,27 @@ His word: "go go go!". Pixels in and out: **bytes cross as LiveCode Data** (a bi
   UpdateTextureRec lands on the right pixels, an RGB image goes into an RGBA texture converted, frames switch, frame 6
   and outside rectangles refused, reused slot refused. All 183 examples pass the LiveCode compile/bridge/stand-in check;
   all 183 run hidden in Python with no script error; 10/10 xtalk_py test files pass; every new picture looked at against
-  raylib's. Timed in LiveCode 9.6.3 (server, stand-in bridge): screen buffer 17 ms a frame, cellular automata 3.6 ms.
+  raylib's screenshots (the .png beside each .c). Also in real LiveCode 9.6.3 (WSL server, stand-in bridge): a
+  script-built binary string (bytes 0, 128-159, 255, grown with `put after`) reaches an LCB `Data` parameter and comes
+  back byte-exact through the same MCDataGetBytePtr / MCDataCreateWithBytes calls (a tiny LCB library compiled with
+  OXT's lc-compile, loaded with `load extension`); the click-only branches ran there too (all 10 game-of-life presets,
+  Random 19 ms, Draw mode; cellular automata preset and rule-bit clicks; the 8 image processes). Timed there (Linux,
+  stand-in bridge, so not his machine): screen buffer 17 ms a frame, cellular automata 3.6 ms.
   **Not checked:** the Extension Builder in OXT-Beyond/LiveCode and the 8 in his window (lc-run is the same LCB VM, not the IDE).
 - Not done: core_screen_recording (needs the msf_gif GIF writer: not raylib, not in the DLL). first_person_maze: the
   hidden run cannot walk (UpdateCamera reads the real keyboard); its wall map was checked by printing it from the bytes.
+  It captures the mouse as raylib's does (DisableCursor; Esc ends the example and gives it back), unlike
+  text_3d_drawing where he freed it: say if it should be free here too.
 - Notes: game_of_life's Draw mode takes a borrowed texture handle each time the draw picture is made (a slot each;
   noted, like the other borrowed handles). Traps met: `bitAnd`/`bitXor` are operators (`a bitAnd b`), lower than `>`;
   `out` is reserved in LCB.
 
 **His steps for round 5:** the same four: quit OXT-Beyond, build.bat (ends "exports 629 xt3d functions"),
-Extension Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install), then the 8 in the Examples browser.
+Extension Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install), then the 8 in the Examples browser, best
+in this order (each step tests one more piece): textures_gif_player and textures_image_kernel (handles only), then
+textures_raw_data (bytes made in the script go in), then textures_image_processing (bytes out and back in), then the
+rest. Also: delete the folder `C:\xt3d\r5test` (a test build with its own xt3d.lcb: never open that one).
+The bridge folder is left on branch `bridge-calls-5`, so build.bat builds round 5.
 
 ## Round 4: DONE, MERGED + PUSHED (30 Nov late night, branch `bridge-calls-4` here AND in `xtalk_py`)
 

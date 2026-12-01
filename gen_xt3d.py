@@ -243,7 +243,7 @@ EXTRA=[
  ('ImageFromBytes','h','width:i height:i format:i data:D','A new image from bytes in a PixelFormat (7 = r,g,b,a, 4 bytes a pixel, top row first); 0 if there are too few'),
  ('UpdateTexture','v','texture:h data:D','Replace a texture\'s pixels with bytes in its own format (nothing if there are too few)'),
  ('UpdateTextureRec','v','texture:h x:i y:i width:i height:i data:D','Replace a rectangle of a texture (inside it) with bytes in its format'),
- ('LoadImageAnim','s','fileName:s','Load an animated GIF as one image with its frames one after another; returns image,frames ("0,0" if it fails)'),
+ ('LoadImageAnim','s','fileName:s','Load an animated GIF: returns image,frames ("0,0" if it fails); the image is the first frame, every frame stays in the bridge for UpdateTextureFromImage'),
  ('UpdateTextureFromImage','v','texture:h image:h frame:i','UpdateTexture from an image of the texture\'s size (frame: of a LoadImageAnim image, else 0); converts the format if needed'),
  ('UpdateTextureRecFromImage','v','texture:h x:i y:i image:h','Copy a whole image into a texture at x,y (it must fit inside); converts the format if needed'),
  ('ImageKernelConvolution','v','image:h kernel:s','Apply a square convolution kernel given as a number list (9 numbers = 3x3)'),
@@ -359,7 +359,7 @@ def main():
     json.dump(dict(raylib_version=ver,counts=dict(raylib_functions=len(funcs),wrapped=n('wrapped'),skipped=n('skipped'),helpers=n('helper')),
         conventions=dict(handles='Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid',
             colors='Four integers 0-255: r,g,b,a', vectors='Spread into separate numbers',
-            struct_returns='Comma-separated string', signature='s=string i=integer f=number b=boolean p=pointer; digit = repeat count'),
+            struct_returns='Comma-separated string', signature='s=string i=integer f=number b=boolean p=pointer D=bytes (LiveCode Data: a binary string); digit = repeat count'),
         functions=entries,enums=enums,colors=colors),open('xt3d_raylib_manifest.json','w'),indent=1)
     print('raylib',ver,'functions',len(funcs),'wrapped',n('wrapped'),'skipped',n('skipped'),'helpers',n('helper'))
 if __name__=='__main__': main()

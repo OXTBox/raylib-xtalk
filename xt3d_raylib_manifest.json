@@ -11,7 +11,7 @@
   "colors": "Four integers 0-255: r,g,b,a",
   "vectors": "Spread into separate numbers",
   "struct_returns": "Comma-separated string",
-  "signature": "s=string i=integer f=number b=boolean p=pointer; digit = repeat count"
+  "signature": "s=string i=integer f=number b=boolean p=pointer D=bytes (LiveCode Data: a binary string); digit = repeat count"
  },
  "functions": [
   {
@@ -21317,7 +21317,7 @@
   {
    "raylib": null,
    "module": "xt3d",
-   "description": "Load an animated GIF as one image with its frames one after another; returns image,frames (\"0,0\" if it fails)",
+   "description": "Load an animated GIF: returns image,frames (\"0,0\" if it fails); the image is the first frame, every frame stays in the bridge for UpdateTextureFromImage",
    "status": "helper",
    "xt3d": "xt3d_LoadImageAnim",
    "signature": "s",

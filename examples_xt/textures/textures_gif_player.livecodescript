@@ -122,7 +122,8 @@ local sImAnim, sTexAnim, sAnimFrames, sFrameBytes, sCurrentFrame, sFrameDelay, s
 on xtExSetup
    local tAnim
    xt3d_InitWindow 800, 450, "raylib [textures] example - gif player (xTalk)"
-   -- every frame of the GIF in one image, frames one after another in its data (always RGBA, 4 bytes a pixel)
+   -- the GIF: raylib's C gets one image with every frame one after another in its data (always RGBA, 4 bytes
+   -- a pixel); here the image is the first frame and the bridge keeps the others, picked by their number
    put xt3d_LoadImageAnim(xtExResource("scarfy_run.gif")) into tAnim
    put item 1 of tAnim into sImAnim
    put item 2 of tAnim into sAnimFrames

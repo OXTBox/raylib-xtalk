@@ -968,33 +968,56 @@ XT3D_API void xt3d_UpdateTextureRec(int texture, int x, int y, int w, int h, con
     UpdateTextureRec(*t, (Rectangle){ (float)x, (float)y, (float)w, (float)h }, data);
 }
 
-/* Images from LoadImageAnim: the frame count, the handle's serial number and the data pointer it came
- * with. A handle that was unloaded (and its slot perhaps reused) or whose pixels were replaced (ImageFormat,
- * ImageResize...) no longer matches and counts as one frame, so no frame is ever read past its memory. */
+/* Images from LoadImageAnim. The script's image handle is an ordinary one-frame image (a copy of the first frame);
+ * every frame stays here, in the bridge's own record, kept while that handle lives (its serial number matches).
+ * So nothing a script does to the image (ImageFormat, ImageResize, UnloadImage...) can make a frame read past
+ * its memory, and an unloaded GIF's frames are freed at the next LoadImageAnim / UpdateTextureFromImage. */
 #define XT_ANIM_MAX 64
-static struct { unsigned int serial; void *data; int frames; } xt_anim[XT_ANIM_MAX];
+static struct { int image; unsigned int serial; Image frames; int count; } xt_anim[XT_ANIM_MAX];
 
-static int xt_image_frames(int image, Image *im)
+static void xt_anim_sweep(void)
 {
-    unsigned int ser = xt_serial_Image(image);
-    if (!ser || !im->data) return 1;
     for (int i = 0; i < XT_ANIM_MAX; i++)
-        if (xt_anim[i].serial == ser && xt_anim[i].data == im->data) return xt_anim[i].frames;
-    return 1;
+        if (xt_anim[i].serial && xt_serial_Image(xt_anim[i].image) != xt_anim[i].serial) {
+            UnloadImage(xt_anim[i].frames);
+            memset(&xt_anim[i], 0, sizeof xt_anim[i]);
+        }
 }
 
-/* LoadImageAnim: an animated GIF as one image whose frames follow each other in its data;
- * answers image,frames ("0,0" when it fails). UnloadImage frees every frame. */
+static int xt_anim_find(int image)
+{
+    unsigned int ser = xt_serial_Image(image);
+    if (!ser) return -1;
+    for (int i = 0; i < XT_ANIM_MAX; i++)
+        if (xt_anim[i].serial == ser && xt_anim[i].image == image) return i;
+    return -1;
+}
+
+/* LoadImageAnim: an animated GIF; answers image,frames ("0,0" when it fails). The image is the first frame;
+ * xt3d_UpdateTextureFromImage texture, image, frame copies any frame into a texture. UnloadImage frees it all. */
 XT3D_API int xt3d_LoadImageAnim(const char *fileName)
 {
     int frames = 0;
     Image img = LoadImageAnim(fileName, &frames);
     if (!img.data) return xt_set("0,0");
     if (frames < 1) frames = 1;
-    int h = xt_new_Image(img);
-    static int next = 0;   /* the oldest entry goes first: 64 GIFs alive at once is plenty */
-    xt_anim[next].serial = xt_serial_Image(h); xt_anim[next].data = img.data; xt_anim[next].frames = frames;
-    next = (next + 1) % XT_ANIM_MAX;
+    int size = GetPixelDataSize(img.width, img.height, img.format);
+    Image first = img;
+    first.data = (size > 0) ? MemAlloc((unsigned int)size) : NULL;
+    if (!first.data) { UnloadImage(img); return xt_set("0,0"); }
+    memcpy(first.data, img.data, (size_t)size);
+    first.mipmaps = 1;
+    int h = xt_new_Image(first);
+    xt_anim_sweep();
+    int slot = -1;
+    for (int i = 0; i < XT_ANIM_MAX && slot < 0; i++) if (!xt_anim[i].serial) slot = i;
+    if (slot < 0) {   /* 64 GIFs alive at once: the oldest gives its frames up (it stays a one-frame image) */
+        static int next = 0;
+        slot = next; next = (next + 1) % XT_ANIM_MAX;
+        UnloadImage(xt_anim[slot].frames);
+    }
+    xt_anim[slot].image = h; xt_anim[slot].serial = xt_serial_Image(h);
+    xt_anim[slot].frames = img; xt_anim[slot].count = frames;
     return xt_set("%d,%d", h, frames);
 }
 
@@ -1019,14 +1042,18 @@ static void xt_upload(Texture *t, int x, int y, int w, int h, int format, const 
 }
 
 /* UpdateTexture(texture, image.data) for an image of the texture's size; frame picks a frame of a
- * LoadImageAnim image (0 = the first, or any other image) */
+ * LoadImageAnim image (0 = the first; any other image has only frame 0) */
 XT3D_API void xt3d_UpdateTextureFromImage(int texture, int image, int frame)
 {
     if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
     Texture *t = xt_Texture(texture);
-    Image *im = xt_Image(image);
-    if (!t->id || !im->data || im->width != t->width || im->height != t->height) return;
-    if (frame < 0 || frame >= xt_image_frames(image, im)) return;
+    if (!t->id) return;
+    xt_anim_sweep();
+    int a = xt_anim_find(image);
+    Image *im = (a >= 0) ? &xt_anim[a].frames : xt_Image(image);
+    int count = (a >= 0) ? xt_anim[a].count : 1;
+    if (!im->data || im->width != t->width || im->height != t->height) return;
+    if (frame < 0 || frame >= count) return;
     int size = GetPixelDataSize(im->width, im->height, im->format);
     if (size <= 0) return;
     xt_upload(t, 0, 0, im->width, im->height, im->format, (const unsigned char *)im->data + (size_t)frame * (size_t)size);
