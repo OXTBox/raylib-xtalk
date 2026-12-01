@@ -1,9 +1,9 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday night (dated 1 Dec). Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 3: BUILT, waits for his rebuild and run (1 Dec, branch `bridge-calls-3` here AND in `xtalk_py`)
+## Round 3: BUILT, waits for his rebuild and run (30 Nov late night, branch `bridge-calls-3` here AND in `xtalk_py`)
 
 Not merged, not pushed. The bridge folder is left on `bridge-calls-3`, so build.bat builds round 3.
 - **38 more rl calls, generated** (added to `RLGL_WRAP` in `gen_xt3d.py`, exactly what the 8 examples call):
@@ -27,7 +27,8 @@ Not merged, not pushed. The bridge folder is left on `bridge-calls-3`, so build.
   shaders_hybrid_rendering, shaders_shadowmap_rendering, shaders_deferred_rendering, shaders_lightmap_rendering,
   models_skybox_rendering. Plan: 175 doable now, 52 missing.
 - **Checked here:** MSVC test build in `C:\xt3d_r3test` (614 exports, no warnings; `C:\xt3d` untouched; the temp
-  folder could not be deleted from WSL, a safety rule: he deletes it). All 165 examples pass the LiveCode
+  folder could not be deleted from WSL, a safety rule: he deletes it). All 165 examples run hidden in the Python
+  engine with no script error (`run_example_xt.py --all`). All 165 examples pass the LiveCode
   compile/bridge/stand-in check; all 9 xtalk_py test files pass; each new picture looked at against raylib's.
   Control runs with one call taken out: vertex displacement without rlSetUniformSampler loses the plane, shadowmap
   without rlEnableTexture is all shadow, lightmap without rlEnableVertexAttribute is one flat colour.
@@ -41,6 +42,9 @@ Not merged, not pushed. The bridge folder is left on `bridge-calls-3`, so build.
     `dresden_square_2k.hdr` (CC0) is a 1024 x 512 PNG (`tools/hdr_to_png.py`); the panorama looks blocky up close
     (point filtering, as raylib's).
   - deferred: raylib's screenshot has a see-through background (clear colour 0,0,0,0); ours shows black.
+  - Handle slots: the DLL outlives each example, and some handles are never released (the three deferred views,
+    borrowed textures such as RenderTextureGetTexture/GetDepth, the lightmap's material: raylib's C does not unload
+    it either). A few slots a run; noted, not fixed.
   - Not done: shaders_rlgl_compute (compute needs OpenGL 4.3, the 6.2 build is 3.3), models_point_rendering
     (mesh colour arrays: round 6).
 - The survey (`tools/raylib_examples_survey.py`) now counts the four pointer helpers as covering their rl calls.
@@ -81,7 +85,7 @@ name, never with -A).
 Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install, in both LiveCode and OXT-Beyond as he did for round 1),
 then the 11 in the Examples browser.
 
-Round 3 built 1 Dec (see the top).
+Round 3 built 30 Nov late night (see the top).
 
 ## Round 1: DONE, MERGED + PUSHED (30 Nov late; he built it and tested all 14 in LiveCode and OXT-Beyond)
 

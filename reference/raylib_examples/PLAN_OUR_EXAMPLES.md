@@ -15,7 +15,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
   - **13** more since batch 6: raygui's controls are drawn in xTalk (`examples_xt/_parts/_gui.xtinc`), so the
     rows that needed only raygui count as "yes + xTalk" (92 in all).
 - **52 need something the bridge does not have yet** (list per example in the table; 59 after round 2, 70 after round 1, 84 before it, 97 before batch 6).
-- **Round 3 (1 Dec, branch `bridge-calls-3`): the rest of rlgl the examples use, built 8 more, 165 in all.** 38 more rl
+- **Round 3 (30 Nov late night, branch `bridge-calls-3`): the rest of rlgl the examples use, built 8 more, 165 in all.** 38 more rl
   calls generated from `rlgl.h` (framebuffers: rlLoadFramebuffer, rlFramebufferAttach, rlBindFramebuffer,
   rlBlitFramebuffer, rlActiveDrawBuffers; rlLoadTextureDepth, rlUnloadTexture; shaders: rlEnableShader,
   rlGetLocationUniform, rlSetUniformSampler, rlSetUniformMatrix; texture slots: rlActiveTextureSlot, rlEnableTexture;

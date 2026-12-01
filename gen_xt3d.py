@@ -151,7 +151,7 @@ def flatten(f):
     return cp,rc,body
 
 # rlgl (raylib's low-level layer, rlgl.h beside raylib.h): only these are wrapped, the immediate-mode drawing and
-# matrix calls the raylib examples use (round 2, 30 Nov); round 3 (1 Dec): framebuffers, texture slots, uniforms,
+# matrix calls the raylib examples use (round 2, 30 Nov); round 3 (30 Nov late night): framebuffers, texture slots, uniforms,
 # vertex arrays. Compute shaders are not wrapped: the raylib 6.2 build is OpenGL 3.3, compute needs 4.3.
 # Every name here must come out wrapped, or the generator stops (a silently skipped call is a missing handler).
 RLGL_WRAP = set('''
@@ -225,7 +225,7 @@ EXTRA=[
  ('ShaderGetId','u','shader:h','shader.id, the GL program id (for rlEnableShader, rlGetLocationUniform)'),
  ('RenderTextureFromIds','h','fboId:u colorId:u depthId:u width:i height:i','A render texture handle from GL ids (rlLoadFramebuffer, rlLoadTexture, rlLoadTextureDepth); UnloadRenderTexture frees all three'),
  ('RenderTextureGetDepth','h','target:h','Borrowed texture handle for a render texture depth buffer; do not unload'),
- ('TextureFromId','h','id:u width:i height:i mipmaps:i format:i','A texture handle that views a GL texture id; free the id with rlUnloadTexture, not UnloadTexture'),
+ ('TextureFromId','h','id:u width:i height:i mipmaps:i format:i','A texture handle for a GL texture id; UnloadTexture on it deletes that GL texture (leave it alone if something else frees the id)'),
  ('MeshGetVaoId','u','mesh:h','mesh.vaoId, the GL vertex array id (for rlEnableVertexArray)'),
  ('MeshSetVboId','v','mesh:h index:i id:u','mesh.vboId[index] = id (0..6; 5 = texcoords2) so UnloadMesh frees that buffer'),
  ('ResultLength','i','','Length in bytes of the most recent text result (diagnostic)'),

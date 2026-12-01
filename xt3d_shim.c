@@ -418,7 +418,7 @@ XT3D_API void xt3d_rlVertexList(int dims, const char *numbers)
     free(f);
 }
 
-/* --- rlgl round 3: framebuffers, texture slots, vertex buffers (x1-16, 1 Dec).
+/* --- rlgl round 3: framebuffers, texture slots, vertex buffers (x1-16, 30 Nov late night).
  * The plain rl* calls are generated; these take what LCB cannot pass (a data pointer), or reach GL ids that
  * live inside raylib's structs (shader.id, mesh.vaoId, a RenderTexture built by hand from ids). */
 
@@ -499,8 +499,9 @@ XT3D_API int xt3d_RenderTextureGetDepth(int target)
     return xt_new_Texture(xt_RenderTexture(target)->depth);
 }
 
-/* A Texture handle that views a GL texture id (from xt3d_rlLoadTexture and the like), for DrawTexture*.
- * It does not own the id: free the GPU texture with rlUnloadTexture(id), not UnloadTexture. */
+/* A Texture handle for a GL texture id (from xt3d_rlLoadTexture and the like), for DrawTexture* and materials.
+ * UnloadTexture on it deletes that GL texture: fine for an id it should own (the skybox's cubemap); for a view of
+ * an id something else frees (the deferred example's G-buffer), leave the handle alone. */
 XT3D_API int xt3d_TextureFromId(unsigned int id, int width, int height, int mipmaps, int format)
 {
     Texture2D t = { 0 };

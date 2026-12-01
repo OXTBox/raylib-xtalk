@@ -20970,7 +20970,7 @@
   {
    "raylib": null,
    "module": "xt3d",
-   "description": "A texture handle that views a GL texture id; free the id with rlUnloadTexture, not UnloadTexture",
+   "description": "A texture handle for a GL texture id; UnloadTexture on it deletes that GL texture (leave it alone if something else frees the id)",
    "status": "helper",
    "xt3d": "xt3d_TextureFromId",
    "signature": "5i",

@@ -171,7 +171,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | textures/textures_magnifying_glass | a magnifying glass showing hidden bunnies (custom blend) | mouse |
 | textures/textures_portal_window | an arch that is a window into another place (off-centre projection) | mouse look, WASD |
 | shaders/shaders_hot_reloading | edit resources/shaders/glsl330/reload.fs while it runs | click, A, mouse |
-| **round 3 (1 Dec): these 8 need the round-3 bridge (framebuffers, texture slots, vertex buffers), so the rebuilt xt3d.dll** | | |
+| **round 3 (30 Nov late night): these 8 need the round-3 bridge (framebuffers, texture slots, vertex buffers), so the rebuilt xt3d.dll** | | |
 | shaders/shaders_vertex_displacement | a plane lifted by a Perlin noise texture on slot 1 | WASD + mouse |
 | shaders/shaders_depth_writing | a shader writes its own depth (render texture with a depth texture) | - |
 | shaders/shaders_depth_rendering | the depth buffer drawn as grey | WASD + mouse, Z |
