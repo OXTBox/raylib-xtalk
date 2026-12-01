@@ -20,7 +20,10 @@ on xtExSetup
    end repeat
    put textEncode(sMsg, "UTF-8") into sMsg
 
-   put xt3d_LoadFont(xtExResource("pixantiqua.fnt")) into sFontBm   -- needs pixantiqua.png beside it
+   -- a .fnt names its picture (pixantiqua.png) and raylib looks beside the .fnt: fetch the picture first, so that a
+   -- copy made on Windows (xtExResource copies \\wsl$ files to the temporary folder) has it beside it too
+   get xtExResource("pixantiqua.png")
+   put xt3d_LoadFont(xtExResource("pixantiqua.fnt")) into sFontBm
    -- raylib's LoadFontEx(file, 32, 0, 250): no list but a count = the 250 codepoints from 32 on
    repeat with i = 32 to 281
       put i & "," after tCodes

@@ -223,6 +223,7 @@ EXTRA=[
  ('SetLineWidth','v','width:f','Line width for what is drawn next'),
  ('rlMultMatrixf','v',' '.join('m%d:f'%i for i in range(16)),'rlgl: multiply the current matrix by 16 numbers m0..m15 (raylib field order, as ModelSetTransform)'),
  ('rlVertexList','v','dims:i numbers:s','rlgl: rlVertex2f (dims 2) or rlVertex3f (dims 3) for every 2 or 3 numbers of a list, between rlBegin and rlEnd'),
+ ('rlTexturedVertexList','v','numbers:s','rlgl: rlTexCoord2f + rlVertex3f for every 5 numbers u,v,x,y,z of a list, between rlBegin and rlEnd'),
  ('rlLoadTexture','u','width:i height:i format:i mipmapCount:i','rlgl: an empty GPU texture (rlLoadTexture with no data); returns its GL id'),
  ('rlLoadTextureCubemap','u','size:i format:i mipmapCount:i','rlgl: an empty cubemap texture (6 faces of size x size, no data); returns its GL id'),
  ('rlSetUniform','v','locIndex:i numbers:s uniformType:i','rlgl: set a uniform of the enabled shader from a number list (count = numbers / components)'),

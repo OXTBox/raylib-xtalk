@@ -119,7 +119,7 @@ constant kQuads = 7   -- RL_QUADS
 
 local sCamera, sMode, sSpin, sMulti, sFont, sFontTex, sTexW, sTexH, sBase, sPad, sGlyph
 local sFontSize, sFontSpacing, sLineSpacing, sText, sLayers, sLayerDist, sTime, sLight, sDark, sShader, sMultiColors
-local sShowLetterBox, sShowTextBox, sQuads
+local sShowLetterBox, sShowTextBox, sQuads, sFront, sBack, sBoxes, sQuadCount
 
 on xtExSetup
    local tInfo
@@ -173,8 +173,11 @@ function xtRandomColor pS, pV
    return xt3d_ColorFromHSV(h, pS, pV)
 end xtRandomColor
 
--- DrawTextCodepoint3D: one glyph as a quad lying flat (y up), and its back face when asked
-on xtDrawCodepoint3D pCode, pX, pY, pZ, pSize, pBack, pTint
+-- DrawTextCodepoint3D: one glyph as a quad lying flat (y up), and its back face. raylib's C draws each glyph with
+-- about fifteen rlgl calls; a bridge call costs a few microseconds in LiveCode (480 glyphs took 36 ms in the bench),
+-- so here a string's quads are gathered as u,v,x,y,z numbers and drawn with one xt3d_rlTexturedVertexList call
+-- (xtFlushQuads). The picture is the same.
+on xtAddCodepoint3D pCode, pX, pY, pZ, pSize
    local g, tScale, tW, tH, tU0, tV0, tU1, tV1   -- names ignore case: tW and a texture "tw" would be one variable
    put xtGlyph(pCode) into g
    put pSize / sBase into tScale
@@ -186,37 +189,44 @@ on xtDrawCodepoint3D pCode, pX, pY, pZ, pSize, pBack, pTint
    put (item 6 of g - sPad) / sTexH into tV0
    put (item 5 of g + item 7 of g + sPad) / sTexW into tU1
    put (item 6 of g + item 8 of g + sPad) / sTexH into tV1
-   if sShowLetterBox then xt3d_DrawCubeWiresV pX + tW / 2, pY, pZ + tH / 2, tW, 0.25, tH, 135,60,190,255   -- VIOLET
-   if pBack then get xt3d_rlCheckRenderBatchLimit(8) else get xt3d_rlCheckRenderBatchLimit(4)
-   xt3d_rlSetTexture sFontTex
-   xt3d_rlPushMatrix
-   xt3d_rlTranslatef pX, pY, pZ
-   xt3d_rlBegin kQuads
-   xt3d_rlColor4ub item 1 of pTint, item 2 of pTint, item 3 of pTint, item 4 of pTint
-   xt3d_rlNormal3f 0, 1, 0   -- pointing up
-   xt3d_rlTexCoord2f tU0, tV0
-   xt3d_rlVertex3f 0, 0, 0
-   xt3d_rlTexCoord2f tU0, tV1
-   xt3d_rlVertex3f 0, 0, tH
-   xt3d_rlTexCoord2f tU1, tV1
-   xt3d_rlVertex3f tW, 0, tH
-   xt3d_rlTexCoord2f tU1, tV0
-   xt3d_rlVertex3f tW, 0, 0
-   if pBack then
-      xt3d_rlNormal3f 0, -1, 0   -- pointing down
-      xt3d_rlTexCoord2f tU0, tV0
-      xt3d_rlVertex3f 0, 0, 0
-      xt3d_rlTexCoord2f tU1, tV0
-      xt3d_rlVertex3f tW, 0, 0
-      xt3d_rlTexCoord2f tU1, tV1
-      xt3d_rlVertex3f tW, 0, tH
-      xt3d_rlTexCoord2f tU0, tV1
-      xt3d_rlVertex3f 0, 0, tH
+   if sShowLetterBox then put pX + tW / 2 & "," & pY & "," & pZ + tH / 2 & "," & tW & ",0.25," & tH & return after sBoxes
+   -- front (normal up): top left, bottom left, bottom right, top right
+   put tU0 & "," & tV0 & "," & pX & "," & pY & "," & pZ & "," & \
+         tU0 & "," & tV1 & "," & pX & "," & pY & "," & pZ + tH & "," & \
+         tU1 & "," & tV1 & "," & pX + tW & "," & pY & "," & pZ + tH & "," & \
+         tU1 & "," & tV0 & "," & pX + tW & "," & pY & "," & pZ & "," after sFront
+   -- back (normal down), the other way round
+   put tU0 & "," & tV0 & "," & pX & "," & pY & "," & pZ & "," & \
+         tU1 & "," & tV0 & "," & pX + tW & "," & pY & "," & pZ & "," & \
+         tU1 & "," & tV1 & "," & pX + tW & "," & pY & "," & pZ + tH & "," & \
+         tU0 & "," & tV1 & "," & pX & "," & pY & "," & pZ + tH & "," after sBack
+   add 1 to sQuadCount
+end xtAddCodepoint3D
+
+on xtFlushQuads pBack, pTint
+   local b
+   if sQuadCount > 0 then
+      if pBack then get xt3d_rlCheckRenderBatchLimit(8 * sQuadCount) else get xt3d_rlCheckRenderBatchLimit(4 * sQuadCount)
+      xt3d_rlSetTexture sFontTex
+      xt3d_rlBegin kQuads
+      xt3d_rlColor4ub item 1 of pTint, item 2 of pTint, item 3 of pTint, item 4 of pTint
+      xt3d_rlNormal3f 0, 1, 0   -- pointing up
+      xt3d_rlTexturedVertexList sFront
+      if pBack then
+         xt3d_rlNormal3f 0, -1, 0   -- pointing down
+         xt3d_rlTexturedVertexList sBack
+      end if
+      xt3d_rlEnd
+      xt3d_rlSetTexture 0
    end if
-   xt3d_rlEnd
-   xt3d_rlPopMatrix
-   xt3d_rlSetTexture 0
-end xtDrawCodepoint3D
+   repeat for each line b in sBoxes   -- the letter boxes (F1), after the quads: lines cannot go inside rlBegin quads
+      xt3d_DrawCubeWiresV item 1 of b, item 2 of b, item 3 of b, item 4 of b, item 5 of b, item 6 of b, 135,60,190,255   -- VIOLET
+   end repeat
+   put empty into sFront
+   put empty into sBack
+   put empty into sBoxes
+   put 0 into sQuadCount
+end xtFlushQuads
 
 -- DrawText3D (ASCII text: one char, one codepoint)
 on xtDrawText3D pText, pX, pY, pZ, pSize, pSpacing, pLineSpacing, pBack, pTint
@@ -230,10 +240,11 @@ on xtDrawText3D pText, pX, pY, pZ, pSize, pSpacing, pLineSpacing, pBack, pTint
          add pSize + pLineSpacing to tOffY
          put 0 into tOffX
       else
-         if cp is not 32 and cp is not 9 then xtDrawCodepoint3D cp, pX + tOffX, pY, pZ + tOffY, pSize, pBack, pTint
+         if cp is not 32 and cp is not 9 then xtAddCodepoint3D cp, pX + tOffX, pY, pZ + tOffY, pSize
          add xtAdvance(cp, tScale) + pSpacing to tOffX
       end if
    end repeat
+   xtFlushQuads pBack, pTint
 end xtDrawText3D
 
 -- DrawTextWave3D: "~~" switches the wave on and off (a single ~ is skipped, as in the C)
@@ -267,13 +278,14 @@ on xtDrawTextWave3D pText, pX, pY, pZ, pSize, pSpacing, pLineSpacing, pBack, pTi
                add sin(pTime * 3 - k * 0.35) * 0.45 to wy
                add sin(pTime * 0.5 - k * 0.35) * 0.45 to wz
             end if
-            xtDrawCodepoint3D cp, wx + tOffX, wy, wz + tOffY, pSize, pBack, pTint
+            xtAddCodepoint3D cp, wx + tOffX, wy, wz + tOffY, pSize
          end if
          add xtAdvance(cp, tScale) + pSpacing to tOffX
       end if
       add 1 to i
       add 1 to k
    end repeat
+   xtFlushQuads pBack, pTint
 end xtDrawTextWave3D
 
 -- MeasureTextWave3D -> width,0.25,height

@@ -4406,6 +4406,13 @@ public handler xt3d_rlVertexList(in pDims as Number, in pNumbers as String) retu
 	end unsafe
 end handler
 
+private foreign handler _xt3d_rlTexturedVertexList(in p0 as ZStringNative) returns nothing binds to "c:xt3d>xt3d_rlTexturedVertexList!cdecl"
+public handler xt3d_rlTexturedVertexList(in pNumbers as String) returns nothing
+	unsafe
+		_xt3d_rlTexturedVertexList(pNumbers)
+	end unsafe
+end handler
+
 private foreign handler _xt3d_rlLoadTexture(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt) returns CUInt binds to "c:xt3d>xt3d_rlLoadTexture!cdecl"
 public handler xt3d_rlLoadTexture(in pWidth as Number, in pHeight as Number, in pFormat as Number, in pMipmapCount as Number) returns Number
 	unsafe

@@ -4,7 +4,7 @@
   "raylib_functions": 682,
   "wrapped": 556,
   "skipped": 126,
-  "helpers": 63
+  "helpers": 64
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -20905,6 +20905,23 @@
      "type": "Number",
      "handle": false
     },
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: rlTexCoord2f + rlVertex3f for every 5 numbers u,v,x,y,z of a list, between rlBegin and rlEnd",
+   "status": "helper",
+   "xt3d": "xt3d_rlTexturedVertexList",
+   "signature": "s",
+   "returns": "",
+   "params": [
     {
      "name": "numbers",
      "type": "String",

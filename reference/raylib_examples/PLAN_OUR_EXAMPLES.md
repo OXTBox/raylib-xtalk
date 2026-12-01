@@ -15,12 +15,13 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
   - **13** more since batch 6: raygui's controls are drawn in xTalk (`examples_xt/_parts/_gui.xtinc`), so the
     rows that needed only raygui count as "yes + xTalk" (92 in all).
 - **44 need something the bridge does not have yet** (list per example in the table; 52 after round 3, 59 after round 2, 70 after round 1, 84 before it, 97 before batch 6).
-- **Round 4 (30 Nov late night, branch `bridge-calls-4`): fonts with chosen characters, built 10 more, 175 in all.** 5
+- **Round 4 (30 Nov late night, branch `bridge-calls-4`): fonts with chosen characters, built 10 more, 175 in all.** 6
   helpers: `xt3d_LoadFontEx(fileName, fontSize, codepoints)` (a number list; "" = the default 95), `xt3d_LoadCodepoints(text)`
   (every codepoint of a UTF-8 text as a number list: raylib's way, so the examples step through numbers, not bytes),
   `xt3d_FontGlyph(font, index)` (font.glyphs[i] + font.recs[i]: value,offsetX,offsetY,advanceX,recX,recY,recW,recH),
   `xt3d_FontGetTexture(font)` (borrowed atlas), `xt3d_LoadFontAtlas(fileName, size, codepoints, fontType, padding, pack)`
-  (LoadFontData + GenImageFontAtlas, for SDF fonts). The 10: text_font_loading, textures_image_text, text_unicode_ranges,
+  (LoadFontData + GenImageFontAtlas, for SDF fonts), `xt3d_rlTexturedVertexList numbers` (u,v,x,y,z per vertex: 3D
+  text a string a call). The 10: text_font_loading, textures_image_text, text_unicode_ranges,
   text_codepoints_loading, text_rectangle_bounds, text_inline_styling, text_unicode_emojis, text_font_sdf,
   text_font_filters, text_3d_drawing (the last two without dropping a font file: round 7). Non-ASCII text is written as
   codepoint numbers, so the scripts stay plain ASCII. **Not yet run on Windows: his rebuild.**

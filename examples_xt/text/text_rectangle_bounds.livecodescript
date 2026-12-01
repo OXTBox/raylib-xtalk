@@ -124,9 +124,8 @@ on xtExSetup
          "a long text for testing." & return & return & "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod " & \
          "tempor incididunt ut labore et dolore magna aliqua. Nec ullamcorper sit amet risus nullam eget felis eget." into tText
    -- the text as codepoints, 0-based like the C loop (all ASCII here: one byte, one codepoint)
-   put xt3d_LoadCodepoints(tText) into c
    put 0 into n
-   repeat for each item c in c
+   repeat for each item c in xt3d_LoadCodepoints(tText)
       put c into sCodes[n]
       add 1 to n
    end repeat

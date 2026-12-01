@@ -418,6 +418,21 @@ XT3D_API void xt3d_rlVertexList(int dims, const char *numbers)
     free(f);
 }
 
+/* Textured vertices in one call: every 5 numbers u,v,x,y,z of the list are one rlTexCoord2f + rlVertex3f (round 4, for
+ * glyph quads: a string of text is one call instead of ten a letter). The caller does rlBegin / rlEnd, rlSetTexture,
+ * colour and normal, as raylib's C does. */
+XT3D_API void xt3d_rlTexturedVertexList(const char *numbers)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    float *f = NULL;
+    int n = xt_parse_floats(numbers, &f) / 5;
+    for (int i = 0; i < n; i++) {
+        rlTexCoord2f(f[5*i], f[5*i + 1]);
+        rlVertex3f(f[5*i + 2], f[5*i + 3], f[5*i + 4]);
+    }
+    free(f);
+}
+
 /* --- rlgl round 3: framebuffers, texture slots, vertex buffers (x1-16, 30 Nov late night).
  * The plain rl* calls are generated; these take what LCB cannot pass (a data pointer), or reach GL ids that
  * live inside raylib's structs (shader.id, mesh.vaoId, a RenderTexture built by hand from ids). */

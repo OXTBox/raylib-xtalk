@@ -117,17 +117,23 @@ end xtExCancelPending
 constant kPerWidth = 8
 
 local sFontDefault, sFontAsian, sFontEmoji, sEmojiSize, sEmojiCodes, sMessages, sEmoji, sHovered, sSelected
-local sHoveredPos, sSelectedPos, sGlyph
+local sHoveredPos, sSelectedPos, sGlyph, sRaylibFont
 
 on xtExSetup
    local tLine, n
    xt3d_SetConfigFlags 32 + 64   -- FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT
    xt3d_InitWindow 800, 450, "raylib [text] example - unicode emojis (xTalk)"
    xt3d_ClearWindowState 128
-   put xt3d_LoadFont(xtExResource("dejavu.fnt")) into sFontDefault   -- needs dejavu.png beside it
+   -- each .fnt names its picture and raylib looks beside the .fnt: fetch the pictures first, so that copies made on
+   -- Windows (xtExResource copies \\wsl$ files to the temporary folder) have them beside them too
+   get xtExResource("dejavu.png")
+   get xtExResource("noto_cjk.png")
+   get xtExResource("symbola.png")
+   put xt3d_LoadFont(xtExResource("dejavu.fnt")) into sFontDefault
    put xt3d_LoadFont(xtExResource("noto_cjk.fnt")) into sFontAsian
    put xt3d_LoadFont(xtExResource("symbola.fnt")) into sFontEmoji
    put item 1 of xt3d_FontInfo(sFontEmoji) into sEmojiSize
+   put xt3d_GetFontDefault() into sRaylibFont   -- taken once (each call makes a new handle)
    -- raylib's 180 emoji codepoints and 47 messages, as codepoint numbers (this file stays plain ASCII)
    put "127744,128512,128514,129315,128515,128518,128521,128523,128526,128525,128536,128535,128537,128538,128578,129303,129321,129300,129320,128528" & "," & \
          "128529,128566,128580,128527,128547,128549,128558,129296,128559,128554,128555,128564,128524,128539,128541,129316,128530,128533,128579,129297" & "," & \
@@ -373,7 +379,7 @@ on xtExDraw
       xtDrawTextBoxed tFont, sMessages[tMsg]["text"], tRX + 10, tRY + 15, tRW - 20, tRH, tSize, 1, 255,255,255,255   -- WHITE
       put tLang && xt3d_GetCodepointCount(sMessages[tMsg]["text"]) && "characters" && \
             the number of chars of sMessages[tMsg]["text"] && "bytes" into tInfo
-      put xt3d_MeasureTextEx(xt3d_GetFontDefault(), tInfo, 10, 1) into t
+      put xt3d_MeasureTextEx(sRaylibFont, tInfo, 10, 1) into t
       xt3d_DrawText tInfo, trunc(tRX + 10 + tRW - 20 - item 1 of t), trunc(tRY + tRH - item 2 of t - 2), 10, 245,245,245,255   -- RAYWHITE
    end if
    xt3d_DrawText "These emojis have something to tell you, click each to find out!", (800 - 650) / 2, 450 - 40, 20, 130,130,130,255   -- GRAY
