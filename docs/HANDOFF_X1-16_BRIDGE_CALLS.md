@@ -3,9 +3,9 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 3: BUILT, waits for his rebuild and run (30 Nov late night, branch `bridge-calls-3` here AND in `xtalk_py`)
+## Round 3: DONE, MERGED + PUSHED (30 Nov late night; he built it and ran all 8: "all tests work!")
 
-Not merged, not pushed. The bridge folder is left on `bridge-calls-3`, so build.bat builds round 3.
+Branch `bridge-calls-3` here AND in `xtalk_py`, merged into master / main and pushed on his word.
 - **38 more rl calls, generated** (added to `RLGL_WRAP` in `gen_xt3d.py`, exactly what the 8 examples call):
   framebuffers (rlLoadFramebuffer, rlEnable/DisableFramebuffer, rlFramebufferAttach, rlFramebufferComplete,
   rlUnloadFramebuffer, rlBindFramebuffer, rlBlitFramebuffer, rlActiveDrawBuffers), rlLoadTextureDepth, rlUnloadTexture,
@@ -165,7 +165,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1-3 are built (see the top). Next: his round-3 run; then round 4 (LoadFontEx codepoints), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-3 are built, tested by him and merged (see the top). Next: round 4 (LoadFontEx codepoints), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
