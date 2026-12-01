@@ -144,6 +144,21 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | text/text_input_box | a nine-letter input box with a blinking cursor | mouse over it, type, Backspace |
 | core/core_storage_values | two numbers saved beside the stack and loaded back (as text lines) | R, Enter, Space |
 | text/text_strings_management | text pieces to grab, throw, slice, shatter, glue, split at a typed letter | left drag, right click, Shift, Ctrl, middle click, 1-6, letters |
+| **round 1 (30 Nov): these 14 need the new bridge calls, so the rebuilt xt3d.dll (see below)** | | |
+| text/text_font_spritefont | three custom sprite fonts at their own size (FontInfo) | - |
+| text/text_sprite_fonts | raylib's eight free sprite fonts at twice their size | - |
+| text/text_animations | text waving, flashing, shaking glyph by glyph | Q/E, A/D, W/S, Z/X |
+| textures/textures_image_drawing | a cat cropped, flipped, drawn onto parrots, text added, one texture | - |
+| core/core_directory_files | a folder browser (raygui list view in xTalk) | click a folder, "<", wheel |
+| shaders/shaders_basic_lighting | four coloured point lights (rlights.h in xTalk) | Y, R, G, B |
+| shaders/shaders_fog_rendering | fog by distance; each model's matrix reaches the shader via shader.locs | Up/Down |
+| shaders/shaders_simple_mask | a mask texture (emission map via shader.locs) cutting plasma | mouse look, WASD |
+| shaders/shaders_palette_switch | grey levels as palette indexes (ivec3 array, SetShaderValueV) | Left/Right |
+| shaders/shaders_cel_shading | toon bands and an inverted-hull outline on a car | Z, C, Q/E |
+| shaders/shaders_normalmap_rendering | a normal map on tiles under a moving light | WASD, Up/Down, N |
+| shaders/shaders_lights_bloom | eight lights (vec3 arrays) + bloom post-process | - |
+| models/models_loading_vox | four MagicaVoxel models, centred and lit | left click, middle drag, wheel, arrows |
+| models/models_animation_blending | a robot blending walk into run (UpdateModelAnimationEx) | Space, P, lists, sliders |
 
 ## Files (pictures, models, shaders)
 
@@ -160,6 +175,14 @@ raylib's examples draw their controls with raygui, which the bridge does not hav
 controls in xTalk: `_parts/_gui.xtinc` (raygui's default look, mouse as in raygui; `xtGuiSliderBar`,
 `xtGuiCheckBox`, `xtGuiButton`, `xtGuiSpinner`, `xtGuiDropdownBox`, `xtGuiTextBox`, `xtGuiScrollPanel`...).
 `tools/make_example_xt.py` adds it to the end of any example that calls `xtGui...`; handy in your own scripts too.
+Since round 1 also `xtGuiListView` (GuiListViewEx) and a right-to-left `xtGuiProgressBar`.
+
+## Lights (rlights.h)
+
+raylib's lighting examples share `rlights.h` (up to four lights a shader reads as `lights[0..3]`). Ours:
+`_parts/_lights.xtinc`: `xtLightCreate(type, "x,y,z", "x,y,z", "r,g,b,a", shader)` answers the light's number,
+`sLights[n]["enabled" / "position" / "target" / "color"]` change it, `xtLightUpdate shader, n` sends it,
+`xtLightsReset` at the start of a run. Added to any example that calls `xtLight...`.
 
 ## Check here (WSL, no window)
 
