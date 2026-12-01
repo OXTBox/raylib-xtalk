@@ -1,0 +1,58 @@
+name: text_font_sdf
+shows: a signed distance field font: the same 16-pixel font made two ways (xt3d_LoadFontAtlas: LoadFontData + GenImageFontAtlas, default and SDF), drawn big; the plain one goes blurry and blocky, the SDF one stays sharp through a small shader. Each font's atlas shows top left.
+keys: mouse wheel scales the text; hold Space for the SDF font.
+---
+local sMsg, sDefault, sSDF, sDefaultTex, sSDFTex, sShader, sFontSize
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [text] example - font sdf (xTalk)"
+   xt3d_ClearWindowState 128
+   put "Signed Distance Fields" into sMsg
+   -- 95 characters ("" = raylib's default set) at 16 px: padding 4, simple packing / no padding, skyline packing
+   put xt3d_LoadFontAtlas(xtExResource("anonymous_pro_bold.ttf"), 16, "", 0, 4, 0) into sDefault   -- FONT_DEFAULT
+   put xt3d_LoadFontAtlas(xtExResource("anonymous_pro_bold.ttf"), 16, "", 2, 0, 1) into sSDF   -- FONT_SDF
+   put xt3d_FontGetTexture(sDefault) into sDefaultTex   -- borrowed: freed with the fonts
+   put xt3d_FontGetTexture(sSDF) into sSDFTex
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/sdf.fs")) into sShader
+   xt3d_SetTextureFilter sSDFTex, 1   -- TEXTURE_FILTER_BILINEAR: needed for SDF
+   put 16 into sFontSize
+end xtExSetup
+
+on xtExUpdate
+   add xt3d_GetMouseWheelMove() * 8 to sFontSize
+   if sFontSize < 6 then put 6 into sFontSize
+end xtExUpdate
+
+on xtExDraw
+   local tSDF, tFont, tSize, tX, tY
+   put xt3d_IsKeyDown(32) into tSDF   -- KEY_SPACE
+   if tSDF then put sSDF into tFont else put sDefault into tFont
+   put xt3d_MeasureTextEx(tFont, sMsg, sFontSize, 0) into tSize
+   put xt3d_GetScreenWidth() / 2 - item 1 of tSize / 2 into tX
+   put xt3d_GetScreenHeight() / 2 - item 2 of tSize / 2 + 80 into tY
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if tSDF then
+      xt3d_BeginShaderMode sShader   -- the SDF shader
+      xt3d_DrawTextEx sSDF, sMsg, tX, tY, sFontSize, 0, 0,0,0,255
+      xt3d_EndShaderMode
+      xt3d_DrawTexture sSDFTex, 10, 10, 0,0,0,255
+      xt3d_DrawText "SDF!", 320, 20, 80, 230,41,55,255   -- RED
+   else
+      xt3d_DrawTextEx sDefault, sMsg, tX, tY, sFontSize, 0, 0,0,0,255
+      xt3d_DrawTexture sDefaultTex, 10, 10, 0,0,0,255
+      xt3d_DrawText "default font", 315, 40, 30, 130,130,130,255   -- GRAY
+   end if
+   xt3d_DrawText "FONT SIZE: 16.0", xt3d_GetScreenWidth() - 240, 20, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText format("RENDER SIZE: %02.02f", sFontSize), xt3d_GetScreenWidth() - 240, 50, 20, 80,80,80,255
+   xt3d_DrawText "Use MOUSE WHEEL to SCALE TEXT!", xt3d_GetScreenWidth() - 240, 90, 10, 80,80,80,255
+   xt3d_DrawText "HOLD SPACE to USE SDF FONT VERSION!", 340, xt3d_GetScreenHeight() - 30, 20, 190,33,55,255   -- MAROON
+end xtExDraw
+
+on xtExFree
+   if sDefault > 0 then xt3d_UnloadFont sDefault
+   if sSDF > 0 then xt3d_UnloadFont sSDF
+   if sShader > 0 then xt3d_UnloadShader sShader
+   put 0 into sDefault
+   put 0 into sSDF
+   put 0 into sShader
+end xtExFree
