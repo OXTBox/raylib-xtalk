@@ -1,0 +1,102 @@
+name: shaders_cel_shading
+shows: cel (toon) shading in bands, with an inked outline drawn as an inverted hull (front faces culled); a directional light circles the old car.
+keys: Z cel shading on/off, C outline on/off, Q / E fewer or more bands (held keys repeat); the camera circles by itself.
+---
+constant kOrbital = 2   -- CAMERA_ORBITAL
+
+local sCamera, sModel, sCel, sDefault, sOutline, sViewLoc, sBandsLoc, sBands, sThickLoc, sCelOn, sOutlineOn
+
+on xtExSetup
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - cel shading (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(9, 6, 9, 0, 1, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/old_car_new.glb")) into sModel
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/cel.vs"), xtExResource("shaders/glsl330/cel.fs")) into sCel
+   put xt3d_GetShaderLocation(sCel, "viewPos") into sViewLoc
+   xt3d_ShaderSetLocation sCel, 11, sViewLoc   -- SHADER_LOC_VECTOR_VIEW
+   -- raylib keeps model.materials[0].shader (the default shader) to switch back to; LoadShader with no files
+   -- gives the default shader too (its own location table: unloading it leaves raylib's default alone)
+   put xt3d_LoadShader("", "") into sDefault
+   xt3d_ModelSetMaterialShader sModel, 0, sCel
+   put 10 into sBands
+   put xt3d_GetShaderLocation(sCel, "numBands") into sBandsLoc
+   xt3d_SetShaderValueFloats sCel, sBandsLoc, 1, sBands, 0, 0, 0
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/outline_hull.vs"), xtExResource("shaders/glsl330/outline_hull.fs")) into sOutline
+   put xt3d_GetShaderLocation(sOutline, "outlineThickness") into sThickLoc
+   xtLightsReset
+   get xtLightCreate(0, "50,50,50", "0,0,0", "255,255,255,255", sCel)   -- LIGHT_DIRECTIONAL, WHITE
+   put true into sCelOn
+   put true into sOutlineOn
+end xtExSetup
+
+-- the model's shader as the switches say
+command xtApplyShader
+   if sCelOn then
+      xt3d_ModelSetMaterialShader sModel, 0, sCel
+   else
+      xt3d_ModelSetMaterialShader sModel, 0, sDefault
+   end if
+end xtApplyShader
+
+on xtExUpdate
+   local tCam, t
+   xt3d_UpdateCamera sCamera, kOrbital
+   put xt3d_CameraGet(sCamera) into tCam
+   xt3d_SetShaderValueFloats sCel, sViewLoc, 3, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0
+   if xt3d_IsKeyPressed(90) then   -- Z
+      put not sCelOn into sCelOn
+      xtApplyShader
+   end if
+   if xt3d_IsKeyPressed(67) then put not sOutlineOn into sOutlineOn   -- C
+   if xt3d_IsKeyPressed(69) or xt3d_IsKeyPressedRepeat(69) then put min(20, sBands + 1) into sBands   -- E
+   if xt3d_IsKeyPressed(81) or xt3d_IsKeyPressedRepeat(81) then put max(2, sBands - 1) into sBands    -- Q
+   xt3d_SetShaderValueFloats sCel, sBandsLoc, 1, sBands, 0, 0, 0
+   put xt3d_GetTime() into t
+   put sin(-t * 0.3) * 5 & ",5," & cos(-t * 0.3) * 5 into sLights[1]["position"]
+   xtLightUpdate sCel, 1
+end xtExUpdate
+
+on xtExDraw
+   local tP
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   if sOutlineOn then
+      xt3d_SetShaderValueFloats sOutline, sThickLoc, 1, 0.005, 0, 0, 0
+      xt3d_SetCullFace 0   -- RL_CULL_FACE_FRONT: the inside of a slightly fatter model shows as the outline
+      xt3d_ModelSetMaterialShader sModel, 0, sOutline
+      xt3d_DrawModel sModel, 0, 0, 0, 0.75, 255,255,255,255
+      xtApplyShader
+      xt3d_SetCullFace 1   -- RL_CULL_FACE_BACK
+   end if
+   xt3d_DrawModel sModel, 0, 0, 0, 0.75, 255,255,255,255
+   put sLights[1]["position"] into tP
+   xt3d_DrawSphereEx item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 50, 50, 253,249,0,255   -- YELLOW
+   xt3d_DrawGrid 10, 10
+   xt3d_EndMode3D
+   xt3d_DrawFPS 10, 10
+   if sCelOn then
+      xt3d_DrawText "Cel: ON  [Z]", 10, 65, 20, 0,117,44,255   -- DARKGREEN
+   else
+      xt3d_DrawText "Cel: OFF  [Z]", 10, 65, 20, 80,80,80,255   -- DARKGRAY
+   end if
+   if sOutlineOn then
+      xt3d_DrawText "Outline: ON  [C]", 10, 90, 20, 0,117,44,255
+   else
+      xt3d_DrawText "Outline: OFF  [C]", 10, 90, 20, 80,80,80,255
+   end if
+   xt3d_DrawText format("Bands: %.0f  [Q/E]", sBands), 10, 115, 20, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sCel > 0 then xt3d_UnloadShader sCel
+   if sOutline > 0 then xt3d_UnloadShader sOutline
+   if sDefault > 0 then xt3d_UnloadShader sDefault
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sModel
+   put 0 into sCel
+   put 0 into sOutline
+   put 0 into sDefault
+   put 0 into sCamera
+end xtExFree

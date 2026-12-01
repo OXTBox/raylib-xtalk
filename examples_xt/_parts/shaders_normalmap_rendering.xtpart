@@ -1,0 +1,97 @@
+name: shaders_normalmap_rendering
+shows: a normal map giving flat tiles bumps under a moving point light; the normal map reaches the shader through shader.locs[] (set with xt3d_ShaderSetLocation).
+keys: W A S D move the light, Up / Down change the specular exponent, N switches the normal map on and off.
+---
+local sCamera, sShader, sPlane, sDiffuse, sNormal, sViewLoc, sLightLoc, sSpecLoc, sUseLoc, sLight, sSpec, sUse
+
+on xtExSetup
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - normalmap rendering (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(0, 2, -4, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/normalmap.vs"), xtExResource("shaders/glsl330/normalmap.fs")) into sShader
+   xt3d_ShaderSetLocation sShader, 17, xt3d_GetShaderLocation(sShader, "normalMap")   -- SHADER_LOC_MAP_NORMAL
+   put xt3d_GetShaderLocation(sShader, "viewPos") into sViewLoc
+   xt3d_ShaderSetLocation sShader, 11, sViewLoc                                       -- SHADER_LOC_VECTOR_VIEW
+   put "0,1,0" into sLight
+   put xt3d_GetShaderLocation(sShader, "lightPos") into sLightLoc
+
+   put xt3d_LoadModel(xtExResource("models/plane.glb")) into sPlane
+   xt3d_ModelSetMaterialShader sPlane, 0, sShader
+   put xt3d_LoadTexture(xtExResource("tiles_diffuse.png")) into sDiffuse
+   put xt3d_LoadTexture(xtExResource("tiles_normal.png")) into sNormal
+   xt3d_GenTextureMipmaps sDiffuse
+   xt3d_GenTextureMipmaps sNormal
+   xt3d_SetTextureFilter sDiffuse, 2   -- TEXTURE_FILTER_TRILINEAR
+   xt3d_SetTextureFilter sNormal, 2
+   xt3d_ModelSetMaterialTexture sPlane, 0, 0, sDiffuse   -- MATERIAL_MAP_DIFFUSE
+   xt3d_ModelSetMaterialTexture sPlane, 0, 2, sNormal    -- MATERIAL_MAP_NORMAL
+
+   put 8 into sSpec
+   put xt3d_GetShaderLocation(sShader, "specularExponent") into sSpecLoc
+   put 1 into sUse
+   put xt3d_GetShaderLocation(sShader, "useNormalMap") into sUseLoc
+end xtExSetup
+
+on xtExUpdate
+   local dx, dz, tLen, tStep, tCam, a, c, s
+   put 0 into dx
+   put 0 into dz
+   if xt3d_IsKeyDown(87) then add 1 to dz        -- W
+   if xt3d_IsKeyDown(83) then subtract 1 from dz -- S
+   if xt3d_IsKeyDown(68) then subtract 1 from dx -- D
+   if xt3d_IsKeyDown(65) then add 1 to dx        -- A
+   put sqrt(dx * dx + dz * dz) into tLen         -- Vector3Normalize (a zero vector stays zero)
+   if tLen > 0 then
+      put xt3d_GetFrameTime() * 3 / tLen into tStep
+      put item 1 of sLight + dx * tStep into item 1 of sLight
+      put item 3 of sLight + dz * tStep into item 3 of sLight
+   end if
+   if xt3d_IsKeyDown(265) then put min(128, max(2, sSpec + 40 * xt3d_GetFrameTime())) into sSpec   -- KEY_UP
+   if xt3d_IsKeyDown(264) then put min(128, max(2, sSpec - 40 * xt3d_GetFrameTime())) into sSpec   -- KEY_DOWN
+   if xt3d_IsKeyPressed(78) then put 1 - sUse into sUse   -- N
+
+   -- plane.transform = MatrixRotateY(GetTime()*0.5)
+   put xt3d_GetTime() * 0.5 into a
+   put cos(a) into c
+   put sin(a) into s
+   xt3d_ModelSetTransform sPlane, c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1
+
+   xt3d_SetShaderValueFloats sShader, sLightLoc, 3, item 1 of sLight, item 2 of sLight, item 3 of sLight, 0
+   put xt3d_CameraGet(sCamera) into tCam
+   xt3d_SetShaderValueFloats sShader, sViewLoc, 3, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0
+   xt3d_SetShaderValueFloats sShader, sSpecLoc, 1, sSpec, 0, 0, 0
+   xt3d_SetShaderValueInt sShader, sUseLoc, sUse
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawModel sPlane, 0, 0, 0, 2, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_DrawSphereWires item 1 of sLight, item 2 of sLight, item 3 of sLight, 0.2, 8, 8, 255,161,0,255   -- ORANGE
+   xt3d_EndMode3D
+   if sUse = 1 then
+      xt3d_DrawText "Use key [N] to toggle normal map: On", 10, 10, 10, 0,117,44,255   -- DARKGREEN
+   else
+      xt3d_DrawText "Use key [N] to toggle normal map: Off", 10, 10, 10, 230,41,55,255   -- RED
+   end if
+   xt3d_DrawText "Use keys [W][A][S][D] to move the light", 10, 10 + 24, 10, 0,0,0,255   -- BLACK
+   xt3d_DrawText "Use keys [Up][Down] to change specular exponent", 10, 10 + 48, 10, 0,0,0,255
+   xt3d_DrawText format("Specular Exponent: %.2f", sSpec), 10, 10 + 72, 10, 0,121,241,255   -- BLUE
+   xt3d_DrawFPS 800 - 90, 10
+end xtExDraw
+
+on xtExFree
+   if sPlane > 0 then xt3d_UnloadModel sPlane
+   if sDiffuse > 0 then xt3d_UnloadTexture sDiffuse
+   if sNormal > 0 then xt3d_UnloadTexture sNormal
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sPlane
+   put 0 into sDiffuse
+   put 0 into sNormal
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree
