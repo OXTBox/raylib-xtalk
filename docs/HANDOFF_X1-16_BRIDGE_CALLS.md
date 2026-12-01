@@ -6,7 +6,7 @@ Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at 
 ## Round 4: BUILT, waits for his rebuild and run (30 Nov late night, branch `bridge-calls-4` here AND in `xtalk_py`)
 
 He built it and ran all 10 (30 Nov): "everything works". His one note, done: text_3d_drawing no longer locks the
-mouse (raylib's C calls DisableCursor; the cube click needs a free mouse).
+mouse at the start: the free camera (F3) locks it for mouse look, the spinning camera frees it (EnableCursor).
 
 Not merged, not pushed. The bridge folder is left on `bridge-calls-4`, so build.bat builds round 4.
 - **6 helpers** (C in `xt3d_shim.c`, Python twins in `xtalk_py/xtalk/xt3d/helpers.py`; no new generated calls):

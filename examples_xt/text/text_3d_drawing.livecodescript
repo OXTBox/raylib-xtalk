@@ -4,7 +4,7 @@ script "text_3d_drawing"
 -- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
 --
 -- What it shows: text drawn as flat quads in the 3D world: each glyph's rectangle from the font atlas (xt3d_FontGlyph) becomes a textured quad with rlgl calls; "~~" makes part of the text wave, layers stack copies of it, and you can type new text. Clicking the cube picks new colours.
--- Keys: type to change the text (Backspace, Enter); Left/Right size, Up/Down spacing, PgUp/PgDn line spacing, Home/End layers, Insert/Delete layer distance, Tab multicolour, F1 letter boxes, F2 text box, F3 free camera (W A S D + mouse); click the cube. (Dropping a font file, as raylib's C does, comes with dropped files in a later round.)
+-- Keys: type to change the text (Backspace, Enter); Left/Right size, Up/Down spacing, PgUp/PgDn line spacing, Home/End layers, Insert/Delete layer distance, Tab multicolour, F1 letter boxes, F2 text box, F3 free camera with mouse look (the mouse is locked until F3 again); click the cube while the camera spins. (Dropping a font file, as raylib's C does, comes with dropped files in a later round.)
 --       Esc or the raylib window's close box ends it; closing this small stack ends it too.
 --
 -- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
@@ -149,7 +149,10 @@ on xtExSetup
    put xt3d_LoadShader("", xtExResource("shaders/glsl330/alpha_discard.fs")) into sShader
    put false into sShowLetterBox
    put false into sShowTextBox
-   -- raylib's C calls DisableCursor here; left out (owner, 30 Nov): the mouse must stay free to click the cube
+   -- raylib's C locks the mouse here (DisableCursor). Here it starts free, to click the cube; F3's free camera locks it
+   -- for mouse look and the spinning camera frees it again (owner, 30 Nov). EnableCursor also undoes a lock that an
+   -- earlier example may have left.
+   xt3d_EnableCursor
 end xtExSetup
 
 -- a glyph's fields, asked once: value,offsetX,offsetY,advanceX,recX,recY,recW,recH
@@ -332,9 +335,11 @@ on xtExUpdate
       if sSpin then
          xt3d_CameraSet sCamera, -10, 15, -10, 0, 0, 0, 0, 1, 0, 45, 0
          put 2 into sMode   -- CAMERA_ORBITAL
+         xt3d_EnableCursor   -- the mouse is free again
       else
          xt3d_CameraSet sCamera, 10, 10, -10, 0, 0, 0, 0, 1, 0, 45, 0
          put 1 into sMode   -- CAMERA_FREE
+         xt3d_DisableCursor   -- mouse look
       end if
    end if
    if xt3d_IsMouseButtonPressed(0) then   -- MOUSE_BUTTON_LEFT: did the click hit the cube?
