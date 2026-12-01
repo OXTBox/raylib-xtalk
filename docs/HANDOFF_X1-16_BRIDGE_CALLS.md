@@ -3,7 +3,39 @@
 Monday, November 30, 2026, late afternoon. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Where it stands
+## Round 1: DONE here, waits for his rebuild (30 Nov, evening)
+
+Branch `bridge-calls-1` in this repo AND in `xtalk_py` (not merged, not pushed). What is in it:
+- **Three new calls** (C in `xt3d_shim.c` + `EXTRA` in `gen_xt3d.py`, generated files re-made; Python twins in
+  `xtalk_py/xtalk/xt3d/helpers.py`): `xt3d_SetShaderValueV shader, loc, uniformType, numberList` (uniform arrays;
+  count = numbers / components), `xt3d_ShaderSetLocation shader, locIndex, location` (sets `shader.locs[]`; never
+  touches the default shader's table: the guard compares the `locs` pointer, because a shader that fails to load
+  has id 0 and its own table), `xt3d_FontInfo(font)` -> baseSize,glyphCount,glyphPadding.
+- **Checked here:** MSVC compiled the DLL with his Visual Studio into a temp folder (539 exports; `C:\xt3d` untouched;
+  there is no gcc in WSL). Python: uniform arrays checked by drawing (vec3[4] + int[2]), the default-shader guard,
+  FontInfo; all nine xtalk_py test files pass. **Not checked:** the `.lcb` loading in the Extension Builder and every
+  example in LiveCode's xt3d window (his step). The Python engine runs raylib 6.5-dev, the DLL 6.2: a good Python
+  picture is not proof for his build. Most likely to differ on 6.2: `LoadShader("", "")` as the default shader
+  (cel shading's Z key) and `UpdateModelAnimationEx` (animation blending).
+- **14 examples built** (146 of 227 now): text_font_spritefont, text_sprite_fonts, text_animations,
+  textures_image_drawing, core_directory_files, shaders_basic_lighting, shaders_fog_rendering, shaders_simple_mask,
+  shaders_palette_switch, shaders_cel_shading, shaders_normalmap_rendering, shaders_lights_bloom, models_loading_vox,
+  models_animation_blending. Each: LiveCode 9.6.3 compile + bridge check + stand-in run, hidden Python run with the
+  picture looked at against the C. All 146 pass both checks. New shared parts: `_parts/_lights.xtinc` (rlights.h),
+  `xtGuiListView` and right-to-left progress bar in `_gui.xtinc`. Shader files copied into resources (zlib).
+- Noticed, not fixed: `text_words_alignment` and `core_text_file_loading` call `xt3d_GetFontDefault()` every frame,
+  and each call makes a new handle (the table grows; the font is not copied on the GPU). The new examples take it once.
+- After his rebuild: add the three calls to `xtalk_py/tests/xt3d_cases.txt` so they get golden answers from the real bridge.
+
+**His steps for round 1** (plain words; the same four as below):
+1. Quit OXT-Beyond.
+2. Double-click `build.bat` (in this folder: `\\wsl$\Ubuntu\home\igame3d\projects\xt3D_Raylib_Livecode_Bridge\build.bat`).
+   It should end with "OK ... exports 539 xt3d functions". It builds from this folder as it is; the folder was
+   left on the round-1 branch (30 Nov evening), so it builds round 1 and the browser shows the 14 new examples.
+3. OXT-Beyond: Tools > Extension Builder > open `C:\xt3d\extension\xt3d.lcb` > Test.
+4. Examples browser: run the 14 above. Tell Claude anything that looks different from raylib's picture.
+
+## Where it stood before round 1
 
 - raylib ships **227 examples**. **132 are built** as xTalk scripts in `examples_xt/<category>/`, all on `master`
   (batch 6 merged 29 Nov). The public release **v0.1.0** (OXTBox/raylib-xtalk, 28 Nov) holds 119 of them.
@@ -42,7 +74,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Start with round 1.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Round 1 is built (see the top). Next: round 2 (rlgl immediate mode), after his round-1 run.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
