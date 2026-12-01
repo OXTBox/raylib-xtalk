@@ -3,7 +3,7 @@
 Monday, November 30, 2026, late afternoon. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 1: DONE here, waits for his rebuild (30 Nov, evening)
+## Round 1: DONE, MERGED + PUSHED (30 Nov late; he built it and tested all 14 in LiveCode and OXT-Beyond)
 
 Branch `bridge-calls-1` in this repo AND in `xtalk_py` (not merged, not pushed). What is in it:
 - **Three new calls** (C in `xt3d_shim.c` + `EXTRA` in `gen_xt3d.py`, generated files re-made; Python twins in
