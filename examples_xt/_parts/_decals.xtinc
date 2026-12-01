@@ -1,0 +1,241 @@
+
+
+-------------------------------------------------------------------------- decals (shared part)
+
+-- raylib's decal examples (models_decals, models_procedural_decals) in xTalk: GenMeshDecal and the raymath it needs.
+-- Matrices are 16 numbers m0..m15 (raylib's field order, as xt3d_ModelGetTransform gives them); vectors x,y,z.
+-- The model's arrays are read once (xt3d_MeshGetArray) and split into arrays: pV[1..] the vertex numbers,
+-- pIdx[1..] the triangle indices (0-based; empty when the mesh has none).
+
+-- raymath's MatrixLookAt
+function xtDecalLookAt pEye, pTarget, pUp
+   local vz, vx, vy
+   put xtDecalNorm(xtDecalSub(pEye, pTarget)) into vz
+   put xtDecalNorm(xtDecalCross(pUp, vz)) into vx
+   put xtDecalCross(vz, vx) into vy
+   return item 1 of vx, item 1 of vy, item 1 of vz, 0, \
+         item 2 of vx, item 2 of vy, item 2 of vz, 0, \
+         item 3 of vx, item 3 of vy, item 3 of vz, 0, \
+         -xtDecalDot(vx, pEye), -xtDecalDot(vy, pEye), -xtDecalDot(vz, pEye), 1
+end xtDecalLookAt
+
+-- raymath's MatrixRotateZ (pDegrees * DEG2RAD)
+function xtDecalRotateZ pDegrees
+   local c, s
+   put cos(pDegrees * pi / 180) into c
+   put sin(pDegrees * pi / 180) into s
+   return c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1
+end xtDecalRotateZ
+
+-- raymath's MatrixMultiply(left, right)
+function xtDecalMatMul pL, pR
+   local i, j, k, tSum, tOut
+   repeat with i = 0 to 3
+      repeat with j = 0 to 3
+         put 0 into tSum
+         repeat with k = 0 to 3
+            add item (i * 4 + k + 1) of pL * item (k * 4 + j + 1) of pR to tSum
+         end repeat
+         put tSum & "," after tOut
+      end repeat
+   end repeat
+   delete the last char of tOut
+   return tOut
+end xtDecalMatMul
+
+-- raymath's MatrixInvert
+function xtDecalInvert m
+   local a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33
+   local b00, b01, b02, b03, b04, b05, b06, b07, b08, b09, b10, b11, d
+   put item 1 of m into a00
+   put item 2 of m into a01
+   put item 3 of m into a02
+   put item 4 of m into a03
+   put item 5 of m into a10
+   put item 6 of m into a11
+   put item 7 of m into a12
+   put item 8 of m into a13
+   put item 9 of m into a20
+   put item 10 of m into a21
+   put item 11 of m into a22
+   put item 12 of m into a23
+   put item 13 of m into a30
+   put item 14 of m into a31
+   put item 15 of m into a32
+   put item 16 of m into a33
+   put a00 * a11 - a01 * a10 into b00
+   put a00 * a12 - a02 * a10 into b01
+   put a00 * a13 - a03 * a10 into b02
+   put a01 * a12 - a02 * a11 into b03
+   put a01 * a13 - a03 * a11 into b04
+   put a02 * a13 - a03 * a12 into b05
+   put a20 * a31 - a21 * a30 into b06
+   put a20 * a32 - a22 * a30 into b07
+   put a20 * a33 - a23 * a30 into b08
+   put a21 * a32 - a22 * a31 into b09
+   put a21 * a33 - a23 * a31 into b10
+   put a22 * a33 - a23 * a32 into b11
+   put 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06) into d
+   return (a11 * b11 - a12 * b10 + a13 * b09) * d, (-a01 * b11 + a02 * b10 - a03 * b09) * d, \
+         (a31 * b05 - a32 * b04 + a33 * b03) * d, (-a21 * b05 + a22 * b04 - a23 * b03) * d, \
+         (-a10 * b11 + a12 * b08 - a13 * b07) * d, (a00 * b11 - a02 * b08 + a03 * b07) * d, \
+         (-a30 * b05 + a32 * b02 - a33 * b01) * d, (a20 * b05 - a22 * b02 + a23 * b01) * d, \
+         (a10 * b10 - a11 * b08 + a13 * b06) * d, (-a00 * b10 + a01 * b08 - a03 * b06) * d, \
+         (a30 * b04 - a31 * b02 + a33 * b00) * d, (-a20 * b04 + a21 * b02 - a23 * b00) * d, \
+         (-a10 * b09 + a11 * b07 - a12 * b06) * d, (a00 * b09 - a01 * b07 + a02 * b06) * d, \
+         (-a30 * b03 + a31 * b01 - a32 * b00) * d, (a20 * b03 - a21 * b01 + a22 * b00) * d
+end xtDecalInvert
+
+-- raymath's Vector3Transform
+function xtDecalTransform x, y, z, m
+   return (item 1 of m * x + item 5 of m * y + item 9 of m * z + item 13 of m), \
+         (item 2 of m * x + item 6 of m * y + item 10 of m * z + item 14 of m), \
+         (item 3 of m * x + item 7 of m * y + item 11 of m * z + item 15 of m)
+end xtDecalTransform
+
+function xtDecalAdd pA, pB
+   return (item 1 of pA + item 1 of pB), (item 2 of pA + item 2 of pB), (item 3 of pA + item 3 of pB)
+end xtDecalAdd
+
+function xtDecalSub pA, pB
+   return (item 1 of pA - item 1 of pB), (item 2 of pA - item 2 of pB), (item 3 of pA - item 3 of pB)
+end xtDecalSub
+
+function xtDecalDot pA, pB
+   return item 1 of pA * item 1 of pB + item 2 of pA * item 2 of pB + item 3 of pA * item 3 of pB
+end xtDecalDot
+
+function xtDecalCross pA, pB
+   return (item 2 of pA * item 3 of pB - item 3 of pA * item 2 of pB), \
+         (item 3 of pA * item 1 of pB - item 1 of pA * item 3 of pB), \
+         (item 1 of pA * item 2 of pB - item 2 of pA * item 1 of pB)
+end xtDecalCross
+
+-- raymath's Vector3Normalize (a zero vector stays zero)
+function xtDecalNorm pV
+   local tLen
+   put sqrt(item 1 of pV ^ 2 + item 2 of pV ^ 2 + item 3 of pV ^ 2) into tLen
+   if tLen = 0 then put 1 into tLen
+   return (item 1 of pV / tLen), (item 2 of pV / tLen), (item 3 of pV / tLen)
+end xtDecalNorm
+
+-- raylib's ClipSegment against the plane: axis pAxis (1 x, 2 y, 3 z), pointing pSign (1 or -1), at s
+function xtDecalClip pV0, pV1, pAxis, pSign, s
+   local d0, d1, t
+   put pSign * item pAxis of pV0 - s into d0
+   put pSign * item pAxis of pV1 - s into d1
+   put d0 / (d0 - d1) into t
+   return (item 1 of pV0 + t * (item 1 of pV1 - item 1 of pV0)), \
+         (item 2 of pV0 + t * (item 2 of pV1 - item 2 of pV0)), \
+         (item 3 of pV0 + t * (item 3 of pV1 - item 3 of pV0))
+end xtDecalClip
+
+-- raylib's GenMeshDecal: the model's triangles moved into the decal's own space (pProj), clipped by a box
+-- pSize wide, given texture points from where they land, moved back: a new mesh handle, or 0 when nothing is left.
+-- A triangle is a line of 9 numbers here (raylib's MeshBuilder).
+function xtDecalMesh @pV, @pIdx, pTriCount, pProj, pSize, pOffset
+   local tInv, tCount, k, tVT, tIn, tOut, tFace, tAxis, tSign, s, tLine, a, b, c, d1, d2, d3, tOutside
+   local n1, n2, n3, n4, tVerts, tUVs, i, tV
+   put xtDecalInvert(pProj) into tInv
+   -- the vertices into the decal's space, each once
+   put (the number of elements of pV) div 3 into tCount
+   repeat with k = 0 to tCount - 1
+      put xtDecalTransform(pV[k * 3 + 1], pV[k * 3 + 2], pV[k * 3 + 3], pProj) into tVT[k]
+   end repeat
+   -- first pass: every triangle with a corner anywhere near the box (raylib's loose test); clipped below
+   repeat with k = 0 to pTriCount - 1
+      if pIdx is an array then
+         put tVT[pIdx[k * 3 + 1]] into a
+         put tVT[pIdx[k * 3 + 2]] into b
+         put tVT[pIdx[k * 3 + 3]] into c
+      else
+         put tVT[k * 3] into a
+         put tVT[k * 3 + 1] into b
+         put tVT[k * 3 + 2] into c
+      end if
+      if xtDecalNear(a, pSize) or xtDecalNear(b, pSize) or xtDecalNear(c, pSize) then
+         put a & "," & b & "," & c & return after tIn
+      end if
+   end repeat
+   -- clip against the 6 faces of the box in turn: +x, -x, +y, -y, +z, -z
+   put 0.5 * pSize into s
+   repeat with tFace = 0 to 5
+      put tFace div 2 + 1 into tAxis
+      if tFace mod 2 = 0 then
+         put 1 into tSign
+      else
+         put -1 into tSign
+      end if
+      put empty into tOut
+      repeat for each line tLine in tIn
+         put item 1 to 3 of tLine into a
+         put item 4 to 6 of tLine into b
+         put item 7 to 9 of tLine into c
+         put tSign * item tAxis of a - s into d1
+         put tSign * item tAxis of b - s into d2
+         put tSign * item tAxis of c - s into d3
+         put 0 into tOutside   -- how many corners lie outside this face
+         if d1 > 0 then add 1 to tOutside
+         if d2 > 0 then add 1 to tOutside
+         if d3 > 0 then add 1 to tOutside
+         switch tOutside
+            case 0   -- all inside this face: kept as it is
+               put tLine & return after tOut
+               break
+            case 1   -- one corner outside: cut off, the rest is a quad (two triangles)
+               if d1 > 0 then
+                  put b into n1
+                  put c into n2
+                  put xtDecalClip(a, n1, tAxis, tSign, s) into n3
+                  put xtDecalClip(a, n2, tAxis, tSign, s) into n4
+               else if d2 > 0 then
+                  put a into n1
+                  put c into n2
+                  put xtDecalClip(b, n1, tAxis, tSign, s) into n3
+                  put xtDecalClip(b, n2, tAxis, tSign, s) into n4
+                  put n3 & "," & n2 & "," & n1 & return after tOut
+                  put n2 & "," & n3 & "," & n4 & return after tOut
+                  break
+               else
+                  put a into n1
+                  put b into n2
+                  put xtDecalClip(c, n1, tAxis, tSign, s) into n3
+                  put xtDecalClip(c, n2, tAxis, tSign, s) into n4
+               end if
+               put n1 & "," & n2 & "," & n3 & return after tOut
+               put n4 & "," & n3 & "," & n2 & return after tOut
+               break
+            case 2   -- two corners outside: only the corner by the one inside is left
+               if d1 <= 0 then
+                  put a & "," & xtDecalClip(a, b, tAxis, tSign, s) & "," & xtDecalClip(a, c, tAxis, tSign, s) & return after tOut
+               end if
+               if d2 <= 0 then
+                  put b & "," & xtDecalClip(b, c, tAxis, tSign, s) & "," & xtDecalClip(b, a, tAxis, tSign, s) & return after tOut
+               end if
+               if d3 <= 0 then
+                  put c & "," & xtDecalClip(c, a, tAxis, tSign, s) & "," & xtDecalClip(c, b, tAxis, tSign, s) & return after tOut
+               end if
+               break
+         end switch
+      end repeat
+      put tOut into tIn
+   end repeat
+   if tIn is empty then return 0
+   -- texture points from the box position (0..1), a nudge off the surface, back to world space
+   repeat for each line tLine in tIn
+      repeat with i = 0 to 2
+         put item i * 3 + 1 to i * 3 + 3 of tLine into tV
+         put (item 1 of tV / pSize + 0.5) & "," & (item 2 of tV / pSize + 0.5) & "," after tUVs
+         put xtDecalTransform(item 1 of tV, item 2 of tV, item 3 of tV - pOffset, tInv) & "," after tVerts
+      end repeat
+   end repeat
+   delete the last char of tVerts
+   delete the last char of tUVs
+   -- raylib's BuildMesh: vertices and texture points, no normals, then UploadMesh
+   return xt3d_MeshFromArrays(tVerts, tUVs, "", "", "")
+end xtDecalMesh
+
+-- raylib's loose test for one corner: |x| < size or |y| <= size or |z| <= size
+function xtDecalNear pV, pSize
+   return abs(item 1 of pV) < pSize or abs(item 2 of pV) <= pSize or abs(item 3 of pV) <= pSize
+end xtDecalNear

@@ -3870,6 +3870,20 @@ public handler xt3d_rlDisableBackfaceCulling() returns nothing
 	end unsafe
 end handler
 
+private foreign handler _xt3d_rlEnablePointMode() returns nothing binds to "c:xt3d>xt3d_rlEnablePointMode!cdecl"
+public handler xt3d_rlEnablePointMode() returns nothing
+	unsafe
+		_xt3d_rlEnablePointMode()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlDisablePointMode() returns nothing binds to "c:xt3d>xt3d_rlDisablePointMode!cdecl"
+public handler xt3d_rlDisablePointMode() returns nothing
+	unsafe
+		_xt3d_rlDisablePointMode()
+	end unsafe
+end handler
+
 private foreign handler _xt3d_rlClearColor(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt) returns nothing binds to "c:xt3d>xt3d_rlClearColor!cdecl"
 public handler xt3d_rlClearColor(in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
 	unsafe
@@ -3881,6 +3895,20 @@ private foreign handler _xt3d_rlClearScreenBuffers() returns nothing binds to "c
 public handler xt3d_rlClearScreenBuffers() returns nothing
 	unsafe
 		_xt3d_rlClearScreenBuffers()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlSetBlendMode(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_rlSetBlendMode!cdecl"
+public handler xt3d_rlSetBlendMode(in pMode as Number) returns nothing
+	unsafe
+		_xt3d_rlSetBlendMode(pMode)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_rlSetBlendFactors(in p0 as CInt, in p1 as CInt, in p2 as CInt) returns nothing binds to "c:xt3d>xt3d_rlSetBlendFactors!cdecl"
+public handler xt3d_rlSetBlendFactors(in pGlSrcFactor as Number, in pGlDstFactor as Number, in pGlEquation as Number) returns nothing
+	unsafe
+		_xt3d_rlSetBlendFactors(pGlSrcFactor, pGlDstFactor, pGlEquation)
 	end unsafe
 end handler
 
@@ -4555,6 +4583,33 @@ public handler xt3d_ImageKernelConvolution(in pImage as Number, in pKernel as St
 	unsafe
 		_xt3d_ImageKernelConvolution(pImage, pKernel)
 	end unsafe
+end handler
+
+private foreign handler _xt3d_MeshGetArray(in p0 as CInt, in p1 as ZStringNative) returns Pointer binds to "c:xt3d>xt3d_MeshGetArray!cdecl"
+public handler xt3d_MeshGetArray(in pMesh as Number, in pWhich as String) returns Data
+	variable tPtr as Pointer
+	variable tData as Data
+	unsafe
+		put _xt3d_MeshGetArray(pMesh, pWhich) into tPtr
+		MCDataCreateWithBytes(tPtr, _xt3d_BytesLength(), tData)
+	end unsafe
+	return tData
+end handler
+
+private foreign handler _xt3d_MeshFromArrays(in p0 as ZStringNative, in p1 as ZStringNative, in p2 as ZStringNative, in p3 as ZStringNative, in p4 as ZStringNative) returns CInt binds to "c:xt3d>xt3d_MeshFromArrays!cdecl"
+public handler xt3d_MeshFromArrays(in pVertices as String, in pTexcoords as String, in pNormals as String, in pColors as String, in pIndices as String) returns Number
+	unsafe
+		return _xt3d_MeshFromArrays(pVertices, pTexcoords, pNormals, pColors, pIndices)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_GetRayCollisionMeshTriangle(in p0 as CFloat, in p1 as CFloat, in p2 as CFloat, in p3 as CFloat, in p4 as CFloat, in p5 as CFloat, in p6 as CInt, in p7 as CFloat, in p8 as CFloat, in p9 as CFloat, in p10 as CFloat, in p11 as CFloat, in p12 as CFloat, in p13 as CFloat, in p14 as CFloat, in p15 as CFloat, in p16 as CFloat, in p17 as CFloat, in p18 as CFloat, in p19 as CFloat, in p20 as CFloat, in p21 as CFloat, in p22 as CFloat) returns CInt binds to "c:xt3d>xt3d_GetRayCollisionMeshTriangle!cdecl"
+public handler xt3d_GetRayCollisionMeshTriangle(in pRay_px as Number, in pRay_py as Number, in pRay_pz as Number, in pRay_dx as Number, in pRay_dy as Number, in pRay_dz as Number, in pMesh as Number, in pM0 as Number, in pM1 as Number, in pM2 as Number, in pM3 as Number, in pM4 as Number, in pM5 as Number, in pM6 as Number, in pM7 as Number, in pM8 as Number, in pM9 as Number, in pM10 as Number, in pM11 as Number, in pM12 as Number, in pM13 as Number, in pM14 as Number, in pM15 as Number) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_GetRayCollisionMeshTriangle(pRay_px, pRay_py, pRay_pz, pRay_dx, pRay_dy, pRay_dz, pMesh, pM0, pM1, pM2, pM3, pM4, pM5, pM6, pM7, pM8, pM9, pM10, pM11, pM12, pM13, pM14, pM15) into tLength
+	end unsafe
+	return xtResult(tLength)
 end handler
 
 private foreign handler _xt3d_ResultLength() returns CInt binds to "c:xt3d>xt3d_ResultLength!cdecl"

@@ -156,7 +156,7 @@ def flatten(f):
 
 # rlgl (raylib's low-level layer, rlgl.h beside raylib.h): only these are wrapped, the immediate-mode drawing and
 # matrix calls the raylib examples use (round 2, 30 Nov); round 3 (30 Nov late night): framebuffers, texture slots, uniforms,
-# vertex arrays. Compute shaders are not wrapped: the raylib 6.2 build is OpenGL 3.3, compute needs 4.3.
+# vertex arrays; round 6 (1 Dec): blend factors/mode, point mode. Compute shaders are not wrapped: the raylib 6.2 build is OpenGL 3.3, compute needs 4.3.
 # Every name here must come out wrapped, or the generator stops (a silently skipped call is a missing handler).
 RLGL_WRAP = set('''
  rlMatrixMode rlPushMatrix rlPopMatrix rlLoadIdentity rlTranslatef rlRotatef rlScalef
@@ -172,6 +172,7 @@ RLGL_WRAP = set('''
  rlEnableDepthMask rlDisableDepthMask rlViewport rlGetFramebufferWidth rlGetFramebufferHeight
  rlGetCullDistanceNear rlGetCullDistanceFar rlLoadDrawQuad rlLoadDrawCube
  rlEnableVertexArray rlDisableVertexArray rlSetVertexAttribute rlEnableVertexAttribute
+ rlSetBlendFactors rlSetBlendMode rlEnablePointMode rlDisablePointMode
 '''.split())
 
 # hand-written helpers in xt3d_shim.c: (name, return code, [(param,code)], description)
@@ -247,6 +248,9 @@ EXTRA=[
  ('UpdateTextureFromImage','v','texture:h image:h frame:i','UpdateTexture from an image of the texture\'s size (frame: of a LoadImageAnim image, else 0); converts the format if needed'),
  ('UpdateTextureRecFromImage','v','texture:h x:i y:i image:h','Copy a whole image into a texture at x,y (it must fit inside); converts the format if needed'),
  ('ImageKernelConvolution','v','image:h kernel:s','Apply a square convolution kernel given as a number list (9 numbers = 3x3)'),
+ ('MeshGetArray','D','mesh:h which:s','One array of a mesh as a number list (text): vertices, texcoords, texcoords2, normals, tangents, colors (0..255) or indices; empty if the mesh has none'),
+ ('MeshFromArrays','h','vertices:s texcoords:s normals:s colors:s indices:s','Build and upload a mesh from number lists as given: x,y,z a vertex; u,v / x,y,z normals / r,g,b,a each "" or one set a vertex; indices "" or 0-based, 3 a triangle'),
+ ('GetRayCollisionMeshTriangle','s','ray_px:f ray_py:f ray_pz:f ray_dx:f ray_dy:f ray_dz:f mesh:h '+' '.join('m%d:f'%i for i in range(16)),'GetRayCollisionMesh with the hit triangle: hit,distance,px,py,pz,nx,ny,nz,triangle (0-based, -1 for none)'),
  ('ResultLength','i','','Length in bytes of the most recent text result (diagnostic)'),
  ('ResultByte','i','index:i','One byte of the most recent text result, 0-based (diagnostic)'),
  ('SetTraceLogFile','b','fileName:s','Send raylib\'s log messages to a text file (empty name: back to the console); works before the window opens'),

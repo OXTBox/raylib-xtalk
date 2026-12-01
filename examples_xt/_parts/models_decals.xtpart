@@ -1,0 +1,199 @@
+name: models_decals
+shows: raylib logos stuck onto a character model where you click: the triangles near the spot are cut out by a small box and made into a mesh of their own (GenMeshDecal, in xTalk); a see-through green box shows where the next one goes; the vertex and triangle count of every decal on the right.
+keys: left click on the model: a decal; right drag: orbit the camera; Hide Model / Clear Decals buttons.
+---
+constant kThirdPerson = 4
+constant kMaxDecals = 256
+
+local sCamera, sModel, sTexture, sCube, sTexDecal, sBox, sDecalSize, sShowModel, sDecals, sDecalCount, sDecalInfo
+local sV, sNoIdx, sTriCount, sBaseVerts, sBaseTris, sHit
+
+on xtExSetup
+   local tImage, tB, tSize, tInfo
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [models] example - decals (xTalk)"
+   xt3d_ClearWindowState 128
+   -- the character and its skin
+   put xt3d_LoadModel(xtExResource("models/obj/character.obj")) into sModel   -- kenney.nl
+   put xt3d_LoadTexture(xtExResource("models/obj/character_diffuse.png")) into sTexture
+   xt3d_SetTextureFilter sTexture, 1   -- TEXTURE_FILTER_BILINEAR
+   xt3d_ModelSetMaterialTexture sModel, 0, 0, sTexture
+   put xt3d_GetMeshBoundingBox(xt3d_ModelGetMesh(sModel, 0)) into sBox
+   put sBox into tB
+   xtExReadModel
+   put min(abs(item 4 of tB - item 1 of tB), abs(item 5 of tB - item 2 of tB), abs(item 6 of tB - item 3 of tB)) into tSize
+   put xt3d_CameraCreate(0, item 5 of tB * 1.2, tSize * 3, (item 1 of tB + item 4 of tB) / 2, (item 2 of tB + item 5 of tB) / 2, \
+         (item 3 of tB + item 6 of tB) / 2, 0, 1.6, 0, 45, 0) into sCamera
+   put tSize * 0.25 into sDecalSize
+   put xt3d_LoadModelFromMesh(xt3d_GenMeshCube(sDecalSize, sDecalSize, sDecalSize)) into sCube
+   xt3d_ModelSetMaterialColor sCube, 0, 0, 0,158,47,255   -- LIME
+   -- the decal picture: raylib's logo at a quarter size
+   put xt3d_LoadImage(xtExResource("raylib_logo.png")) into tImage
+   put xt3d_ImageInfo(tImage) into tInfo   -- width,height,mipmaps,format
+   xt3d_ImageResizeNN tImage, item 1 of tInfo div 4, item 2 of tInfo div 4
+   put xt3d_LoadTextureFromImage(tImage) into sTexDecal
+   xt3d_UnloadImage tImage
+   xt3d_SetTextureFilter sTexDecal, 1
+   put true into sShowModel
+   put 0 into sDecalCount
+end xtExSetup
+
+-- every mesh of the model as one list of triangles (raylib's GenMeshDecal walks every mesh), read once
+command xtExReadModel
+   local m, tMesh, tInfo, tV, tIdx, tAll, k, n, i
+   put 0 into sBaseVerts
+   put 0 into sBaseTris
+   put 0 into n
+   repeat with m = 0 to item 1 of xt3d_ModelInfo(sModel) - 1   -- meshCount,materialCount,boneCount
+      put xt3d_ModelGetMesh(sModel, m) into tMesh
+      put xt3d_MeshInfo(tMesh) into tInfo   -- vertexCount,triangleCount,indexed
+      add item 1 of tInfo to sBaseVerts
+      add item 2 of tInfo to sBaseTris
+      put xt3d_MeshGetArray(tMesh, "vertices") into tV
+      split tV by comma
+      if item 3 of tInfo is 1 then
+         -- indexed: each triangle's corners written out
+         put xt3d_MeshGetArray(tMesh, "indices") into tIdx
+         repeat for each item k in tIdx
+            repeat with i = 1 to 3
+               add 1 to n
+               put tV[k * 3 + i] into tAll[n]
+            end repeat
+         end repeat
+      else
+         repeat with k = 1 to item 1 of tInfo * 3
+            add 1 to n
+            put tV[k] into tAll[n]
+         end repeat
+      end if
+   end repeat
+   put tAll into sV
+   put n div 9 into sTriCount
+   put empty into sNoIdx
+end xtExReadModel
+
+on xtExUpdate
+   local tRay, tBox, tSplat, tMesh
+   if xt3d_IsMouseButtonDown(1) then xt3d_UpdateCamera sCamera, kThirdPerson   -- MOUSE_BUTTON_RIGHT
+   -- the closest point the mouse ray hits on the model (the box first, then the meshes)
+   put "0" into sHit
+   put xt3d_GetScreenToWorldRay(xt3d_GetMouseX(), xt3d_GetMouseY(), sCamera) into tRay
+   put xt3d_GetRayCollisionBox(item 1 of tRay, item 2 of tRay, item 3 of tRay, item 4 of tRay, item 5 of tRay, item 6 of tRay, \
+         item 1 of sBox, item 2 of sBox, item 3 of sBox, item 4 of sBox, item 5 of sBox, item 6 of sBox) into tBox
+   if item 1 of tBox is 1 and sDecalCount < kMaxDecals then
+      put xt3d_GetRayCollisionModel(item 1 of tRay, item 2 of tRay, item 3 of tRay, item 4 of tRay, item 5 of tRay, item 6 of tRay, sModel) into sHit
+   end if
+   -- a decal at the hit point
+   if item 1 of sHit is 1 and xt3d_IsMouseButtonPressed(0) and sDecalCount < kMaxDecals then
+      -- the transformation that projects the decal, spun around a bit
+      put xtDecalLookAt(item 3 to 5 of sHit, xtDecalAdd(item 3 to 5 of sHit, item 6 to 8 of sHit), "0,1,0") into tSplat
+      put xtDecalMatMul(tSplat, xtDecalRotateZ(xt3d_GetRandomValue(-180, 180))) into tSplat
+      put xtDecalMesh(sV, sNoIdx, sTriCount, tSplat, sDecalSize, 0.01) into tMesh
+      if tMesh > 0 then
+         put xt3d_LoadModelFromMesh(tMesh) into sDecals[sDecalCount]
+         xt3d_ModelSetMaterialTexture sDecals[sDecalCount], 0, 0, sTexDecal
+         xt3d_ModelSetMaterialColor sDecals[sDecalCount], 0, 0, 245,245,245,255   -- RAYWHITE
+         put xt3d_MeshInfo(tMesh) into sDecalInfo[sDecalCount]   -- (asked once: each ModelGetMesh makes a new handle)
+         add 1 to sDecalCount
+      end if
+   end if
+end xtExUpdate
+
+-- this example's own button: grey, light grey under the mouse, true the frame it is clicked
+function xtExButton pX, pY, pW, pH, pLabel
+   local tOver, tW
+   put xt3d_CheckCollisionPointRec(xt3d_GetMouseX(), xt3d_GetMouseY(), pX, pY, pW, pH) into tOver
+   if tOver then
+      xt3d_DrawRectangle pX, pY, pW, pH, 200,200,200,255   -- LIGHTGRAY
+   else
+      xt3d_DrawRectangle pX, pY, pW, pH, 130,130,130,255   -- GRAY
+   end if
+   xt3d_DrawRectangleLinesEx pX, pY, pW, pH, 2, 80,80,80,255   -- DARKGRAY
+   put xt3d_MeasureText(pLabel, 10) into tW
+   xt3d_DrawText pLabel, trunc(pX + pW * 0.5 - tW * 0.5), trunc(pY + pH * 0.5 - 5), 10, 80,80,80,255
+   return tOver and xt3d_IsMouseButtonPressed(0)
+end xtExButton
+
+on xtExDraw
+   local i, tInv, y, x0, x1, x2, tVerts, tTris, tLabel
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   if sShowModel then xt3d_DrawModel sModel, 0, 0, 0, 1, 255,255,255,255
+   repeat with i = 0 to sDecalCount - 1
+      xt3d_DrawModel sDecals[i], 0, 0, 0, 1, 255,255,255,255
+   end repeat
+   -- the box for the decal, where the mouse is
+   if item 1 of sHit is 1 then
+      put xtDecalInvert(xtDecalLookAt(item 3 to 5 of sHit, xtDecalAdd(item 3 to 5 of sHit, item 6 to 8 of sHit), "0,1,0")) into tInv
+      xt3d_ModelSetTransform sCube, item 1 of tInv, item 2 of tInv, item 3 of tInv, item 4 of tInv, item 5 of tInv, item 6 of tInv, \
+            item 7 of tInv, item 8 of tInv, item 9 of tInv, item 10 of tInv, item 11 of tInv, item 12 of tInv, \
+            item 13 of tInv, item 14 of tInv, item 15 of tInv, item 16 of tInv
+      xt3d_DrawModel sCube, 0, 0, 0, 1, 255,255,255,127   -- Fade(WHITE, 0.5)
+   end if
+   xt3d_DrawGrid 10, 10
+   xt3d_EndMode3D
+   -- the counts
+   put 10 into y
+   put 800 - 300 into x0
+   put x0 + 100 into x1
+   put x1 + 100 into x2
+   xt3d_DrawText "Vertices", x1, y, 10, 0,158,47,255   -- LIME
+   xt3d_DrawText "Triangles", x2, y, 10, 0,158,47,255
+   add 15 to y
+   put sBaseVerts into tVerts
+   put sBaseTris into tTris
+   xt3d_DrawText "Main model", x0, y, 10, 0,158,47,255
+   xt3d_DrawText tVerts, x1, y, 10, 0,158,47,255
+   xt3d_DrawText tTris, x2, y, 10, 0,158,47,255
+   add 15 to y
+   repeat with i = 0 to sDecalCount - 1
+      if i = 20 then
+         xt3d_DrawText "...", x0, y, 10, 0,158,47,255
+         add 15 to y
+      end if
+      if i < 20 then
+         xt3d_DrawText "Decal #" & i + 1, x0, y, 10, 0,158,47,255
+         xt3d_DrawText item 1 of sDecalInfo[i], x1, y, 10, 0,158,47,255
+         xt3d_DrawText item 2 of sDecalInfo[i], x2, y, 10, 0,158,47,255
+         add 15 to y
+      end if
+      add item 1 of sDecalInfo[i] to tVerts
+      add item 2 of sDecalInfo[i] to tTris
+   end repeat
+   xt3d_DrawText "TOTAL", x0, y, 10, 0,158,47,255
+   xt3d_DrawText tVerts, x1, y, 10, 0,158,47,255
+   xt3d_DrawText tTris, x2, y, 10, 0,158,47,255
+   xt3d_DrawText "Hold RMB to move camera", 10, 430, 10, 130,130,130,255   -- GRAY
+   xt3d_DrawText "(c) Character model and texture from kenney.nl", 800 - 260, 450 - 20, 10, 130,130,130,255
+   -- the buttons
+   put "Show Model" into tLabel
+   if sShowModel then put "Hide Model" into tLabel
+   if xtExButton(10, 450 - 100, 100, 60, tLabel) then put not sShowModel into sShowModel
+   if xtExButton(10 + 110, 450 - 100, 100, 60, "Clear Decals") then xtExClearDecals
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+command xtExClearDecals
+   local i
+   repeat with i = 0 to sDecalCount - 1
+      xt3d_UnloadModel sDecals[i]
+   end repeat
+   put empty into sDecals
+   put empty into sDecalInfo
+   put 0 into sDecalCount
+end xtExClearDecals
+
+on xtExFree
+   xtExClearDecals
+   if sCube > 0 then xt3d_UnloadModel sCube
+   if sTexDecal > 0 then xt3d_UnloadTexture sTexDecal
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCube
+   put 0 into sTexDecal
+   put 0 into sTexture
+   put 0 into sModel
+   put 0 into sCamera
+   put empty into sV
+end xtExFree

@@ -1,7 +1,68 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday late night. Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
+
+## Round 6: DONE, MERGED + PUSHED (1 Dec, branch `bridge-calls-6` here AND in `xtalk_py`)
+
+He rebuilt the extension and ran all 6 in LiveCode 9.6.3 (1 Dec): "all examples work without any noticeable issue ...
+they look really good". He did not compare them with raylib's pictures (no unexpected behaviour seen). The 100,000-point
+cap was "a good call": at that size it gets slow, especially with DrawPoint3D. Merged into master / main and pushed on his word.
+
+His word: "Go". Mesh arrays as number lists (text), so a script reads a mesh and builds one the raylib way.
+- **3 helpers** (C in `xt3d_shim.c`, Python twins in `xtalk_py/xtalk/xt3d/helpers.py`):
+  - `xt3d_MeshGetArray(mesh, which)`: which = vertices, texcoords, texcoords2, normals, tangents, colors (0..255) or
+    indices; a comma list, "" when the mesh has none. It returns through the round-5 bytes path (type `D`,
+    `xt_bytes`), not the 8 KB text buffer: a 32x32 sphere is 228 KB. ASCII, so the script uses it as text (`split by comma`).
+    The bytes buffer now keeps its own capacity (`xt_bytes_cap`), shared with LoadImageColors.
+  - `xt3d_MeshFromArrays(vertices, texcoords, normals, colors, indices)`: raylib's "fill a Mesh struct, UploadMesh":
+    exactly as given, nothing worked out (no normals unless given; `xt3d_MeshFromText` still computes them). Any
+    vertex count (a point cloud need not be a multiple of 3); colours clamped 0..255; indexed at most 65535 vertices; 0 on bad input.
+  - `xt3d_GetRayCollisionMeshTriangle(ray 6, mesh, transform 16)`: GetRayCollisionMesh's own loop, plus the hit
+    triangle (0-based, -1 none) as a 9th item. Why: mesh_uv_painting calls GetRayCollisionTriangle for every
+    triangle (2048 on the sphere) each frame the mouse is down; through the bridge with text results that is far over a frame.
+- **4 rl calls generated** (`RLGL_WRAP`): rlSetBlendFactors, rlSetBlendMode, rlEnablePointMode, rlDisablePointMode
+  (signatures checked in the 6.2 `rlgl.h`; BLEND_CUSTOM = 6, GL_MIN 0x8007, GL_MAX 0x8008).
+- **Not added, on purpose:** writing into an existing mesh. No example of this round needs it, and a ModelGetMesh
+  handle is a copy of the struct: reallocating its arrays would leave the model pointing at freed memory.
+- **6 examples** (189 of 227; plan 197 doable, 30 missing): models_mesh_generation, models_point_rendering,
+  shapes_top_down_lights, models_mesh_uv_painting, models_procedural_decals, models_decals. GenMeshDecal and the
+  raymath it needs (LookAt, RotateZ, Multiply, Invert, Transform) are in xTalk in `examples_xt/_parts/_decals.xtinc`
+  (make_example_xt.py adds it to any part that calls `xtDecal...`).
+- **Checked here:** MSVC test build in `C:\xt3d\r6test` (636 exports, no warnings; `C:\xt3d` untouched; not deleted:
+  he may delete it). **The .lcb compiled with OXT-Beyond's lc-compile and a test module RUN with lc-run against
+  that DLL** (`C:\xt3d\r6test\lcrun\t.lcb`): cube arrays read back right (179 bytes = BytesLength, 72 numbers);
+  sphere 227,970 bytes, 18,432 numbers (past 8 KB, whole); a triangle built and read back equal (vertices,
+  texcoords, normals, indices); a 4-point colour mesh (300 -> 255, -5 -> 0, 7.9 -> 7); bad input refused; NULL
+  arrays, unknown names and handle 0 give ""; ray hits name the right triangle, also through a moved transform; the
+  4 rl calls run. Timed in real LiveCode 9.6.3 (WSL server, stand-in bridge): GenMeshDecal on the 4096-triangle torus
+  165 ms a click; 100,000 cloud points made in 894 ms (10,000: 89 ms). All 189 examples pass the LiveCode
+  compile/bridge/stand-in check and run hidden in Python. Pictures looked at against raylib's screenshots (the .png
+  beside each .c): point_rendering, top_down_lights (also F1), procedural_decals (same 12288 / 4096 counts) and
+  models_decals (same 4812 / 1604) match; mesh_generation checked on the custom triangle and cube (raylib's shows the
+  knot); uv_painting painted on sphere, cube, cylinder (the moved one: dots land under the mouse) and torus; raylib's
+  screenshot of it is older (960 x 580, gold toggles), ours follows the C now (800 x 450, raygui's default style).
+  Also measured in LiveCode 9.6.3 (an LCB library returning Data, loaded on the WSL server): Data used as text works
+  (item, split by comma with number keys, repeat for each item, sums, `is empty` on empty Data, back into a String
+  parameter), so MeshGetArray's result needs no conversion in scripts.
+  **Not checked:** the Extension Builder in OXT-Beyond/LiveCode and the 6 in his window.
+- Deviations: point_rendering stops at 100,000 points (raylib 10 million: 9 s a million made in xTalk; the
+  DrawPoint3D way is one bridge call a point, slow at 100,000 as raylib means it to be). top_down_lights draws
+  DrawTriangleFan the way raylib does (RL_QUADS, centre/i/i+1/i+1) through rlVertexList, one call for all shadows.
+  Decals: the model's meshes are read once into one triangle list; GetRayCollisionModel (nearest over all meshes)
+  in place of the C's loop (whose last mesh wins).
+- Traps met: `the number of elements of pV div 3` divides the array (brackets needed); LiveCode will not add booleans
+  (`(d1 > 0) + (d2 > 0)`); `by` is reserved (again); one-line `if` before `else` (again); each `xt3d_ModelGetMesh`
+  call makes a new handle, so ask once (the decal counts are kept from MeshInfo at creation).
+- A mesh handle from ModelGetMesh shares the model's arrays: read it while the model is loaded (the examples read
+  once after loading and never after unloading).
+
+**His steps for round 6:** the same four: quit OXT-Beyond, build.bat (ends "exports 636 xt3d functions"),
+Extension Builder > open `C:\xt3d\extension\xt3d.lcb` > Test (or Install), then the 6 in the Examples browser, best
+in this order: models_mesh_generation (builds a mesh: the last model, "Custom (triangle)"), models_point_rendering
+(colours, point mode; Up three times = 100,000), shapes_top_down_lights (blend calls), models_mesh_uv_painting (reads
+arrays + the triangle ray), then the two decal examples. Also: delete the folder `C:\xt3d\r6test` (a test build with
+its own xt3d.lcb: never open that one). The bridge folder is left on branch `bridge-calls-6`, so build.bat builds round 6.
 
 ## Round 5: DONE, MERGED + PUSHED (30 Nov night, branch `bridge-calls-5` here AND in `xtalk_py`)
 
@@ -264,7 +325,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1-4 are built, tested by him and merged; round 5 built, installed and tested by him 30 Nov night (see the top). Next: round 6 (mesh vertex arrays), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Next: round 7 (dropped files), asking him first.** Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
