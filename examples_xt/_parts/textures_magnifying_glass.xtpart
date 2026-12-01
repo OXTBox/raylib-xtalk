@@ -1,0 +1,75 @@
+name: textures_magnifying_glass
+shows: a round magnifying glass that follows the mouse and shows hidden bunnies: the scene drawn zoomed into a render texture, cut round with a mask through a custom blend (rlSetBlendFactorsSeparate).
+keys: move the mouse.
+---
+local sBunny, sParrots, sMask, sGlass, sGlassTex, sCamera
+
+on xtExSetup
+   local tCircle
+   xt3d_InitWindow 800, 450, "raylib [textures] example - magnifying glass (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("raybunny.png")) into sBunny
+   put xt3d_LoadTexture(xtExResource("parrots.png")) into sParrots
+   put xt3d_GenImageColor(256, 256, 0, 0, 0, 0) into tCircle   -- BLANK
+   xt3d_ImageDrawCircle tCircle, 128, 128, 128, 255,255,255,255
+   put xt3d_LoadTextureFromImage(tCircle) into sMask
+   xt3d_UnloadImage tCircle
+   put xt3d_LoadRenderTexture(256, 256) into sGlass
+   put xt3d_RenderTextureGetTexture(sGlass) into sGlassTex
+   put xt3d_Camera2DCreate(128, 128, 0, 0, 0, 2) into sCamera   -- zoom 2, offset half the glass
+end xtExSetup
+
+on xtExUpdate
+   local tMouse
+   put xt3d_GetMousePosition() into tMouse
+   xt3d_Camera2DSet sCamera, 128, 128, item 1 of tMouse, item 2 of tMouse, 0, 2   -- the glass looks at the mouse
+end xtExUpdate
+
+command xtScene
+   xt3d_DrawTexture sParrots, 144, 33, 255,255,255,255
+   xt3d_DrawText "Use the magnifying glass to find hidden bunnies!", 154, 6, 20, 0,0,0,255
+end xtScene
+
+on xtExDraw
+   local tMouse, mx, my
+   put xt3d_GetMousePosition() into tMouse
+   put item 1 of tMouse into mx
+   put item 2 of tMouse into my
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xtScene
+
+   xt3d_BeginTextureMode sGlass
+   xt3d_ClearBackground 245,245,245,255
+   xt3d_BeginMode2D sCamera
+   xtScene
+   xt3d_BeginBlendMode 2   -- BLEND_MULTIPLIED: the bunnies only show in the glass
+   xt3d_DrawTexture sBunny, 250, 350, 255,255,255,255
+   xt3d_DrawTexture sBunny, 500, 100, 255,255,255,255
+   xt3d_DrawTexture sBunny, 420, 300, 255,255,255,255
+   xt3d_DrawTexture sBunny, 650, 10, 255,255,255,255
+   xt3d_EndBlendMode
+   xt3d_EndMode2D
+   -- the round mask keeps the colours and takes its own alpha: outside the circle the glass is clear
+   xt3d_BeginBlendMode 7   -- BLEND_CUSTOM_SEPARATE
+   xt3d_rlSetBlendFactorsSeparate 0, 1, 1, 0, 32774, 32774   -- RL_ZERO, RL_ONE, RL_ONE, RL_ZERO, RL_FUNC_ADD (0x8006) x2
+   xt3d_DrawTexture sMask, 0, 0, 255,255,255,255
+   xt3d_EndBlendMode
+   xt3d_EndTextureMode
+
+   xt3d_DrawTextureRec sGlassTex, 0, 0, 256, -256, mx - 128, my - 128, 255,255,255,255   -- negative height: right way up
+   xt3d_DrawRing mx, my, 126, 130, 0, 360, 64, 0,0,0,255   -- BLACK
+   xt3d_DrawCircle trunc(mx - 64 * mx / 800) - 32, trunc(my - 64 * my / 800) - 32, 4, 255,255,255,127   -- a glint, ColorAlpha(WHITE, 0.5)
+end xtExDraw
+
+on xtExFree
+   if sBunny > 0 then xt3d_UnloadTexture sBunny
+   if sParrots > 0 then xt3d_UnloadTexture sParrots
+   if sMask > 0 then xt3d_UnloadTexture sMask
+   if sGlass > 0 then xt3d_UnloadRenderTexture sGlass
+   if sCamera > 0 then xt3d_Camera2DFree sCamera
+   put 0 into sBunny
+   put 0 into sParrots
+   put 0 into sMask
+   put 0 into sGlass
+   put 0 into sCamera
+end xtExFree
