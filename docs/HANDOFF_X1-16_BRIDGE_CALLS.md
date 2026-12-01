@@ -3,7 +3,7 @@
 Monday, November 30, 2026, late afternoon. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 2: DONE here, waits for his rebuild (30 Nov, night)
+## Round 2: DONE, MERGED + PUSHED (30 Nov night; he built it and tested all 11: "working flawlessly")
 
 Branch `bridge-calls-2` in this repo AND in `xtalk_py` (not merged, not pushed; the bridge folder is left on it, so
 build.bat builds round 2). His ExamplesBrowser_Launcher.exe and changed launcher stay uncommitted (files are added by
