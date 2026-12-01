@@ -33,8 +33,14 @@ His word: "Go". Mesh arrays as number lists (text), so a script reads a mesh and
   arrays, unknown names and handle 0 give ""; ray hits name the right triangle, also through a moved transform; the
   4 rl calls run. Timed in real LiveCode 9.6.3 (WSL server, stand-in bridge): GenMeshDecal on the 4096-triangle torus
   165 ms a click; 100,000 cloud points made in 894 ms (10,000: 89 ms). All 189 examples pass the LiveCode
-  compile/bridge/stand-in check and run hidden in Python; each new picture looked at against raylib's
-  (models_decals: the same 4812 / 1604 counts as raylib's screenshot).
+  compile/bridge/stand-in check and run hidden in Python. Pictures looked at against raylib's screenshots (the .png
+  beside each .c): point_rendering, top_down_lights (also F1), procedural_decals (same 12288 / 4096 counts) and
+  models_decals (same 4812 / 1604) match; mesh_generation checked on the custom triangle and cube (raylib's shows the
+  knot); uv_painting painted on sphere, cube, cylinder (the moved one: dots land under the mouse) and torus; raylib's
+  screenshot of it is older (960 x 580, gold toggles), ours follows the C now (800 x 450, raygui's default style).
+  Also measured in LiveCode 9.6.3 (an LCB library returning Data, loaded on the WSL server): Data used as text works
+  (item, split by comma with number keys, repeat for each item, sums, `is empty` on empty Data, back into a String
+  parameter), so MeshGetArray's result needs no conversion in scripts.
   **Not checked:** the Extension Builder in OXT-Beyond/LiveCode and the 6 in his window.
 - Deviations: point_rendering stops at 100,000 points (raylib 10 million: 9 s a million made in xTalk; the
   DrawPoint3D way is one bridge call a point, slow at 100,000 as raylib means it to be). top_down_lights draws
