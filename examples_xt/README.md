@@ -159,6 +159,18 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shaders/shaders_lights_bloom | eight lights (vec3 arrays) + bloom post-process | - |
 | models/models_loading_vox | four MagicaVoxel models, centred and lit | left click, middle drag, wheel, arrows |
 | models/models_animation_blending | a robot blending walk into run (UpdateModelAnimationEx) | Space, P, lists, sliders |
+| **round 2 (30 Nov night): these 11 need the round-2 bridge (rlgl immediate mode), so the rebuilt xt3d.dll** | | |
+| core/core_2d_camera_mouse_zoom | zoom toward the mouse; the grid laid flat with the matrix stack | 1/2, left drag, wheel or right drag |
+| shapes/shapes_rlgl_triangle | a triangle vertex by vertex, one colour a corner | drag corners, Space, Left/Right, R |
+| shapes/shapes_rlgl_color_wheel | a colour wheel of rlgl triangles; pick a colour | left drag, wheel, Up/Down, Space, Ctrl+C |
+| shapes/shapes_rectangle_advanced | rounded rectangles with a colour fade (shapes kept as vertex lists) | - |
+| models/models_textured_cube | two cubes of textured quads (whole picture / a quarter) | - |
+| models/models_rlgl_solar_system | sun, earth, moon: one sphere placed by the matrix stack | - |
+| textures/textures_polygon_drawing | a spinning ten-sided cut of a picture | - |
+| textures/textures_textured_curve | a road texture along a Bezier curve | drag points, Space, +/-, Left/Right |
+| textures/textures_magnifying_glass | a magnifying glass showing hidden bunnies (custom blend) | mouse |
+| textures/textures_portal_window | an arch that is a window into another place (off-centre projection) | mouse look, WASD |
+| shaders/shaders_hot_reloading | edit resources/shaders/glsl330/reload.fs while it runs | click, A, mouse |
 
 ## Files (pictures, models, shaders)
 
