@@ -1,0 +1,151 @@
+name: shapes_rlgl_color_wheel
+shows: a colour wheel drawn triangle by triangle with rlgl, each corner its own colour (hue around, white in the middle); pick a colour with the mouse, darken the centre with the slider.
+keys: left drag on the wheel picks a colour; wheel = more or fewer triangles; Up / Down resize; hold Space for lines; Ctrl+C copies the colour as #RRGGBB.
+---
+local sCount, sScale, sValue, sCX, sCY, sPX, sPY, sColor, sSliderClicked, sSetting, sMode
+
+on xtExSetup
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - rlgl color wheel (xTalk)"
+   xt3d_ClearWindowState 128
+   put 64 into sCount
+   put 150 into sScale
+   put 1 into sValue
+   put 400 into sCX
+   put 225 into sCY
+   put sCX into sPX
+   put sCY into sPY
+   put "255,255,255,255" into sColor
+   put false into sSliderClicked
+   put false into sSetting
+   put 4 into sMode   -- RL_TRIANGLES (RL_LINES = 1)
+end xtExSetup
+
+-- raymath's Vector2Angle(v1, v2) = atan2(det, dot)
+function xtAngle pAX, pAY, pBX, pBY
+   return atan2(pAX * pBY - pAY * pBX, pAX * pBX + pAY * pBY)
+end xtAngle
+
+-- the picked point's angle around the centre as 0..1 (raylib's formula)
+function xtPickAngle
+   return (xtAngle(0, -sScale, sCX - sPX, sCY - sPY) / pi + 1) / 2
+end xtPickAngle
+
+command xtClampToRim
+   local a
+   put xtPickAngle() into a
+   put sin(a * pi * 2) * sScale + sCX into sPX
+   put -cos(a * pi * 2) * sScale + sCY into sPY
+end xtClampToRim
+
+function xtDist
+   return sqrt((sPX - sCX) ^ 2 + (sPY - sCY) ^ 2)
+end xtDist
+
+on xtExUpdate
+   local tMouse, tHover, tDist, tGrey, tHSV
+   put max(3, min(256, sCount + round(xt3d_GetMouseWheelMove()))) into sCount
+   put xt3d_GetMousePosition() into tMouse
+   -- the slider's rectangle: 42, 125, 64 x 16
+   put item 1 of tMouse >= 42 and item 2 of tMouse >= 125 and item 1 of tMouse < 106 and item 2 of tMouse < 141 into tHover
+   if xt3d_IsKeyDown(341) and xt3d_IsKeyDown(67) and xt3d_IsKeyPressed(67) then   -- Left Ctrl + C
+      xt3d_SetClipboardText format("#%02X%02X%02X", item 1 of sColor, item 2 of sColor, item 3 of sColor)
+   end if
+   if xt3d_IsKeyDown(265) then   -- KEY_UP
+      put sScale * 1.025 into sScale
+      if sScale > 225 then
+         put 225 into sScale
+      else
+         put (sPX - sCX) * 1.025 + sCX into sPX
+         put (sPY - sCY) * 1.025 + sCY into sPY
+      end if
+   end if
+   if xt3d_IsKeyDown(264) then   -- KEY_DOWN
+      put sScale * 0.975 into sScale
+      if sScale < 32 then
+         put 32 into sScale
+      else
+         put (sPX - sCX) * 0.975 + sCX into sPX
+         put (sPY - sCY) * 0.975 + sCY into sPY
+      end if
+      if xtDist() / sScale > 1 then xtClampToRim
+   end if
+   if xt3d_IsMouseButtonPressed(0) and sqrt((item 1 of tMouse - sCX) ^ 2 + (item 2 of tMouse - sCY) ^ 2) <= sScale + 10 then
+      put true into sSetting
+   end if
+   if xt3d_IsMouseButtonReleased(0) then put false into sSetting
+   if tHover and xt3d_IsMouseButtonPressed(0) then put true into sSliderClicked
+   if sSliderClicked and xt3d_IsMouseButtonReleased(0) then put false into sSliderClicked
+   if xt3d_IsKeyPressed(32) then put 1 into sMode    -- Space: RL_LINES
+   if xt3d_IsKeyReleased(32) then put 4 into sMode   -- RL_TRIANGLES
+   if sSetting or sSliderClicked then
+      if sSetting then
+         put item 1 of tMouse into sPX
+         put item 2 of tMouse into sPY
+      end if
+      put xtDist() / sScale into tDist
+      if sSetting and tDist > 1 then xtClampToRim
+      put trunc(sValue * 255) into tGrey
+      put xt3d_ColorFromHSV(xtPickAngle() * 360, max(0, min(1, tDist)), 1) into tHSV
+      put xt3d_ColorLerp(tGrey, tGrey, tGrey, 255, item 1 of tHSV, item 2 of tHSV, item 3 of tHSV, item 4 of tHSV, max(0, min(1, tDist))) into sColor
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local i, tStep, a1, a2, x1, y1, x2, y2, c1, c2, tHandle, tDark, tOff, tCopy
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   put pi * 2 / sCount into tStep
+   xt3d_rlBegin sMode
+   repeat with i = 0 to sCount - 1
+      put tStep * i into a1
+      put tStep * (i + 1) into a2
+      put sCX + sin(a1) * sScale into x1
+      put sCY - cos(a1) * sScale into y1
+      put sCX + sin(a2) * sScale into x2
+      put sCY - cos(a2) * sScale into y2
+      put xt3d_ColorFromHSV(a1 / (2 * pi) * 360, 1, 1) into c1
+      put xt3d_ColorFromHSV(a1 / (2 * pi) * 360 + tStep / (2 * pi) * 360, 1, 1) into c2
+      if sMode = 4 then
+         xt3d_rlColor4ub item 1 of c1, item 2 of c1, item 3 of c1, item 4 of c1
+         xt3d_rlVertex2f x1, y1
+         xt3d_rlColor4f sValue, sValue, sValue, 1
+         xt3d_rlVertex2f sCX, sCY
+         xt3d_rlColor4ub item 1 of c2, item 2 of c2, item 3 of c2, item 4 of c2
+         xt3d_rlVertex2f x2, y2
+      else
+         xt3d_rlColor4ub item 1 of c1, item 2 of c1, item 3 of c1, item 4 of c1
+         xt3d_rlVertex2f x1, y1
+         xt3d_rlColor4ub 255, 255, 255, 255
+         xt3d_rlVertex2f sCX, sCY
+         xt3d_rlVertex2f sCX, sCY
+         xt3d_rlColor4ub item 1 of c2, item 2 of c2, item 3 of c2, item 4 of c2
+         xt3d_rlVertex2f x2, y2
+         xt3d_rlVertex2f x2, y2
+         xt3d_rlColor4ub item 1 of c1, item 2 of c1, item 3 of c1, item 4 of c1
+         xt3d_rlVertex2f x1, y1
+      end if
+   end repeat
+   xt3d_rlEnd
+
+   put "0,0,0,255" into tHandle   -- BLACK
+   if xtDist() / sScale <= 0.5 and sValue <= 0.5 then put "80,80,80,255" into tHandle   -- DARKGRAY
+   xt3d_DrawCircleLinesV sPX, sPY, 4, item 1 of tHandle, item 2 of tHandle, item 3 of tHandle, item 4 of tHandle
+   xt3d_DrawRectangleV 8, 8, 64, 64, item 1 of sColor, item 2 of sColor, item 3 of sColor, item 4 of sColor
+   put xt3d_ColorLerp(item 1 of sColor, item 2 of sColor, item 3 of sColor, item 4 of sColor, 0, 0, 0, 255, 0.5) into tDark
+   xt3d_DrawRectangleLinesEx 8, 8, 64, 64, 2, item 1 of tDark, item 2 of tDark, item 3 of tDark, item 4 of tDark
+   xt3d_DrawText format("#%02X%02X%02X", item 1 of sColor, item 2 of sColor, item 3 of sColor) & lf \
+         & "(" & item 1 of sColor & ", " & item 2 of sColor & ", " & item 3 of sColor & ")", 8, 8 + 64 + 8, 20, 80,80,80,255
+   put "80,80,80,255" into tCopy
+   put 0 into tOff
+   if xt3d_IsKeyDown(341) and xt3d_IsKeyDown(67) then
+      put "0,117,44,255" into tCopy   -- DARKGREEN
+      put 4 into tOff
+   end if
+   xt3d_DrawText "press ctrl+c to copy!", 8, 425 - tOff, 20, item 1 of tCopy, item 2 of tCopy, item 3 of tCopy, item 4 of tCopy
+   xt3d_DrawText "triangle count:" && sCount, 8, 395, 20, 80,80,80,255
+   xtGuiSliderBar 42, 125, 64, 16, "value: ", "", sValue, 0, 1
+   xt3d_DrawFPS 64 + 16, 8
+end xtExDraw
+
+on xtExFree
+end xtExFree
