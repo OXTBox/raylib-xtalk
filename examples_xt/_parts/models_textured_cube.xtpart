@@ -1,0 +1,83 @@
+name: models_textured_cube
+shows: two cubes built face by face with rlgl quads: one with the whole picture on every face, one with a quarter of the picture (a source rectangle), as raylib's DrawCubeTexture / DrawCubeTextureRec.
+keys: none.
+---
+local sCamera, sTexture, sTexId, sTexW, sTexH
+
+on xtExSetup
+   local tInfo
+   xt3d_InitWindow 800, 450, "raylib [models] example - textured cube (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(0, 10, 10, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadTexture(xtExResource("cubicmap_atlas.png")) into sTexture
+   put xt3d_TextureInfo(sTexture) into tInfo   -- id,width,height,mipmaps,format
+   put item 1 of tInfo into sTexId
+   put item 2 of tInfo into sTexW
+   put item 3 of tInfo into sTexH
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+-- The six faces as raylib writes them: "n" lines give the face's normal; the other lines are one corner each:
+-- texture corner (u, v as 0 = left/top of the source, 1 = right/bottom ... see pFlipV), then the corner's side of
+-- the cube in x, y, z (-1 or 1 = minus or plus half the size).
+function xtCubeFaces
+   return "n,0,0,1|0,0,-1,-1,1|1,0,1,-1,1|1,1,1,1,1|0,1,-1,1,1" & cr & \
+          "n,0,0,-1|1,0,-1,-1,-1|1,1,-1,1,-1|0,1,1,1,-1|0,0,1,-1,-1" & cr & \
+          "n,0,1,0|0,1,-1,1,-1|0,0,-1,1,1|1,0,1,1,1|1,1,1,1,-1" & cr & \
+          "n,0,-1,0|1,1,-1,-1,-1|0,1,1,-1,-1|0,0,1,-1,1|1,0,-1,-1,1" & cr & \
+          "n,1,0,0|1,0,1,-1,-1|1,1,1,1,-1|0,1,1,1,1|0,0,1,-1,1" & cr & \
+          "n,-1,0,0|0,0,-1,-1,-1|1,0,-1,-1,1|1,1,-1,1,1|0,1,-1,1,-1"
+end xtCubeFaces
+
+-- one cube: pU0,pV0 .. pU1,pV1 = the part of the picture (0..1); raylib's two functions differ only in that
+-- DrawCubeTextureRec reads its source rectangle upside down (v from the bottom of the rectangle), so pFlipV
+command xtTexturedCube x, y, z, w, h, l, pU0, pV0, pU1, pV1, pFlipV
+   local tFace, tCorner, i, u, v, c
+   xt3d_rlSetTexture sTexId
+   xt3d_rlBegin 7   -- RL_QUADS
+   xt3d_rlColor4ub 255, 255, 255, 255   -- WHITE
+   set the itemDelimiter to "|"
+   repeat for each line tFace in xtCubeFaces()
+      repeat with i = 1 to 5
+         put item i of tFace into c
+         set the itemDelimiter to ","
+         if i = 1 then
+            xt3d_rlNormal3f item 2 of c, item 3 of c, item 4 of c
+         else
+            put pU0 + item 1 of c * (pU1 - pU0) into u
+            if pFlipV then
+               put pV1 - item 2 of c * (pV1 - pV0) into v
+            else
+               put pV0 + item 2 of c * (pV1 - pV0) into v
+            end if
+            xt3d_rlTexCoord2f u, v
+            xt3d_rlVertex3f x + item 3 of c * w / 2, y + item 4 of c * h / 2, z + item 5 of c * l / 2
+         end if
+         set the itemDelimiter to "|"
+      end repeat
+   end repeat
+   set the itemDelimiter to ","
+   xt3d_rlEnd
+   xt3d_rlSetTexture 0
+end xtTexturedCube
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   -- DrawCubeTexture: the whole picture
+   xtTexturedCube -2, 2, 0, 2, 4, 2, 0, 0, 1, 1, false
+   -- DrawCubeTextureRec, source rectangle 0, height/2, width/2, height/2: the lower left quarter
+   xtTexturedCube 2, 1, 0, 2, 2, 2, 0, (sTexH / 2) / sTexH, (sTexW / 2) / sTexW, sTexH / sTexH, true
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sTexture
+   put 0 into sCamera
+end xtExFree

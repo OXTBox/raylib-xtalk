@@ -1,10 +1,10 @@
 {
  "raylib_version": "6.2",
  "counts": {
-  "raylib_functions": 619,
-  "wrapped": 493,
+  "raylib_functions": 644,
+  "wrapped": 518,
   "skipped": 126,
-  "helpers": 46
+  "helpers": 48
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -18085,6 +18085,616 @@
    "reason": "callback parameter"
   },
   {
+   "raylib": "rlMatrixMode",
+   "module": "rlgl",
+   "description": "Choose the current matrix to be transformed",
+   "c_prototype": "void rlMatrixMode(int mode)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlMatrixMode",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "mode",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlPushMatrix",
+   "module": "rlgl",
+   "description": "Push the current matrix to stack",
+   "c_prototype": "void rlPushMatrix(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlPushMatrix",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlPopMatrix",
+   "module": "rlgl",
+   "description": "Pop latest inserted matrix from stack",
+   "c_prototype": "void rlPopMatrix(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlPopMatrix",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlLoadIdentity",
+   "module": "rlgl",
+   "description": "Reset current matrix to identity matrix",
+   "c_prototype": "void rlLoadIdentity(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlLoadIdentity",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlTranslatef",
+   "module": "rlgl",
+   "description": "Multiply the current matrix by a translation matrix",
+   "c_prototype": "void rlTranslatef(float x, float y, float z)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlTranslatef",
+   "needs_window": true,
+   "signature": "3f",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "z",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlRotatef",
+   "module": "rlgl",
+   "description": "Multiply the current matrix by a rotation matrix",
+   "c_prototype": "void rlRotatef(float angle, float x, float y, float z)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlRotatef",
+   "needs_window": true,
+   "signature": "4f",
+   "returns": "",
+   "params": [
+    {
+     "name": "angle",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "z",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlScalef",
+   "module": "rlgl",
+   "description": "Multiply the current matrix by a scaling matrix",
+   "c_prototype": "void rlScalef(float x, float y, float z)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlScalef",
+   "needs_window": true,
+   "signature": "3f",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "z",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlBegin",
+   "module": "rlgl",
+   "description": "Initialize drawing mode (how to organize vertex)",
+   "c_prototype": "void rlBegin(int mode)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlBegin",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "mode",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlEnd",
+   "module": "rlgl",
+   "description": "Finish vertex providing",
+   "c_prototype": "void rlEnd(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnd",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlVertex2f",
+   "module": "rlgl",
+   "description": "Define one vertex (position) - 2 float",
+   "c_prototype": "void rlVertex2f(float x, float y)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlVertex2f",
+   "needs_window": true,
+   "signature": "2f",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlVertex3f",
+   "module": "rlgl",
+   "description": "Define one vertex (position) - 3 float",
+   "c_prototype": "void rlVertex3f(float x, float y, float z)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlVertex3f",
+   "needs_window": true,
+   "signature": "3f",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "z",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlTexCoord2f",
+   "module": "rlgl",
+   "description": "Define one vertex (texture coordinate) - 2 float",
+   "c_prototype": "void rlTexCoord2f(float x, float y)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlTexCoord2f",
+   "needs_window": true,
+   "signature": "2f",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlNormal3f",
+   "module": "rlgl",
+   "description": "Define one vertex (normal) - 3 float",
+   "c_prototype": "void rlNormal3f(float x, float y, float z)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlNormal3f",
+   "needs_window": true,
+   "signature": "3f",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "z",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlColor4ub",
+   "module": "rlgl",
+   "description": "Define one vertex (color) - 4 byte",
+   "c_prototype": "void rlColor4ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlColor4ub",
+   "needs_window": true,
+   "signature": "4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlColor4f",
+   "module": "rlgl",
+   "description": "Define one vertex (color) - 4 float",
+   "c_prototype": "void rlColor4f(float x, float y, float z, float w)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlColor4f",
+   "needs_window": true,
+   "signature": "4f",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "z",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "w",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlEnableDepthTest",
+   "module": "rlgl",
+   "description": "Enable depth test",
+   "c_prototype": "void rlEnableDepthTest(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableDepthTest",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlDisableDepthTest",
+   "module": "rlgl",
+   "description": "Disable depth test",
+   "c_prototype": "void rlDisableDepthTest(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDisableDepthTest",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlEnableBackfaceCulling",
+   "module": "rlgl",
+   "description": "Enable backface culling",
+   "c_prototype": "void rlEnableBackfaceCulling(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlEnableBackfaceCulling",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlDisableBackfaceCulling",
+   "module": "rlgl",
+   "description": "Disable backface culling",
+   "c_prototype": "void rlDisableBackfaceCulling(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDisableBackfaceCulling",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlSetBlendFactorsSeparate",
+   "module": "rlgl",
+   "description": "Set blending mode factors and equations separately (using OpenGL factors)",
+   "c_prototype": "void rlSetBlendFactorsSeparate(int glSrcRGB, int glDstRGB, int glSrcAlpha, int glDstAlpha, int glEqRGB, int glEqAlpha)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlSetBlendFactorsSeparate",
+   "needs_window": true,
+   "signature": "6i",
+   "returns": "",
+   "params": [
+    {
+     "name": "glSrcRGB",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "glDstRGB",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "glSrcAlpha",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "glDstAlpha",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "glEqRGB",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "glEqAlpha",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlGetShaderIdDefault",
+   "module": "rlgl",
+   "description": "Get default shader id",
+   "c_prototype": "unsigned int rlGetShaderIdDefault(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlGetShaderIdDefault",
+   "needs_window": true,
+   "signature": "",
+   "returns": "i",
+   "params": [],
+   "returns_type": "number"
+  },
+  {
+   "raylib": "rlDrawRenderBatchActive",
+   "module": "rlgl",
+   "description": "Update and draw internal render batch",
+   "c_prototype": "void rlDrawRenderBatchActive(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlDrawRenderBatchActive",
+   "needs_window": true,
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlCheckRenderBatchLimit",
+   "module": "rlgl",
+   "description": "Check internal buffer overflow for a given number of vertex",
+   "c_prototype": "bool rlCheckRenderBatchLimit(int vCount)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlCheckRenderBatchLimit",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "b",
+   "params": [
+    {
+     "name": "vCount",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "boolean"
+  },
+  {
+   "raylib": "rlSetTexture",
+   "module": "rlgl",
+   "description": "Set current texture for render batch and check buffers limits",
+   "c_prototype": "void rlSetTexture(unsigned int id)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlSetTexture",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlSetMatrixProjection",
+   "module": "rlgl",
+   "description": "Set a custom projection matrix (replaces internal projection matrix)",
+   "c_prototype": "void rlSetMatrixProjection(Matrix proj)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlSetMatrixProjection",
+   "needs_window": true,
+   "signature": "16f",
+   "returns": "",
+   "params": [
+    {
+     "name": "proj_m0",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m1",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m2",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m3",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m4",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m5",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m6",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m7",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m8",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m9",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m10",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m11",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m12",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m13",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m14",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "proj_m15",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
    "raylib": null,
    "module": "xt3d",
    "description": "Bridge and raylib version string",
@@ -19225,6 +19835,120 @@
     {
      "name": "width",
      "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: multiply the current matrix by 16 numbers m0..m15 (raylib field order, as ModelSetTransform)",
+   "status": "helper",
+   "xt3d": "xt3d_rlMultMatrixf",
+   "signature": "16f",
+   "returns": "",
+   "params": [
+    {
+     "name": "m0",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m1",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m2",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m3",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m4",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m5",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m6",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m7",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m8",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m9",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m10",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m11",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m12",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m13",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m14",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m15",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: rlVertex2f (dims 2) or rlVertex3f (dims 3) for every 2 or 3 numbers of a list, between rlBegin and rlEnd",
+   "status": "helper",
+   "xt3d": "xt3d_rlVertexList",
+   "signature": "is",
+   "returns": "",
+   "params": [
+    {
+     "name": "dims",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "numbers",
+     "type": "String",
      "handle": false
     }
    ],

@@ -1,0 +1,85 @@
+name: shapes_rlgl_triangle
+shows: a triangle drawn vertex by vertex with rlgl (raylib's low-level layer): one colour per corner, blended across; drag the corners.
+keys: mouse drags a corner; Space lines / filled; Left / Right back-face culling on / off (turn the triangle over to see it vanish); R resets.
+---
+local sStart, sPos, sIndex, sLines
+
+on xtExSetup
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - rlgl triangle (xTalk)"
+   xt3d_ClearWindowState 128
+   put "400,150" & cr & "300,300" & cr & "500,300" into sStart
+   put sStart into sPos   -- one corner a line: x,y
+   put -1 into sIndex
+   put false into sLines
+end xtExSetup
+
+on xtExUpdate
+   local i, tMouse, tDelta, tP
+   if xt3d_IsKeyPressed(32) then put not sLines into sLines   -- KEY_SPACE
+   put xt3d_GetMousePosition() into tMouse
+   repeat with i = 1 to 3
+      put line i of sPos into tP
+      if xt3d_CheckCollisionPointCircle(item 1 of tMouse, item 2 of tMouse, item 1 of tP, item 2 of tP, 8) \
+            and xt3d_IsMouseButtonDown(0) then
+         put i - 1 into sIndex
+         exit repeat
+      end if
+   end repeat
+   if sIndex <> -1 then
+      put xt3d_GetMouseDelta() into tDelta
+      put line sIndex + 1 of sPos into tP
+      put (item 1 of tP + item 1 of tDelta) & "," & (item 2 of tP + item 2 of tDelta) into line sIndex + 1 of sPos
+   end if
+   if xt3d_IsMouseButtonReleased(0) then put -1 into sIndex
+   if xt3d_IsKeyPressed(263) then xt3d_rlEnableBackfaceCulling    -- KEY_LEFT
+   if xt3d_IsKeyPressed(262) then xt3d_rlDisableBackfaceCulling   -- KEY_RIGHT
+   if xt3d_IsKeyPressed(82) then                                  -- KEY_R
+      put sStart into sPos
+      xt3d_rlEnableBackfaceCulling
+   end if
+end xtExUpdate
+
+-- one corner: its colour, then its vertex
+command xtCorner i, r, g, b
+   xt3d_rlColor4ub r, g, b, 255
+   xt3d_rlVertex2f item 1 of line i of sPos, item 2 of line i of sPos
+end xtCorner
+
+on xtExDraw
+   local i, tMouse, tP
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   if sLines then
+      xt3d_rlBegin 1   -- RL_LINES: two vertices a line
+      xtCorner 1, 255, 0, 0
+      xtCorner 2, 0, 255, 0
+      xtCorner 2, 0, 255, 0
+      xtCorner 3, 0, 0, 255
+      xtCorner 3, 0, 0, 255
+      xtCorner 1, 255, 0, 0
+      xt3d_rlEnd
+   else
+      xt3d_rlBegin 4   -- RL_TRIANGLES
+      xtCorner 1, 255, 0, 0
+      xtCorner 2, 0, 255, 0
+      xtCorner 3, 0, 0, 255
+      xt3d_rlEnd
+   end if
+   put xt3d_GetMousePosition() into tMouse
+   repeat with i = 1 to 3
+      put line i of sPos into tP
+      if xt3d_CheckCollisionPointCircle(item 1 of tMouse, item 2 of tMouse, item 1 of tP, item 2 of tP, 8) then
+         xt3d_DrawCircleV item 1 of tP, item 2 of tP, 8, 80,80,80,127   -- ColorAlpha(DARKGRAY, 0.5)
+      end if
+      if i - 1 = sIndex then xt3d_DrawCircleV item 1 of tP, item 2 of tP, 8, 80,80,80,255   -- DARKGRAY
+      xt3d_DrawCircleLinesV item 1 of tP, item 2 of tP, 8, 0,0,0,255   -- BLACK
+   end repeat
+   xt3d_DrawText "SPACE: Toggle lines mode", 10, 10, 20, 80,80,80,255
+   xt3d_DrawText "LEFT-RIGHT: Toggle backface culling", 10, 40, 20, 80,80,80,255
+   xt3d_DrawText "MOUSE: Click and drag vertex points", 10, 70, 20, 80,80,80,255
+   xt3d_DrawText "R: Reset triangle to start positions", 10, 100, 20, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   xt3d_rlEnableBackfaceCulling   -- raylib's default, for whatever runs next in this window
+end xtExFree

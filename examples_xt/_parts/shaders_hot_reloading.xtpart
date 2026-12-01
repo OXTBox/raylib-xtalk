@@ -1,0 +1,79 @@
+name: shaders_hot_reloading
+shows: a shader reloaded while the example runs: edit examples_xt/shaders/resources/shaders/glsl330/reload.fs, save, click (or switch on automatic) and the picture changes; a shader that does not compile is ignored.
+keys: left click reloads the shader if its file changed; A switches automatic reloading on/off; move the mouse.
+---
+local sShader, sResLoc, sMouseLoc, sTimeLoc, sTime, sAuto, sSource, sLocal, sText, sWhen
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - hot reloading (xTalk)"
+   xt3d_ClearWindowState 128
+   -- the file to edit (beside this script), and the copy raylib reads: the same file, except on \\wsl$ where
+   -- xtExResource copies it to LiveCode's temporary folder (the raylib DLL may not open \\wsl$ paths)
+   put the effective filename of me into sSource
+   set the itemDelimiter to "/"
+   put item 1 to -2 of sSource & "/resources/shaders/glsl330/reload.fs" into sSource
+   set the itemDelimiter to ","
+   put xtExResource("shaders/glsl330/reload.fs") into sLocal
+   put url ("file:" & sSource) into sText
+   put the long time into sWhen
+   put xt3d_LoadShader("", sLocal) into sShader
+   xtFindLocations
+   put 0 into sTime
+   put false into sAuto
+end xtExSetup
+
+command xtFindLocations
+   put xt3d_GetShaderLocation(sShader, "resolution") into sResLoc
+   put xt3d_GetShaderLocation(sShader, "mouse") into sMouseLoc
+   put xt3d_GetShaderLocation(sShader, "time") into sTimeLoc
+   xt3d_SetShaderValueFloats sShader, sResLoc, 2, 800, 450, 0, 0
+end xtFindLocations
+
+-- raylib compares the file's modification time; here the file's text (the same test, and it works on \\wsl$ too)
+command xtReloadIfChanged
+   local tText, tNew
+   put url ("file:" & sSource) into tText
+   if tText is sText or tText is empty then exit xtReloadIfChanged
+   put tText into sText
+   put the long time into sWhen
+   if sLocal is not sSource then put tText into url ("file:" & sLocal)   -- refresh the copy raylib reads
+   put xt3d_LoadShader("", sLocal) into tNew
+   -- raylib's example checks updatedShader.id != rlGetShaderIdDefault(); the bridge has no shader id getter,
+   -- and IsShaderValid answers the same question: did it compile?
+   if xt3d_IsShaderValid(tNew) then
+      xt3d_UnloadShader sShader
+      put tNew into sShader
+      xtFindLocations
+   else
+      xt3d_UnloadShader tNew
+   end if
+end xtReloadIfChanged
+
+on xtExUpdate
+   local tMouse
+   add xt3d_GetFrameTime() to sTime
+   put xt3d_GetMousePosition() into tMouse
+   xt3d_SetShaderValueFloats sShader, sTimeLoc, 1, sTime, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, sMouseLoc, 2, item 1 of tMouse, item 2 of tMouse, 0, 0
+   if sAuto or xt3d_IsMouseButtonPressed(0) then xtReloadIfChanged
+   if xt3d_IsKeyPressed(65) then put not sAuto into sAuto   -- KEY_A
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawRectangle 0, 0, 800, 450, 255,255,255,255
+   xt3d_EndShaderMode
+   if sAuto then
+      xt3d_DrawText "PRESS [A] to TOGGLE SHADER AUTOLOADING: AUTO", 10, 10, 10, 230,41,55,255   -- RED
+   else
+      xt3d_DrawText "PRESS [A] to TOGGLE SHADER AUTOLOADING: MANUAL", 10, 10, 10, 0,0,0,255
+      xt3d_DrawText "MOUSE CLICK to SHADER RE-LOADING", 10, 30, 10, 0,0,0,255
+   end if
+   xt3d_DrawText "Shader last change seen:" && sWhen, 10, 430, 10, 0,0,0,255
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   put 0 into sShader
+end xtExFree

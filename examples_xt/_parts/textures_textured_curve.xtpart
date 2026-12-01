@@ -1,0 +1,147 @@
+name: textures_textured_curve
+shows: a road texture laid along a Bezier curve, one textured quad per segment built with rlgl; drag the four points to bend it.
+keys: mouse drags the red / green ends and their tangent points; Space shows the base curve; + / - road width; Left / Right fewer or more segments.
+---
+local sRoad, sRoadId, sRoadH, sShow, sWidth, sSegs, sPts, sSel
+
+on xtExSetup
+   xt3d_SetConfigFlags 64 + 32   -- FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [textures] example - textured curve (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadTexture(xtExResource("road.png")) into sRoad
+   xt3d_SetTextureFilter sRoad, 1   -- TEXTURE_FILTER_BILINEAR
+   put item 1 of xt3d_TextureInfo(sRoad) into sRoadId
+   put item 3 of xt3d_TextureInfo(sRoad) into sRoadH
+   put false into sShow
+   put 50 into sWidth
+   put 24 into sSegs
+   put "80,100" into sPts["start"]
+   put "100,300" into sPts["startTangent"]
+   put "700,350" into sPts["end"]
+   put "600,100" into sPts["endTangent"]
+   put empty into sSel
+end xtExSetup
+
+function xtOver pName, pMouse
+   return xt3d_CheckCollisionPointCircle(item 1 of pMouse, item 2 of pMouse, item 1 of sPts[pName], item 2 of sPts[pName], 6)
+end xtOver
+
+on xtExUpdate
+   local tMouse, tDelta, tName
+   if xt3d_IsKeyPressed(32) then put not sShow into sShow   -- KEY_SPACE
+   if xt3d_IsKeyPressed(61) then add 2 to sWidth            -- KEY_EQUAL
+   if xt3d_IsKeyPressed(45) then subtract 2 from sWidth     -- KEY_MINUS
+   put max(2, sWidth) into sWidth
+   if xt3d_IsKeyPressed(263) then subtract 2 from sSegs     -- KEY_LEFT
+   if xt3d_IsKeyPressed(262) then add 2 to sSegs            -- KEY_RIGHT
+   put max(2, sSegs) into sSegs
+   if not xt3d_IsMouseButtonDown(0) then put empty into sSel
+   if sSel is not empty then
+      put xt3d_GetMouseDelta() into tDelta
+      put item 1 of sPts[sSel] + item 1 of tDelta & "," & item 2 of sPts[sSel] + item 2 of tDelta into sPts[sSel]
+   end if
+   -- the point under the mouse is the one a held button moves (as raylib's example: chosen on hover)
+   put xt3d_GetMousePosition() into tMouse
+   repeat for each item tName in "start,startTangent,end,endTangent"
+      if xtOver(tName, tMouse) then
+         put tName into sSel
+         exit repeat
+      end if
+   end repeat
+end xtExUpdate
+
+-- raylib's DrawTexturedCurve: the cubic Bezier in segments, a textured quad each, widened along the normal
+command xtTexturedCurve
+   local tStep, px, py, ptx, pty, pv, tSet, i, t, a, b, c, d, cx, cy, dx, dy, tLen, nx, ny, v, s0, s1, s2, s3
+   put sPts["start"] into s0
+   put sPts["startTangent"] into s1
+   put sPts["endTangent"] into s2
+   put sPts["end"] into s3
+   put 1 / sSegs into tStep
+   put item 1 of s0 into px
+   put item 2 of s0 into py
+   put 0 into ptx
+   put 0 into pty
+   put 0 into pv
+   put false into tSet
+   repeat with i = 1 to sSegs
+      put tStep * i into t
+      put (1 - t) ^ 3 into a
+      put 3 * (1 - t) ^ 2 * t into b
+      put 3 * (1 - t) * t ^ 2 into c
+      put t ^ 3 into d
+      put a * item 1 of s0 + b * item 1 of s1 + c * item 1 of s2 + d * item 1 of s3 into cx
+      put a * item 2 of s0 + b * item 2 of s1 + c * item 2 of s2 + d * item 2 of s3 into cy
+      put cx - px into dx
+      put cy - py into dy
+      put sqrt(dx * dx + dy * dy) into tLen
+      if tLen > 0 then
+         put -dy / tLen into nx
+         put dx / tLen into ny
+      else
+         put 0 into nx
+         put 0 into ny
+      end if
+      put pv + tLen / (sRoadH * 2) into v
+      if not tSet then
+         put nx into ptx
+         put ny into pty
+         put true into tSet
+      end if
+      xt3d_rlSetTexture sRoadId
+      xt3d_rlBegin 7   -- RL_QUADS
+      xt3d_rlColor4ub 255, 255, 255, 255
+      xt3d_rlNormal3f 0, 0, 1
+      xt3d_rlTexCoord2f 0, pv
+      xt3d_rlVertex2f px - ptx * sWidth, py - pty * sWidth
+      xt3d_rlTexCoord2f 1, pv
+      xt3d_rlVertex2f px + ptx * sWidth, py + pty * sWidth
+      xt3d_rlTexCoord2f 1, v
+      xt3d_rlVertex2f cx + nx * sWidth, cy + ny * sWidth
+      xt3d_rlTexCoord2f 0, v
+      xt3d_rlVertex2f cx - nx * sWidth, cy - ny * sWidth
+      xt3d_rlEnd
+      put cx into px
+      put cy into py
+      put nx into ptx
+      put ny into pty
+      put v into pv
+   end repeat
+end xtTexturedCurve
+
+-- a point's dot, with a yellow ring under the mouse
+command xtHandle pName, pMouse, r, g, b
+   if xtOver(pName, pMouse) then xt3d_DrawCircleV item 1 of sPts[pName], item 2 of sPts[pName], 7, 253,249,0,255   -- YELLOW
+   xt3d_DrawCircleV item 1 of sPts[pName], item 2 of sPts[pName], 5, r, g, b, 255
+end xtHandle
+
+on xtExDraw
+   local tMouse, s0, s1, s2, s3
+   put sPts["start"] into s0
+   put sPts["startTangent"] into s1
+   put sPts["endTangent"] into s2
+   put sPts["end"] into s3
+   put xt3d_GetMousePosition() into tMouse
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xtTexturedCurve
+   xt3d_rlSetTexture 0
+   if sShow then
+      xt3d_DrawSplineSegmentBezierCubic item 1 of s0, item 2 of s0, item 1 of s1, item 2 of s1, \
+            item 1 of s2, item 2 of s2, item 1 of s3, item 2 of s3, 2, 0,121,241,255   -- BLUE
+   end if
+   xt3d_DrawLineV item 1 of s0, item 2 of s0, item 1 of s1, item 2 of s1, 102,191,255,255   -- SKYBLUE
+   xt3d_DrawLineV item 1 of s1, item 2 of s1, item 1 of s2, item 2 of s2, 200,200,200,102   -- Fade(LIGHTGRAY, 0.4)
+   xt3d_DrawLineV item 1 of s3, item 2 of s3, item 1 of s2, item 2 of s2, 200,122,255,255   -- PURPLE
+   xtHandle "start", tMouse, 230, 41, 55            -- RED
+   xtHandle "startTangent", tMouse, 190, 33, 55     -- MAROON
+   xtHandle "end", tMouse, 0, 228, 48               -- GREEN
+   xtHandle "endTangent", tMouse, 0, 117, 44        -- DARKGREEN
+   xt3d_DrawText "Drag points to move curve, press SPACE to show/hide base curve", 10, 10, 10, 80,80,80,255
+   xt3d_DrawText format("Curve width: %2.0f (Use + and - to adjust)", sWidth), 10, 30, 10, 80,80,80,255
+   xt3d_DrawText "Curve segments:" && sSegs && "(Use LEFT and RIGHT to adjust)", 10, 50, 10, 80,80,80,255
+end xtExDraw
+
+on xtExFree
+   if sRoad > 0 then xt3d_UnloadTexture sRoad
+   put 0 into sRoad
+end xtExFree
