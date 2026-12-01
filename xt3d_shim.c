@@ -392,6 +392,32 @@ XT3D_API void xt3d_ShaderSetLocation(int shader, int locIndex, int location)
     s->locs[locIndex] = location;
 }
 
+/* --- rlgl immediate mode (the plain rl* calls are generated from rlgl.h; these two take what LCB cannot pass) */
+
+/* rlMultMatrixf takes a float array; here the 16 numbers m0..m15 in raylib's field order (rlgl reads matf[k] as mk) */
+XT3D_API void xt3d_rlMultMatrixf(float m0, float m1, float m2, float m3, float m4, float m5, float m6, float m7,
+                                 float m8, float m9, float m10, float m11, float m12, float m13, float m14, float m15)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    float m[16] = {m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15};
+    rlMultMatrixf(m);
+}
+
+/* Many vertices in one call (a sphere is about 1700): every 2 (dims 2) or 3 (dims 3) numbers of the list are one
+ * rlVertex2f / rlVertex3f. The caller does rlBegin / rlEnd (and rlCheckRenderBatchLimit) as raylib's C does. */
+XT3D_API void xt3d_rlVertexList(int dims, const char *numbers)
+{
+    if (!IsWindowReady()) return;   /* no window yet: no GPU to talk to */
+    if (dims != 2 && dims != 3) return;
+    float *f = NULL;
+    int n = xt_parse_floats(numbers, &f) / dims;
+    for (int i = 0; i < n; i++) {
+        if (dims == 2) rlVertex2f(f[2*i], f[2*i + 1]);
+        else rlVertex3f(f[3*i], f[3*i + 1], f[3*i + 2]);
+    }
+    free(f);
+}
+
 /* --- font fields */
 
 XT3D_API int xt3d_FontInfo(int font)

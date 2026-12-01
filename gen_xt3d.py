@@ -33,7 +33,7 @@ RES = {'Image':'Image','Texture':'Texture','Texture2D':'Texture','TextureCubemap
  'Wave':'Wave','Sound':'Sound','Music':'Music','AudioStream':'AudioStream',
  'Camera3D':'Camera3D','Camera':'Camera3D','Camera2D':'Camera2D'}
 RES_TYPES = sorted(set(RES.values()))
-SCALAR = {'int':'i','unsigned int':'u','float':'f','double':'d','bool':'b','long':'l'}
+SCALAR = {'int':'i','unsigned int':'u','unsigned char':'i','float':'f','double':'d','bool':'b','long':'l'}
 CTYPE  = {'i':'int','u':'unsigned int','f':'float','d':'double','b':'bool','l':'long','s':'const char *','p':'void *','h':'int'}
 LCBT   = {'i':'CInt','u':'CUInt','f':'CFloat','d':'CDouble','b':'CBool','l':'CLong','s':'ZStringNative','p':'Pointer','h':'CInt'}
 LCBPUB = {'i':'Number','u':'Number','f':'Number','d':'Number','l':'Number','h':'Number','b':'Boolean','s':'String','p':'Pointer'}
@@ -150,6 +150,17 @@ def flatten(f):
         body='if (!IsWindowReady()) { %s } %s'%(idle,body)
     return cp,rc,body
 
+# rlgl (raylib's low-level layer, rlgl.h beside raylib.h): only these are wrapped, the immediate-mode drawing and
+# matrix calls the raylib examples use (round 2, 30 Nov). Framebuffers, vertex buffers, compute: later rounds.
+# Every name here must come out wrapped, or the generator stops (a silently skipped call is a missing handler).
+RLGL_WRAP = set('''
+ rlMatrixMode rlPushMatrix rlPopMatrix rlLoadIdentity rlTranslatef rlRotatef rlScalef
+ rlBegin rlEnd rlVertex2f rlVertex3f rlTexCoord2f rlNormal3f rlColor4ub rlColor4f rlSetTexture
+ rlCheckRenderBatchLimit rlDrawRenderBatchActive rlSetMatrixProjection
+ rlEnableDepthTest rlDisableDepthTest rlEnableBackfaceCulling rlDisableBackfaceCulling
+ rlSetBlendFactorsSeparate rlGetShaderIdDefault
+'''.split())
+
 # hand-written helpers in xt3d_shim.c: (name, return code, [(param,code)], description)
 def P(s): return [(n,c) for n,c in (x.split(':') for x in s.split())] if s else []
 CAM3='px:f py:f pz:f tx:f ty:f tz:f ux:f uy:f uz:f fovy:f projection:i'
@@ -196,6 +207,8 @@ EXTRA=[
  ('SetWireMode','v','enabled:b','Draw what follows as wireframe'),
  ('SetDepthTest','v','enabled:b','Turn depth testing on or off for what is drawn next'),
  ('SetLineWidth','v','width:f','Line width for what is drawn next'),
+ ('rlMultMatrixf','v',' '.join('m%d:f'%i for i in range(16)),'rlgl: multiply the current matrix by 16 numbers m0..m15 (raylib field order, as ModelSetTransform)'),
+ ('rlVertexList','v','dims:i numbers:s','rlgl: rlVertex2f (dims 2) or rlVertex3f (dims 3) for every 2 or 3 numbers of a list, between rlBegin and rlEnd'),
  ('ResultLength','i','','Length in bytes of the most recent text result (diagnostic)'),
  ('ResultByte','i','index:i','One byte of the most recent text result, 0-based (diagnostic)'),
  ('SetTraceLogFile','b','fileName:s','Send raylib\'s log messages to a text file (empty name: back to the console); works before the window opens'),
@@ -208,6 +221,14 @@ def main():
     hdr=open(sys.argv[1] if len(sys.argv)>1 else 'raylib.h').read()
     ver=re.search(r'RAYLIB_VERSION\s+"([^"]+)"',hdr).group(1)
     funcs=parse(hdr); entries=[]; inc=[]
+    import os
+    rlgl_path=os.path.join(os.path.dirname(os.path.abspath(sys.argv[1] if len(sys.argv)>1 else 'raylib.h')),'rlgl.h')
+    rl_funcs=[f for f in parse(open(rlgl_path).read()) if f['name'] in RLGL_WRAP]
+    seen=set()
+    for f in rl_funcs:
+        f['module']='rlgl'
+    rl_funcs=[f for f in rl_funcs if not (f['name'] in seen or seen.add(f['name']))]   # first declaration only
+    funcs += rl_funcs
     for f in funcs:
         e=dict(raylib=f['name'],module=f['module'],description=f['doc'],
                c_prototype='%s %s(%s)'%(f['ret'],f['name'],', '.join((t+' '+n).strip() for t,n in f['params']) or 'void'))
@@ -223,6 +244,8 @@ def main():
                  returns_type={'v':'nothing','h':'handle','s':'string','b':'boolean','p':'pointer'}.get(rc,'number'),
                  _lcb=(cp,rc))
         entries.append(e)
+    missing=[n for n in sorted(RLGL_WRAP) if not any(e.get('raylib')==n and e['status']=='wrapped' for e in entries)]
+    if missing: sys.exit('gen_xt3d: rlgl calls not wrapped: '+' '.join(missing))
     for name,rc,ps,doc in EXTRA:
         cp=P(ps)
         entries.append(dict(raylib=None,module='xt3d',description=doc,status='helper',xt3d='xt3d_'+name,
