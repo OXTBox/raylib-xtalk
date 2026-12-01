@@ -1,0 +1,100 @@
+name: models_loading_vox
+shows: four MagicaVoxel (.vox) models, each centred on the grid, lit by four grey point lights through a voxel lighting shader (raylib's rlights.h in xTalk; viewPos through shader.locs[]).
+keys: left mouse button cycles the models; middle button + mouse turns the camera, wheel zooms; arrows or W A S D move the camera.
+---
+local sCamera, sModels, sNames, sCurrent, sShader, sViewLoc
+
+on xtExSetup
+   local i, j, tBox, cx, cz, tAmbient
+   xt3d_InitWindow 800, 450, "raylib [models] example - loading vox (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(10, 10, 10, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put "chr_knight.vox,chr_sword.vox,monu9.vox,fez.vox" into sNames
+   repeat with i = 1 to 4
+      -- (raylib logs each file's loading time with TraceLog: left out)
+      put xt3d_LoadModel(xtExResource("models/vox/" & item i of sNames)) into sModels[i]
+      put xt3d_GetModelBoundingBox(sModels[i]) into tBox   -- min x,y,z, max x,y,z
+      put item 1 of tBox + (item 4 of tBox - item 1 of tBox) / 2 into cx
+      put item 3 of tBox + (item 6 of tBox - item 3 of tBox) / 2 into cz
+      -- models[i].transform = MatrixTranslate(-center.x, 0, -center.z)
+      xt3d_ModelSetTransform sModels[i], 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -cx, 0, -cz, 1   -- m12, m14: the move
+   end repeat
+   put 0 into sCurrent
+
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/voxel_lighting.vs"), xtExResource("shaders/glsl330/voxel_lighting.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "viewPos") into sViewLoc
+   xt3d_ShaderSetLocation sShader, 11, sViewLoc   -- SHADER_LOC_VECTOR_VIEW
+   put xt3d_GetShaderLocation(sShader, "ambient") into tAmbient
+   xt3d_SetShaderValueFloats sShader, tAmbient, 4, 0.1, 0.1, 0.1, 1
+   repeat with i = 1 to 4
+      repeat with j = 0 to item 2 of xt3d_ModelInfo(sModels[i]) - 1   -- every material
+         xt3d_ModelSetMaterialShader sModels[i], j, sShader
+      end repeat
+   end repeat
+   xtLightsReset
+   get xtLightCreate(1, "-20,20,-20", "0,0,0", "130,130,130,255", sShader)   -- LIGHT_POINT, GRAY
+   get xtLightCreate(1, "20,-20,20", "0,0,0", "130,130,130,255", sShader)
+   get xtLightCreate(1, "-20,20,20", "0,0,0", "130,130,130,255", sShader)
+   get xtLightCreate(1, "20,-20,-20", "0,0,0", "130,130,130,255", sShader)
+end xtExSetup
+
+function xtKey pA, pB   -- 1 when either key is down
+   if xt3d_IsKeyDown(pA) or xt3d_IsKeyDown(pB) then return 1
+   return 0
+end xtKey
+
+on xtExUpdate
+   local tDelta, rx, ry, tFwd, tSide, tCam, i
+   put 0 into rx
+   put 0 into ry
+   if xt3d_IsMouseButtonDown(2) then   -- MOUSE_BUTTON_MIDDLE
+      put xt3d_GetMouseDelta() into tDelta
+      put item 1 of tDelta * 0.05 into rx
+      put item 2 of tDelta * 0.05 into ry
+   end if
+   put xtKey(87, 265) * 0.1 - xtKey(83, 264) * 0.1 into tFwd    -- W / Up, S / Down
+   put xtKey(68, 262) * 0.1 - xtKey(65, 263) * 0.1 into tSide   -- D / Right, A / Left
+   xt3d_UpdateCameraPro sCamera, tFwd, tSide, 0, rx, ry, 0, xt3d_GetMouseWheelMove() * -2
+   if xt3d_IsMouseButtonPressed(0) then put (sCurrent + 1) mod 4 into sCurrent
+   put xt3d_CameraGet(sCamera) into tCam
+   xt3d_SetShaderValueFloats sShader, sViewLoc, 3, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0
+   repeat with i = 1 to 4
+      xtLightUpdate sShader, i
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local i, tP, tC
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModels[sCurrent + 1], 0, 0, 0, 1, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   repeat with i = 1 to 4
+      put sLights[i]["position"] into tP
+      put sLights[i]["color"] into tC
+      if sLights[i]["enabled"] then
+         xt3d_DrawSphereEx item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 8, 8, item 1 of tC, item 2 of tC, item 3 of tC, 255
+      else
+         xt3d_DrawSphereWires item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 8, 8, item 1 of tC, item 2 of tC, item 3 of tC, 76
+      end if
+   end repeat
+   xt3d_EndMode3D
+   xt3d_DrawRectangle 10, 40, 340, 70, 102,191,255,127   -- Fade(SKYBLUE, 0.5)
+   xt3d_DrawRectangleLines 10, 40, 340, 70, 0,82,172,127   -- Fade(DARKBLUE, 0.5)
+   xt3d_DrawText "- MOUSE LEFT BUTTON: CYCLE VOX MODELS", 20, 50, 10, 0,121,241,255   -- BLUE
+   xt3d_DrawText "- MOUSE MIDDLE BUTTON: ZOOM OR ROTATE CAMERA", 20, 70, 10, 0,121,241,255
+   xt3d_DrawText "- UP-DOWN-LEFT-RIGHT KEYS: MOVE CAMERA", 20, 90, 10, 0,121,241,255
+   xt3d_DrawText "VOX model file:" && item (sCurrent + 1) of sNames, 10, 10, 20, 130,130,130,255   -- GRAY
+end xtExDraw
+
+on xtExFree
+   local i
+   repeat with i = 1 to 4
+      if sModels[i] > 0 then xt3d_UnloadModel sModels[i]
+   end repeat
+   put empty into sModels
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree

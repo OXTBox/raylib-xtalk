@@ -1,0 +1,152 @@
+name: models_animation_blending
+shows: a glTF robot blending smoothly from one animation into another over two seconds (UpdateModelAnimationEx), skinned on the graphics card; both animations' frames as progress bars.
+keys: Space starts blending to the other animation, P pauses; the mouse: the two animation lists (top corners) and their speed sliders (raylib's raygui controls, drawn in xTalk).
+---
+constant kOrbital = 2   -- CAMERA_ORBITAL
+
+local sCamera, sModel, sSkin, sFirst, sCount, sNames, sCurrent, sNext, sTransition
+local sIndex0, sFrame0, sSpeed0, sIndex1, sFrame1, sSpeed1, sBlend, sBlendTime, sBlendCounter, sPause, sBlendProgress
+
+on xtExSetup
+   local tAnims, i, tCount
+   xt3d_InitWindow 800, 450, "raylib [models] example - animation blending (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(6, 6, 6, 0, 2, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/gltf/robot.glb")) into sModel
+   -- raylib is built with SUPPORT_GPU_SKINNING: the bones move on the graphics card
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/skinning.vs"), xtExResource("shaders/glsl330/skinning.fs")) into sSkin
+   put item 2 of xt3d_ModelInfo(sModel) into tCount
+   repeat with i = 0 to tCount - 1
+      xt3d_ModelSetMaterialShader sModel, i, sSkin
+   end repeat
+   put xt3d_LoadModelAnimations(xtExResource("models/gltf/robot.glb")) into tAnims   -- first handle, count
+   put item 1 of tAnims into sFirst
+   put item 2 of tAnims into sCount
+   put empty into sNames
+   repeat with i = 0 to sCount - 1
+      put item 1 of xt3d_ModelAnimationInfo(sFirst + i) & ";" after sNames   -- name,bones,keyframes
+   end repeat
+   delete char -1 of sNames
+   put 0 into sCurrent
+   put 1 into sNext
+   put false into sTransition
+   put 10 into sIndex0   -- walking
+   put 0 into sFrame0
+   put 0.5 into sSpeed0
+   put 6 into sIndex1    -- running
+   put 0 into sFrame1
+   put 0.5 into sSpeed1
+   put 0 into sBlend
+   put 2 into sBlendTime   -- seconds
+   put 0 into sBlendCounter
+   put false into sPause
+   put 0 into sBlendProgress
+end xtExSetup
+
+function xtKeyframes pIndex
+   if pIndex >= sCount then return 1
+   return item -1 of xt3d_ModelAnimationInfo(sFirst + pIndex)
+end xtKeyframes
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kOrbital
+   if xt3d_IsKeyPressed(80) then put not sPause into sPause   -- KEY_P
+   if sPause or sCount = 0 then exit xtExUpdate              -- (animations could fail to load)
+   if xt3d_IsKeyPressed(32) and not sTransition then         -- KEY_SPACE
+      if sCurrent = 0 then
+         put 1 into sNext
+         put 0 into sFrame1
+      else
+         put 0 into sNext
+         put 0 into sFrame0
+      end if
+      put true into sTransition
+      put 0 into sBlendCounter
+      put 0 into sBlend
+   end if
+   if sTransition then
+      add sSpeed0 to sFrame0
+      if sFrame0 >= xtKeyframes(sIndex0) then put 0 into sFrame0
+      add sSpeed1 to sFrame1
+      if sFrame1 >= xtKeyframes(sIndex1) then put 0 into sFrame1
+      put sBlendCounter / sBlendTime into sBlend
+      add xt3d_GetFrameTime() to sBlendCounter
+      put sBlend into sBlendProgress
+      if sNext = 1 then
+         xt3d_UpdateModelAnimationEx sModel, sFirst + sIndex0, sFrame0, sFirst + sIndex1, sFrame1, sBlend
+      else
+         xt3d_UpdateModelAnimationEx sModel, sFirst + sIndex1, sFrame1, sFirst + sIndex0, sFrame0, sBlend
+      end if
+      if sBlend > 1 then
+         if sCurrent = 0 then
+            put 0 into sFrame0
+         else
+            put 0 into sFrame1
+         end if
+         put sNext into sCurrent
+         put 0 into sBlend
+         put false into sTransition
+         put 0 into sBlendCounter
+      end if
+   else if sCurrent = 0 then
+      add sSpeed0 to sFrame0
+      if sFrame0 >= xtKeyframes(sIndex0) then put 0 into sFrame0
+      xt3d_UpdateModelAnimation sModel, sFirst + sIndex0, sFrame0
+   else
+      add sSpeed1 to sFrame1
+      if sFrame1 >= xtKeyframes(sIndex1) then put 0 into sFrame1
+      xt3d_UpdateModelAnimation sModel, sFirst + sIndex1, sFrame1
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tW, tH, tKeys0, tKeys1, i
+   put xt3d_GetScreenWidth() into tW
+   put xt3d_GetScreenHeight() into tH
+   put xtKeyframes(sIndex0) into tKeys0
+   put xtKeyframes(sIndex1) into tKeys1
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, 0, 0, 1, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   if sTransition then xt3d_DrawText "ANIM TRANSITION BLENDING!", 170, 50, 30, 0,121,241,255   -- BLUE
+
+   -- a speed slider is disabled while the list above it is open (raylib's dropdownEditMode)
+   if sGuiOpen is "10,10,160,24" then xtGuiDisable
+   xtGuiSlider 10, 38, 160, 12, empty, format("x%.1f", sSpeed0), sSpeed0, 0.1, 2
+   xtGuiEnable
+   if sGuiOpen is (tW - 170) & ",10,160,24" then xtGuiDisable
+   xtGuiSlider tW - 170, 38, 160, 12, format("%.1fx", sSpeed1), empty, sSpeed1, 0.1, 2
+   xtGuiEnable
+
+   xtGuiDropdownBox 10, 10, 160, 24, sNames, sIndex0, 1   -- DROPDOWN_ITEMS_SPACING 1
+   xtGuiProgressBar 180, 14, 440, 16, empty, empty, sBlendProgress, 0, 1, (sNext <> 1)   -- right to left when blending back
+   xtGuiDropdownBox tW - 170, 10, 160, 24, sNames, sIndex1, 1
+
+   xtGuiSetTextSize 10 * 2   -- GuiGetFont().baseSize*2: raygui's font is 10 pixels
+   xtGuiText "PRESS SPACE to START BLENDING", 0, tH - 100, tW, 40, "center", xtGuiLabelColor(0)
+   xtGuiSetTextSize 10
+
+   if sCount > 0 then
+      xtGuiProgressBar 60, tH - 60, tW - 180, 20, "ANIM 0", format("FRAME: %.2f / %d", sFrame0, tKeys0), sFrame0, 0, tKeys0
+      repeat with i = 0 to tKeys0 - 1
+         xt3d_DrawRectangle 60 + trunc((tW - 180) / tKeys0 * i), tH - 60, 1, 20, 0,121,241,255   -- BLUE
+      end repeat
+      xtGuiProgressBar 60, tH - 30, tW - 180, 20, "ANIM 1", format("FRAME: %.2f / %d", sFrame1, tKeys1), sFrame1, 0, tKeys1
+      repeat with i = 0 to tKeys1 - 1
+         xt3d_DrawRectangle 60 + trunc((tW - 180) / tKeys1 * i), tH - 30, 1, 20, 0,121,241,255
+      end repeat
+   end if
+end xtExDraw
+
+on xtExFree
+   if sCount > 0 then xt3d_UnloadModelAnimations sFirst
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sSkin > 0 then xt3d_UnloadShader sSkin
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCount
+   put 0 into sModel
+   put 0 into sSkin
+   put 0 into sCamera
+end xtExFree

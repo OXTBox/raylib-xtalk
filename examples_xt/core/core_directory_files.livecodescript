@@ -383,11 +383,16 @@ function xtGuiSliderMove pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, pKno
 end xtGuiSliderMove
 
 -- GuiProgressBar: filled to pValue, no mouse
-command xtGuiProgressBar pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax
+-- (pFromRight true: fills from the right, raygui's GuiSetStyle(PROGRESSBAR, PROGRESS_SIDE, 1))
+command xtGuiProgressBar pX, pY, pW, pH, pLeft, pRight, pValue, pMin, pMax, pFromRight
    local tFill
    put max(0, min(1, (pValue - pMin) / (pMax - pMin))) * (pW - 2) into tFill
    xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", 0), empty
-   xtGuiRect pX + 1, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
+   if pFromRight is true then
+      xtGuiRect pX + pW - 1 - tFill, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
+   else
+      xtGuiRect pX + 1, pY + 2, tFill, pH - 4, 0, empty, xtGuiColor("base", 2)
+   end if
    if pLeft is not empty then
       xtGuiText pLeft, pX - xt3d_MeasureText(pLeft, xtGuiSize()) - 4, pY, xt3d_MeasureText(pLeft, xtGuiSize()), pH, "right", xtGuiLabelColor(0)
    end if
