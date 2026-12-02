@@ -3,7 +3,7 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6 and round 7 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 7: BUILT, waits for his rebuild + look (1 Dec, branch `bridge-calls-7` here AND in `xtalk_py`)
+## Round 7: DONE, MERGED + PUSHED (1 Dec; he tested it: "everything looks great"; dropped models keep the castle texture, as raylib's C, his word: leave it; branch `bridge-calls-7` here AND in `xtalk_py`)
 
 His word: "Go on to round 7". Dropped files. This folder is left on `bridge-calls-7`, so his `build.bat` builds round 7.
 - **1 helper** (C in `xt3d_shim.c`, Python twin in `xtalk_py/xtalk/xt3d/helpers.py`): `xt3d_LoadDroppedFiles()` =
@@ -356,7 +356,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines (built 1 Dec: 2 new + 3 drops added; plan 202 doable) | 56 |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
 
-**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) built 1 Dec on `bridge-calls-7`, waits for his rebuild.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
