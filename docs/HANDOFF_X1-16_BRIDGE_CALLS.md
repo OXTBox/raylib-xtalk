@@ -3,7 +3,7 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6, round 7 and round 8 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 8: MERGED + PUSHED (1 Dec late, his word: "super great! Merge and push!"; branch `bridge-calls-8` here AND in `xtalk_py`; his rebuild + run of the 7 not reported yet)
+## Round 8: MERGED + PUSHED + TESTED (1 Dec late, his word: "super great! Merge and push!"; branch `bridge-calls-8` here AND in `xtalk_py`; he rebuilt and ran the 7: "the extension examples ran perfectly")
 
 His pick (asked first, as this file says): the "cheap bundle" of the later row. This folder is back on
 `master` (round 8 merged), so his `build.bat` builds round 8.
@@ -35,7 +35,7 @@ His pick (asked first, as this file says): the "cheap bundle" of the later row. 
 - **Not checked:** his Extension Builder with the new `.lcb`, and the 7 in LiveCode's xt3d window. Sound of the .xm
   module (the Python run plays it into a hidden device). Left out on purpose: raygui's GuiLock in splines_drawing
   (the controls sit away from the points).
-- After his rebuild: add the new calls to `xtalk_py/tests/xt3d_cases.txt` for golden answers from the real bridge.
+- Golden answers DONE (1 Dec, on `bridge-calls-9` in xtalk_py): 9 round-8 lines in `xt3d_cases.txt` (hashes, Base64, transform sets) asked of the real bridge; test_xt3d 275/275.
 
 **His steps:** the four below (quit OXT-Beyond, `build.bat` = "exports 659", Extension Builder Test, Examples
 browser), then run the 7 above. Things to try: drag spline points and pick BEZIER; type a new text in compute hash and
@@ -395,7 +395,7 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 8 | point lists (splines, strips), hashes + Base64, music looping, DrawMeshInstanced (transform sets), material map values (merged + pushed 1 Dec) | plan 209 doable, 198 built |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events | the rest, one by one |
 
-**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built, merged + pushed 1 Dec.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built, merged + pushed 1 Dec, tested by him ("ran perfectly"). Round 9 = skeleton poses (his word "carry on to the skeleton poses", 1 Dec), on `bridge-calls-9`.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
