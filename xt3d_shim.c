@@ -1416,3 +1416,112 @@ XT3D_API void xt3d_DrawMeshInstanced(int mesh, int material, int transforms, int
     if (instances > 0 && instances < n) n = instances;
     DrawMeshInstanced(*m, *mat, xt_transforms[transforms].m, n);
 }
+
+/* --- skeleton poses (round 9 of x1-16, 1 Dec)
+ * A model's bones (name + parent), its bind pose and an animation's keyframe poses, one bone a call or
+ * every bone at once, and one bone matrix written for custom blending. A pose is 10 numbers:
+ * translation x,y,z, rotation quaternion x,y,z,w, scale x,y,z. Lists of every bone come back through
+ * the bytes path (xt_bytes, as MeshGetArray), so a 256-bone rig does not hit the 8 KB text buffer.
+ * raylib 6.2 skins on the graphics card from model.boneMatrices (a glTF mesh has no animVertices), so
+ * a bone matrix set here shows on the next DrawModel / DrawMesh. */
+
+static int xt_pose_fmt(char *out, size_t size, const Transform *t)
+{
+    return snprintf(out, size, "%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g",
+        (double)t->translation.x, (double)t->translation.y, (double)t->translation.z,
+        (double)t->rotation.x, (double)t->rotation.y, (double)t->rotation.z, (double)t->rotation.w,
+        (double)t->scale.x, (double)t->scale.y, (double)t->scale.z);
+}
+
+/* the frame's pose array of an animation, frame clamped to 0..keyframeCount-1; NULL when it has none */
+static Transform *xt_anim_frame(int anim, int frame)
+{
+    ModelAnimation *a = xt_ModelAnimation(anim);
+    if (!a->keyframePoses || a->keyframeCount <= 0 || a->boneCount == 0) return NULL;
+    if (frame < 0) frame = 0;
+    if (frame >= a->keyframeCount) frame = a->keyframeCount - 1;
+    return a->keyframePoses[frame];
+}
+
+/* Every bone of a model, a line each: name,parent (parent -1 for a root). Empty when it has no skeleton. */
+XT3D_API void *xt3d_ModelBones(int model)
+{
+    Model *m = xt_Model(model);
+    xt_bytes_len = 0;
+    if (!m->skeleton.bones || m->skeleton.boneCount == 0) return xt_no_bytes;
+    int at = 0;
+    char line[64];
+    for (unsigned int i = 0; i < m->skeleton.boneCount; i++) {
+        char name[33]; memcpy(name, m->skeleton.bones[i].name, 32); name[32] = 0;
+        int n = snprintf(line, sizeof(line), i ? "\n%s,%d" : "%s,%d", name, m->skeleton.bones[i].parent);
+        if (n < 0) n = 0;
+        if (n >= (int)sizeof(line)) n = (int)sizeof(line) - 1;
+        at = xt_list_put(at, line, n);
+        if (at < 0) { xt_bytes_len = 0; return xt_no_bytes; }
+    }
+    xt_bytes_len = at;
+    return xt_bytes;
+}
+
+/* One bone of a model's bind pose (skeleton.bindPose), 10 numbers; "" for a bad bone or no skeleton. */
+XT3D_API int xt3d_ModelBindPose(int model, int bone)
+{
+    Model *m = xt_Model(model);
+    if (!m->skeleton.bindPose || bone < 0 || bone >= (int)m->skeleton.boneCount) return xt_set("");
+    char s[256]; xt_pose_fmt(s, sizeof(s), &m->skeleton.bindPose[bone]);
+    return xt_set("%s", s);
+}
+
+/* One bone of an animation's keyframe pose (keyframePoses[frame][bone]), 10 numbers; frame clamped;
+ * "" for a bad bone. */
+XT3D_API int xt3d_ModelAnimationPose(int anim, int frame, int bone)
+{
+    Transform *p = xt_anim_frame(anim, frame);
+    if (!p || bone < 0 || bone >= (int)xt_ModelAnimation(anim)->boneCount) return xt_set("");
+    char s[256]; xt_pose_fmt(s, sizeof(s), &p[bone]);
+    return xt_set("%s", s);
+}
+
+/* Every bone of an animation's keyframe pose, a line of 10 numbers each (bone 0 first); frame clamped. */
+XT3D_API void *xt3d_ModelAnimationPoses(int anim, int frame)
+{
+    Transform *p = xt_anim_frame(anim, frame);
+    xt_bytes_len = 0;
+    if (!p) return xt_no_bytes;
+    int at = 0;
+    char line[260];
+    unsigned int count = xt_ModelAnimation(anim)->boneCount;
+    for (unsigned int i = 0; i < count; i++) {
+        int n = 0;
+        if (i) line[n++] = '\n';
+        int k = xt_pose_fmt(line + n, sizeof(line) - (size_t)n, &p[i]);
+        if (k < 0) k = 0;
+        n += k;
+        at = xt_list_put(at, line, n);
+        if (at < 0) { xt_bytes_len = 0; return xt_no_bytes; }
+    }
+    xt_bytes_len = at;
+    return xt_bytes;
+}
+
+/* A material handle copied from a model's materials[index] (0-based), for DrawMesh: it shares the model's
+ * maps and shader as they are now. Take it once (each call makes a new handle), take it again after
+ * changing that material's shader, and never unload it (UnloadModel frees the maps). 0 for a bad index. */
+XT3D_API int xt3d_ModelGetMaterial(int model, int index)
+{
+    Material *mat = xt_model_material(model, index);
+    if (!mat) return 0;
+    return xt_new_Material(*mat);
+}
+
+/* model.boneMatrices[bone] = 16 numbers m0..m15 (as ModelSetTransform): the matrix that carries a bind-pose
+ * vertex to its animated place (raylib: inverse bind matrix times the posed bone matrix). The next
+ * UpdateModelAnimation overwrites it. Nothing happens for a bad bone or a model with no bone matrices. */
+XT3D_API void xt3d_ModelSetBoneMatrix(int model, int bone, float m0, float m1, float m2, float m3, float m4, float m5,
+                                      float m6, float m7, float m8, float m9, float m10, float m11, float m12,
+                                      float m13, float m14, float m15)
+{
+    Model *m = xt_Model(model);
+    if (!m->boneMatrices || bone < 0 || bone >= (int)m->skeleton.boneCount) return;
+    m->boneMatrices[bone] = xt_matrix(m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15);
+}

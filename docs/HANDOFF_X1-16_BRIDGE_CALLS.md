@@ -1,9 +1,47 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6, round 7 and round 8 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6, round 7, round 8 and round 9 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 8: MERGED + PUSHED (1 Dec late, his word: "super great! Merge and push!"; branch `bridge-calls-8` here AND in `xtalk_py`; his rebuild + run of the 7 not reported yet)
+## Round 9: BUILT on branch `bridge-calls-9` (here AND in `xtalk_py`), waits for his rebuild + look; not merged
+
+His word (1 Dec, after round 8 "ran perfectly"): "carry on to the skeleton poses".
+- **6 helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, Python twins at the end of
+  `xtalk_py/xtalk/xt3d/helpers.py`; its `FUNCS` line moved to the very end so they are found):
+  - `xt3d_ModelBones(model)`: a line a bone, `name,parent` (-1 for a root); bytes path (no 8 KB limit).
+  - `xt3d_ModelBindPose(model, bone)`, `xt3d_ModelAnimationPose(anim, frame, bone)`: 10 numbers, translation x,y,z,
+    rotation x,y,z,w, scale x,y,z; frame clamped to the keyframes; "" for a bad bone or no skeleton.
+  - `xt3d_ModelAnimationPoses(anim, frame)`: every bone, a line each (bytes path).
+  - `xt3d_ModelGetMaterial(model, index)`: a material handle copied from the model, for DrawMesh. Take it once
+    (each call a new handle), again after changing that material's shader; never unload it.
+  - `xt3d_ModelSetBoneMatrix model, bone, m0..m15`: model.boneMatrices[bone]; the next UpdateModelAnimation overwrites it.
+- **Found on raylib 6.2:** a glTF mesh has no animVertices: 6.2 skins on the graphics card from model.boneMatrices,
+  also through DrawMesh. So blend_custom's CPU half (rlUpdateVertexBuffer) skips itself in C too; we set bone matrices only.
+  The DLL loads .m3d (cesium_man: 20 bones, 1 animation).
+- **raymath in xTalk:** `examples_xt/_parts/_raymath.xtinc` (`xtMath...`: matrix multiply/invert/translate/scale,
+  quaternion to-matrix/multiply/invert/normalize/from-axis-angle/slerp, Vector3Lerp, PoseMatrix); make_example_xt.py
+  adds it to any example calling `xtMath`. Names refused by LiveCode met here: `ac`, `tAB` (= tab), `by`.
+  MatrixInvert of a flat matrix gives the identity (LiveCode cannot divide by 0; raymath gives infinity).
+- **3 new examples** (201 of 227; plan 212 doable, 15 missing): models_bone_socket, models_loading_m3d,
+  models_animation_blend_custom.
+- **Checked here:** MSVC test build (`C:\xt3d\msvc_test_r9`, removed after): 665 exports, no warnings. The new .lcb
+  compiled and run with lc-run.exe against that DLL (bones, poses, clamped frame, bad bone, material handle, bone
+  matrices): numbers equal to the Python twins digit for digit. All 201 examples pass the LiveCode 9.6.3
+  compile/bridge/stand-in check. xTalk raymath = Python raymath to float precision (200 random cases a function).
+  blend_custom's per-frame maths (12 bones, xTalk raymath) on the LiveCode 9.6.3 server: 2.5 ms a frame.
+  The bench standalone started for the golden run was closed again (it holds C:\xt3d\extension's DLL).
+  The 3 run hidden in Python, pictures looked at against raylib's (bone_socket also on the attack animation, T x3): socket gear on the man (and shield off with 3,
+  turned with F), m3d man walking + red skeleton with Space, both blend modes posed. xtalk_py tests all pass (test_xt3d 275/275).
+- **Not checked:** his Extension Builder with the new .lcb, the 3 in LiveCode's xt3d window; bone_socket's mouse look
+  (DisableCursor + third-person camera, as raylib's C) only he can try.
+- **After his rebuild:** run `xtalk_py/tools/xt3d_golden.py`: 6 round-9 lines are in `tests/xt3d_cases.txt`
+  already (no-skeleton and bad-index answers); until then they have no golden answer.
+
+**His steps:** the four below (quit OXT-Beyond, `build.bat` = "exports 665", Extension Builder Test, Examples
+browser), then models / models_bone_socket (T/G, F/H, 1 2 3, mouse; Esc ends), models_loading_m3d (hold Space,
+Left/Right), models_animation_blend_custom (Space).
+
+## Round 8: MERGED + PUSHED + TESTED (1 Dec late, his word: "super great! Merge and push!"; branch `bridge-calls-8` here AND in `xtalk_py`; he rebuilt and ran the 7: "the extension examples ran perfectly")
 
 His pick (asked first, as this file says): the "cheap bundle" of the later row. This folder is back on
 `master` (round 8 merged), so his `build.bat` builds round 8.
@@ -35,7 +73,7 @@ His pick (asked first, as this file says): the "cheap bundle" of the later row. 
 - **Not checked:** his Extension Builder with the new `.lcb`, and the 7 in LiveCode's xt3d window. Sound of the .xm
   module (the Python run plays it into a hidden device). Left out on purpose: raygui's GuiLock in splines_drawing
   (the controls sit away from the points).
-- After his rebuild: add the new calls to `xtalk_py/tests/xt3d_cases.txt` for golden answers from the real bridge.
+- Golden answers DONE (1 Dec, on `bridge-calls-9` in xtalk_py): 9 round-8 lines in `xt3d_cases.txt` (hashes, Base64, transform sets) asked of the real bridge; test_xt3d 275/275.
 
 **His steps:** the four below (quit OXT-Beyond, `build.bat` = "exports 659", Extension Builder Test, Examples
 browser), then run the 7 above. Things to try: drag spline points and pick BEZIER; type a new text in compute hash and
@@ -393,9 +431,10 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 6 | mesh vertex arrays read/write | 51 |
 | 7 | dropped files as lines (built 1 Dec: 2 new + 3 drops added; plan 202 doable) | 56 |
 | 8 | point lists (splines, strips), hashes + Base64, music looping, DrawMeshInstanced (transform sets), material map values (merged + pushed 1 Dec) | plan 209 doable, 198 built |
-| later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events | the rest, one by one |
+| 9 | skeleton poses: bones, bind/keyframe poses, model material for DrawMesh, bone matrices (+ raymath in xTalk) (built 1 Dec, branch) | plan 212 doable, 201 built |
+| later | audio streams (callbacks cannot reach xTalk), VR, automation events | the rest, one by one |
 
-**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built, merged + pushed 1 Dec.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built, merged + pushed 1 Dec, tested by him ("ran perfectly"). Round 9 = skeleton poses (his word "carry on to the skeleton poses", 1 Dec), on `bridge-calls-9`.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)

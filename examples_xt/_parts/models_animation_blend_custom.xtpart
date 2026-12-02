@@ -1,0 +1,117 @@
+name: models_animation_blend_custom
+shows: the glTF green man walking and attacking at once: each bone's pose blended by hand from two animations, the upper body from the attack and the legs from the walk (or every bone half and half).
+keys: Space switches between upper/lower body blending and uniform blending.
+---
+constant kOrbital = 2
+
+local sCamera, sModel, sShader, sFirst, sCount, sAnim0, sAnim1, sFrame0, sFrame1, sUpperBody
+local sBoneCount, sUpper, sInvBind
+
+on xtExSetup
+   local tAnims, tBones, i, tName
+   xt3d_InitWindow 800, 450, "raylib [models] example - animation blend custom (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(4, 4, 4, 0, 1, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/gltf/greenman.glb")) into sModel
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/skinning.vs"), xtExResource("shaders/glsl330/skinning.fs")) into sShader
+   xt3d_ModelSetMaterialShader sModel, 1, sShader   -- materials[1]
+   put xt3d_LoadModelAnimations(xtExResource("models/gltf/greenman.glb")) into tAnims   -- first handle, count
+   put item 1 of tAnims into sFirst
+   put item 2 of tAnims into sCount
+   put 2 into sAnim0   -- walk/move animation (index 2)
+   put 3 into sAnim1   -- attack animation (index 3)
+   if sAnim0 >= sCount then put 0 into sAnim0
+   if sAnim1 >= sCount then
+      if sCount > 1 then put 1 into sAnim1
+      else put 0 into sAnim1
+   end if
+   put 0 into sFrame0
+   put 0 into sFrame1
+   put true into sUpperBody   -- true: upper/lower body blending, false: uniform blending (50/50)
+   -- each bone, worked out once: upper body or not (by its name), and its inverse bind matrix
+   put xt3d_ModelBones(sModel) into tBones   -- a line a bone: name,parent
+   put the number of lines of tBones into sBoneCount
+   if sCount > 0 then
+      put min(sBoneCount, item 2 of xt3d_ModelAnimationInfo(sFirst + sAnim0), \
+            item 2 of xt3d_ModelAnimationInfo(sFirst + sAnim1)) into sBoneCount   -- name,bones,keyframes
+   end if
+   repeat with i = 0 to sBoneCount - 1
+      put item 1 of line (i + 1) of tBones into tName
+      put xtExIsUpperBodyBone(tName) into sUpper[i]
+      put xtMathMatrixInvert(xtMathPoseMatrix(xt3d_ModelBindPose(sModel, i))) into sInvBind[i]
+   end repeat
+end xtExSetup
+
+-- raylib's IsUpperBodyBone: the example's list of names is all caught by these parts of a name
+function xtExIsUpperBodyBone pName
+   local tPart
+   repeat for each item tPart in "spine,chest,neck,head,shoulder,arm,hand,clavicle"
+      if tPart is in pName then return true
+   end repeat
+   return false
+end xtExIsUpperBodyBone
+
+on xtExUpdate
+   local tBlend
+   xt3d_UpdateCamera sCamera, kOrbital
+   if xt3d_IsKeyPressed(32) then put not sUpperBody into sUpperBody   -- KEY_SPACE
+   if sCount < 1 then exit xtExUpdate
+   put (sFrame0 + 1) mod max(1, item -1 of xt3d_ModelAnimationInfo(sFirst + sAnim0)) into sFrame0
+   put (sFrame1 + 1) mod max(1, item -1 of xt3d_ModelAnimationInfo(sFirst + sAnim1)) into sFrame1
+   if sUpperBody then put 1 into tBlend
+   else put 0.5 into tBlend
+   xtExUpdateBonesCustom tBlend
+end xtExUpdate
+
+-- raylib's UpdateModelAnimationBoneCustom: per bone, lerp/slerp the two poses and set
+-- boneMatrices[bone] = inverse bind matrix * blended pose matrix. (Its second half skins the vertices
+-- on the processor; raylib 6.2 gives a glTF mesh no animVertices, so that half skips itself and the
+-- skinning shader does the work from the bone matrices.)
+on xtExUpdateBonesCustom pBlend
+   local tPoses0, tPoses1, b, w, p0, p1, tPose, m
+   put xt3d_ModelAnimationPoses(sFirst + sAnim0, sFrame0) into tPoses0   -- a line a bone, 10 numbers
+   put xt3d_ModelAnimationPoses(sFirst + sAnim1, sFrame1) into tPoses1
+   put max(0, min(1, pBlend)) into pBlend
+   repeat with b = 0 to sBoneCount - 1
+      put pBlend into w
+      if sUpperBody then
+         if not sUpper[b] then put 1 - pBlend into w   -- lower body: towards the walk instead
+      end if
+      put line (b + 1) of tPoses0 into p0
+      put line (b + 1) of tPoses1 into p1
+      put xtMathVector3Lerp(item 1 to 3 of p0, item 1 to 3 of p1, w) & "," & \
+            xtMathQuaternionSlerp(item 4 to 7 of p0, item 4 to 7 of p1, w) & "," & \
+            xtMathVector3Lerp(item 8 to 10 of p0, item 8 to 10 of p1, w) into tPose
+      put xtMathMatrixMultiply(sInvBind[b], xtMathPoseMatrix(tPose)) into m
+      xt3d_ModelSetBoneMatrix sModel, b, item 1 of m, item 2 of m, item 3 of m, item 4 of m, item 5 of m, \
+            item 6 of m, item 7 of m, item 8 of m, item 9 of m, item 10 of m, item 11 of m, item 12 of m, \
+            item 13 of m, item 14 of m, item 15 of m, item 16 of m
+   end repeat
+end xtExUpdateBonesCustom
+
+on xtExDraw
+   local tMode
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawModel sModel, 0, 0, 0, 1, 255,255,255,255
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   if sCount > 0 then
+      xt3d_DrawText "ANIM 0: " & item 1 of xt3d_ModelAnimationInfo(sFirst + sAnim0), 10, 10, 20, 130,130,130,255   -- GRAY
+      xt3d_DrawText "ANIM 1: " & item 1 of xt3d_ModelAnimationInfo(sFirst + sAnim1), 10, 40, 20, 130,130,130,255
+   end if
+   if sUpperBody then put "Upper/Lower Body Blending" into tMode
+   else put "Uniform Blending" into tMode
+   xt3d_DrawText "[SPACE] Toggle blending mode: " & tMode, 10, xt3d_GetScreenHeight() - 30, 20, 80,80,80,255   -- DARKGRAY
+end xtExDraw
+
+on xtExFree
+   if sCount > 0 then xt3d_UnloadModelAnimations sFirst
+   if sModel > 0 then xt3d_UnloadModel sModel
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCount
+   put 0 into sModel
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree

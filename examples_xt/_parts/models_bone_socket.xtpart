@@ -1,0 +1,121 @@
+name: models_bone_socket
+shows: the glTF green man with a hat, a sword and a shield held on "socket" bones, so they follow his animation.
+keys: T/G switch the animation, F/H turn him, 1/2/3 show or hide the hat, sword and shield; the mouse looks around.
+---
+constant kThirdPerson = 4
+
+local sCamera, sChar, sCharMesh, sCharMat, sEquip, sEquipMesh, sEquipMat, sShow, sSocket, sBindRot
+local sFirst, sCount, sIndex, sFrame, sAngle
+
+on xtExSetup
+   local tAnims, tBones, i, tNames
+   xt3d_InitWindow 800, 450, "raylib [models] example - bone socket (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(5, 5, 5, 0, 2, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadModel(xtExResource("models/gltf/greenman.glb")) into sChar
+   put xt3d_ModelGetMesh(sChar, 0) into sCharMesh        -- characterModel.meshes[0]
+   put xt3d_ModelGetMaterial(sChar, 1) into sCharMat     -- characterModel.materials[1]
+   put "hat,sword,shield" into tNames   -- index 1 hat (BONE_SOCKET_HAT), 2 right hand, 3 left hand
+   repeat with i = 1 to 3
+      put xt3d_LoadModel(xtExResource("models/gltf/greenman_" & item i of tNames & ".glb")) into sEquip[i]
+      put xt3d_ModelGetMesh(sEquip[i], 0) into sEquipMesh[i]
+      put xt3d_ModelGetMaterial(sEquip[i], 1) into sEquipMat[i]
+      put true into sShow[i]
+   end repeat
+   put xt3d_LoadModelAnimations(xtExResource("models/gltf/greenman.glb")) into tAnims   -- first handle, count
+   put item 1 of tAnims into sFirst
+   put item 2 of tAnims into sCount
+   put 0 into sIndex
+   put 0 into sFrame
+   put 0 into sAngle
+   -- the bones of the sockets (0-based; -1 when the model has no such bone)
+   put "socket_hat,socket_hand_R,socket_hand_L" into tNames
+   put xt3d_ModelBones(sChar) into tBones   -- a line a bone: name,parent
+   repeat with i = 1 to 3
+      put -1 into sSocket[i]
+      put "0,0,0,1" into sBindRot[i]
+   end repeat
+   repeat with i = 1 to the number of lines of tBones
+      get itemOffset(item 1 of line i of tBones, tNames)
+      if it > 0 and item 1 of line i of tBones is item it of tNames then
+         put i - 1 into sSocket[it]
+         put item 4 to 7 of xt3d_ModelBindPose(sChar, i - 1) into sBindRot[it]   -- skeleton.bindPose[bone].rotation
+      end if
+   end repeat
+   xt3d_DisableCursor   -- limit the cursor to relative movement inside the window
+end xtExSetup
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kThirdPerson
+   -- rotate the character
+   if xt3d_IsKeyDown(70) then   -- KEY_F
+      put (sAngle + 1) mod 360 into sAngle
+   else if xt3d_IsKeyDown(72) then   -- KEY_H
+      put (360 + sAngle - 1) mod 360 into sAngle
+   end if
+   -- select the animation
+   if sCount > 0 then
+      if xt3d_IsKeyPressed(84) then   -- KEY_T
+         put (sIndex + 1) mod sCount into sIndex
+      else if xt3d_IsKeyPressed(71) then   -- KEY_G
+         put (sIndex + sCount - 1) mod sCount into sIndex
+      end if
+   end if
+   -- show or hide the equipment
+   if xt3d_IsKeyPressed(49) then put not sShow[1] into sShow[1]   -- KEY_ONE: hat
+   if xt3d_IsKeyPressed(50) then put not sShow[2] into sShow[2]   -- KEY_TWO: sword
+   if xt3d_IsKeyPressed(51) then put not sShow[3] into sShow[3]   -- KEY_THREE: shield
+   if sCount < 1 then exit xtExUpdate
+   put (sFrame + 1) mod max(1, item -1 of xt3d_ModelAnimationInfo(sFirst + sIndex)) into sFrame   -- name,bones,keyframes
+   xt3d_UpdateModelAnimation sChar, sFirst + sIndex, sFrame
+end xtExUpdate
+
+on xtExDraw
+   local tChar, tPose, tRot, tM, i
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   -- the character, turned by sAngle about the up axis (its position is 0,0,0)
+   put xtMathMatrixMultiply(xtMathQuaternionToMatrix(xtMathQuaternionFromAxisAngle("0,1,0", sAngle * pi / 180)), \
+         xtMathMatrixTranslate(0, 0, 0)) into tChar
+   xtExDrawMeshMatrix sCharMesh, sCharMat, tChar
+   -- the equipment on its socket bones
+   repeat with i = 1 to 3
+      if not sShow[i] or sSocket[i] < 0 or sCount < 1 then next repeat
+      put xt3d_ModelAnimationPose(sFirst + sIndex, sFrame, sSocket[i]) into tPose   -- keyframePoses[frame][bone]
+      if tPose is empty then next repeat
+      -- the socket's turn: the bone now against the same bone in the bind pose
+      put xtMathQuaternionMultiply(item 4 to 7 of tPose, xtMathQuaternionInvert(sBindRot[i])) into tRot
+      put xtMathQuaternionToMatrix(tRot) into tM
+      -- moved to the socket's place in this frame, then by the character's own transform
+      put xtMathMatrixMultiply(tM, xtMathMatrixTranslate(item 1 of tPose, item 2 of tPose, item 3 of tPose)) into tM
+      put xtMathMatrixMultiply(tM, tChar) into tM
+      xtExDrawMeshMatrix sEquipMesh[i], sEquipMat[i], tM
+   end repeat
+   xt3d_DrawGrid 10, 1
+   xt3d_EndMode3D
+   xt3d_DrawText "Use the T/G to switch animation", 10, 10, 20, 130,130,130,255   -- GRAY
+   xt3d_DrawText "Use the F/H to rotate character left/right", 10, 35, 20, 130,130,130,255
+   xt3d_DrawText "Use the 1,2,3 to toggle shown of hat, sword and shield", 10, 60, 20, 130,130,130,255
+end xtExDraw
+
+-- DrawMesh with a matrix held as 16 numbers m0..m15
+on xtExDrawMeshMatrix pMesh, pMat, m
+   xt3d_DrawMesh pMesh, pMat, item 1 of m, item 2 of m, item 3 of m, item 4 of m, item 5 of m, item 6 of m, \
+         item 7 of m, item 8 of m, item 9 of m, item 10 of m, item 11 of m, item 12 of m, item 13 of m, \
+         item 14 of m, item 15 of m, item 16 of m
+end xtExDrawMeshMatrix
+
+on xtExFree
+   local i
+   xt3d_EnableCursor
+   if sCount > 0 then xt3d_UnloadModelAnimations sFirst
+   if sChar > 0 then xt3d_UnloadModel sChar   -- the mesh and material handles were copies: not unloaded
+   repeat with i = 1 to 3
+      if sEquip[i] > 0 then xt3d_UnloadModel sEquip[i]
+      put 0 into sEquip[i]
+   end repeat
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCount
+   put 0 into sChar
+   put 0 into sCamera
+end xtExFree
