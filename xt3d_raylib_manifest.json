@@ -22967,7 +22967,7 @@
   {
    "raylib": null,
    "module": "xt3d",
-   "description": "Add the screen as one GIF frame shown for centiseconds; false (skipped) when not recording or the window size changed since GifBegin",
+   "description": "Add the screen as one GIF frame shown for centiseconds; call it at the end of the drawing, before EndDrawing; false (skipped) when not recording or the window size changed since GifBegin",
    "status": "helper",
    "xt3d": "xt3d_GifFrame",
    "signature": "i",

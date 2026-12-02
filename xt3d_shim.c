@@ -2088,14 +2088,17 @@ XT3D_API bool xt3d_GifBegin(void)
     return true;
 }
 
-/* Add the screen as one frame shown for centiseconds (1..655). Skipped (false) when the render size changed
- * since GifBegin: msf_gif trusts the size it began with. */
+/* Add the screen as one frame shown for centiseconds (1..655). Call it at the END of the drawing, before
+ * EndDrawing (as raylib's own recorder does, inside EndDrawing): it first draws what raylib still has queued.
+ * After EndDrawing the buffer it reads has been swapped and holds an undefined older frame (measured 2 Dec).
+ * Skipped (false) when the render size changed since GifBegin: msf_gif trusts the size it began with. */
 XT3D_API bool xt3d_GifFrame(int centiseconds)
 {
     if (!xt_gif_on || !IsWindowReady()) return false;
     if (GetRenderWidth() != xt_gif_w || GetRenderHeight() != xt_gif_h) return false;
     if (centiseconds < 1) centiseconds = 1;
     if (centiseconds > 655) centiseconds = 655;
+    rlDrawRenderBatchActive();
     Image im = LoadImageFromScreen();
     if (!im.data) return false;
     int ok = (im.width == xt_gif_w && im.height == xt_gif_h) &&

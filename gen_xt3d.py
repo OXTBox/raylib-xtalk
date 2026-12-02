@@ -305,7 +305,7 @@ EXTRA=[
  ('TraceLogCapture','v','enabled:b','Start or stop collecting raylib\'s log lines for xt3d_TraceLogLines (works before the window opens; stopping empties them); shares raylib\'s one log callback with SetTraceLogFile'),
  ('TraceLogLines','s','','raylib\'s log lines collected since the last call, oldest first, one per line as level TAB text (levels: 1 trace, 2 debug, 3 info, 4 warning, 5 error, 6 fatal; -1 = lines dropped, more than 200 between calls)'),
  ('GifBegin','b','','Start recording the window to a GIF at its render size (msf_gif, in C); false with no window or already recording'),
- ('GifFrame','b','centiseconds:i','Add the screen as one GIF frame shown for centiseconds; false (skipped) when not recording or the window size changed since GifBegin'),
+ ('GifFrame','b','centiseconds:i','Add the screen as one GIF frame shown for centiseconds; call it at the end of the drawing, before EndDrawing; false (skipped) when not recording or the window size changed since GifBegin'),
  ('GifEnd','i','fileName:s','Finish the GIF recording and write it to fileName (empty: throw it away); answers the bytes written, -1 on failure'),
  ('LoadVrStereoConfig','h','hResolution:i vResolution:i hScreenSize:f vScreenSize:f eyeToScreenDistance:f lensSeparationDistance:f interpupillaryDistance:f k0:f k1:f k2:f k3:f ca0:f ca1:f ca2:f ca3:f','A VR stereo config from a VR device given as numbers (k0..k3 lens distortion, ca0..ca3 chromatic aberration); answers a config handle (0: 8 loaded already)'),
  ('VrStereoConfigInfo','s','config:h','leftLensCenter, rightLensCenter, leftScreenCenter, rightScreenCenter, scale, scaleIn of a VR config as 12 numbers (for the distortion shader)'),
