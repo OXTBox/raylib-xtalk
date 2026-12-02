@@ -139,6 +139,8 @@ def make(part_path):
         out += open(os.path.join(EX, '_parts', '_decals.xtinc'), encoding='utf-8').read()
     if re.search(r'\bxtGui', body):             # raylib's raygui controls, drawn in xTalk (_parts/_gui.xtinc)
         out += open(os.path.join(EX, '_parts', '_gui.xtinc'), encoding='utf-8').read()
+    if re.search(r'\bxtMath', body):            # raylib's raymath, the matrix + quaternion part (_parts/_raymath.xtinc)
+        out += open(os.path.join(EX, '_parts', '_raymath.xtinc'), encoding='utf-8').read()
     out = out.replace('set the title of me to "FOR OWNER | raylib core basic window',
                       'set the title of me to "FOR OWNER | ' + title)
     if meta.get('title_end'):                  # an example that does not end on Esc says how it ends

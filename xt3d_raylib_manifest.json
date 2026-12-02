@@ -4,7 +4,7 @@
   "raylib_functions": 686,
   "wrapped": 560,
   "skipped": 126,
-  "helpers": 99
+  "helpers": 105
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -22281,6 +22281,218 @@
     },
     {
      "name": "instances",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Every bone of a model, a line each: name,parent (parent -1 for a root); empty with no skeleton",
+   "status": "helper",
+   "xt3d": "xt3d_ModelBones",
+   "signature": "i",
+   "returns": "D",
+   "params": [
+    {
+     "name": "model",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "One bone of a model's bind pose (0-based): tx,ty,tz, qx,qy,qz,qw, sx,sy,sz; empty for a bad bone",
+   "status": "helper",
+   "xt3d": "xt3d_ModelBindPose",
+   "signature": "2i",
+   "returns": "s",
+   "params": [
+    {
+     "name": "model",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "bone",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "One bone of an animation keyframe pose (frame clamped to the keyframes): tx,ty,tz, qx,qy,qz,qw, sx,sy,sz; empty for a bad bone",
+   "status": "helper",
+   "xt3d": "xt3d_ModelAnimationPose",
+   "signature": "3i",
+   "returns": "s",
+   "params": [
+    {
+     "name": "anim",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "frame",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "bone",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Every bone of an animation keyframe pose, a line of 10 numbers each (tx,ty,tz, qx,qy,qz,qw, sx,sy,sz; frame clamped)",
+   "status": "helper",
+   "xt3d": "xt3d_ModelAnimationPoses",
+   "signature": "2i",
+   "returns": "D",
+   "params": [
+    {
+     "name": "anim",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "frame",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Material handle copied from a model (0-based) for DrawMesh; take it once, never unload it",
+   "status": "helper",
+   "xt3d": "xt3d_ModelGetMaterial",
+   "signature": "2i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "model",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "index",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Set model.boneMatrices[bone] to 16 numbers m0..m15 (inverse bind times posed bone matrix); the skinning on the next draw uses it",
+   "status": "helper",
+   "xt3d": "xt3d_ModelSetBoneMatrix",
+   "signature": "2i16f",
+   "returns": "",
+   "params": [
+    {
+     "name": "model",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "bone",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m0",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m1",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m2",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m3",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m4",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m5",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m6",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m7",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m8",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m9",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m10",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m11",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m12",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m13",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m14",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "m15",
      "type": "Number",
      "handle": false
     }

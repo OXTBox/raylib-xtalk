@@ -218,6 +218,10 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | audio/audio_module_playing | a tracker module played once (no loop), with fading circles | Space, P, Up/Down |
 | shaders/shaders_mesh_instancing | 10000 lit cubes drawn in one call | - |
 | shaders/shaders_basic_pbr | an old car on a road, four lights, physically based shader | 1 2 3 4 |
+| **round 9 (1 Dec): these 3 need the round-9 bridge (skeleton poses), so the rebuilt xt3d.dll** | | |
+| models/models_bone_socket | the green man holds a hat, sword and shield on "socket" bones that follow his animation | T/G, F/H, 1 2 3, mouse |
+| models/models_loading_m3d | an animated man from a Model 3D (.m3d) file; hold Space for his skeleton | Space, Left/Right |
+| models/models_animation_blend_custom | walk and attack at once: legs from one animation, upper body from the other, blended bone by bone | Space |
 
 ## Files (pictures, models, shaders)
 
@@ -242,6 +246,16 @@ raylib's lighting examples share `rlights.h` (up to four lights a shader reads a
 `_parts/_lights.xtinc`: `xtLightCreate(type, "x,y,z", "x,y,z", "r,g,b,a", shader)` answers the light's number,
 `sLights[n]["enabled" / "position" / "target" / "color"]` change it, `xtLightUpdate shader, n` sends it,
 `xtLightsReset` at the start of a run. Added to any example that calls `xtLight...`.
+
+## Matrices and quaternions (raymath)
+
+Since round 9: `_parts/_raymath.xtinc`, raylib's raymath in xTalk with raymath's own formulas:
+`xtMathMatrixMultiply`, `xtMathMatrixInvert`, `xtMathMatrixTranslate`, `xtMathMatrixScale`,
+`xtMathQuaternionToMatrix`, `xtMathQuaternionMultiply`, `xtMathQuaternionInvert`, `xtMathQuaternionNormalize`,
+`xtMathQuaternionFromAxisAngle`, `xtMathQuaternionSlerp`, `xtMathVector3Lerp`, and `xtMathPoseMatrix(pose)` (a
+bone pose of 10 numbers as a matrix). Matrices are 16 numbers m0..m15 (as `xt3d_ModelGetTransform`). Checked
+against Python raylib's raymath (200 random cases each: equal to float precision). Added to any example that
+calls `xtMath...`.
 
 ## Check here (WSL, no window)
 
