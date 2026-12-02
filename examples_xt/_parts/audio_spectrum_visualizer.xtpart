@@ -1,0 +1,103 @@
+name: audio_spectrum_visualizer
+shows: music fed to an audio stream by the script, 2048 samples at a time from the wave's own bytes, and its spectrum (512 bars) drawn by raylib's fft.fs shader from a 512 x 1 texture.
+keys: none.
+---
+-- raylib's spectrum_visualizer: the wave (country.mp3 as 16-bit mono) is fed to a stream by the script, 2048
+-- samples a refill, cut straight from the wave's bytes (xt3d_WaveData). Each frame the last 1024 samples are
+-- weighted (Blackman window) and their spectrum taken: the FFT itself is the bridge's C (xt3d_FFTMagnitudes;
+-- 1024 points in xTalk every frame would be too slow), the smoothing and the decibels are xTalk. raylib looks
+-- 0.01 s back in a 2-second history, which is the newest spectrum at this frame rate: that one is drawn.
+constant kRate = 44100, kWindow = 1024, kBins = 512, kChunk = 2048
+local sShader, sTex, sTarget, sChannelLoc, sStream, sWave, sData, sFrames, sCursor, sSamples, sPrev, sBlackman, sTail
+
+on xtExSetup
+   local tLoc, i, x
+   xt3d_InitWindow 800, 450, "raylib [audio] example - spectrum visualizer (xTalk)"
+   put xt3d_GenImageColor(kBins, 1, 255,255,255,255) into tLoc
+   put xt3d_LoadTextureFromImage(tLoc) into sTex
+   xt3d_UnloadImage tLoc
+   put xt3d_LoadRenderTexture(800, 450) into sTarget
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/fft.fs")) into sShader
+   put xt3d_GetShaderLocation(sShader, "iResolution") into tLoc
+   put xt3d_GetShaderLocation(sShader, "iChannel0") into sChannelLoc
+   xt3d_SetShaderValueFloats sShader, tLoc, 2, 800, 450, 0, 0
+   xt3d_SetShaderValueTexture sShader, sChannelLoc, sTex
+   xt3d_InitAudioDevice
+   xt3d_SetAudioStreamBufferSizeDefault kChunk
+   put xt3d_LoadWave(xtExResource("country.mp3")) into sWave
+   xt3d_WaveFormat sWave, kRate, 16, 1   -- 16-bit mono
+   put xt3d_WaveData(sWave) into sData   -- 2 bytes a sample
+   put item 1 of xt3d_WaveInfo(sWave) into sFrames
+   put xt3d_LoadAudioStream(kRate, 16, 1) into sStream
+   xt3d_PlayAudioStream sStream
+   put 0 into sCursor
+   repeat with i = 0 to kWindow - 1
+      put (2 * pi * i) / (kWindow - 1) into x
+      put 0.42 - 0.5 * cos(x) + 0.08 * cos(2 * x) into sBlackman[i]
+      put 0 into sSamples[i]
+   end repeat
+   repeat with i = 0 to kBins - 1
+      put 0 into sPrev[i]
+   end repeat
+   put numToByte(0) & numToByte(0) & numToByte(0) into sTail   -- green, blue, alpha of each bar's pixel
+end xtExSetup
+
+on xtExUpdate
+   local tChunk, tEnd, tS, i
+   if sFrames < 1 then exit xtExUpdate
+   repeat while xt3d_IsAudioStreamProcessed(sStream)
+      put sCursor + kChunk into tEnd
+      if tEnd <= sFrames then
+         put byte sCursor * 2 + 1 to tEnd * 2 of sData into tChunk
+      else   -- round the end of the wave back to its start
+         put byte sCursor * 2 + 1 to sFrames * 2 of sData into tChunk
+         put byte 1 to (tEnd - sFrames) * 2 of sData after tChunk
+      end if
+      put tEnd mod sFrames into sCursor
+      xt3d_UpdateAudioStream sStream, tChunk, kChunk
+      -- the window's samples: each the mean of two neighbours (as raylib's), -1..1
+      put xt3d_DataToSamples(tChunk, 16) into tS
+      split tS by comma
+      repeat with i = 0 to kWindow - 1
+         put (tS[2 * i + 1] + tS[2 * i + 2]) * 0.5 into sSamples[i]
+      end repeat
+   end repeat
+   xtCaptureFrame
+end xtExUpdate
+
+-- raylib's CaptureFrame: windowed samples -> spectrum -> smoothed -> decibels -> 0..1 -> one row of pixels
+command xtCaptureFrame
+   local tList, i, tMag, tSmooth, tDb, tNorm, tRow
+   repeat with i = 0 to kWindow - 1
+      put sSamples[i] * sBlackman[i] & comma after tList
+   end repeat
+   put xt3d_FFTMagnitudes(tList) into tMag
+   split tMag by comma
+   repeat with i = 0 to kBins - 1
+      put 0.8 * sPrev[i] + 0.2 * tMag[i + 1] into tSmooth
+      put tSmooth into sPrev[i]
+      put ln(max(tSmooth, 1e-40)) * (20 / ln(10)) into tDb
+      put max(0, min(1, (tDb + 100) / 70)) into tNorm   -- -100..-30 dB
+      put numToByte(round(tNorm * 255)) & sTail after tRow
+   end repeat
+   xt3d_UpdateTexture sTex, tRow
+end xtCaptureFrame
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_SetShaderValueTexture sShader, sChannelLoc, sTex
+   xt3d_DrawTextureRec xt3d_RenderTextureGetTexture(sTarget), 0, 0, 800, -450, 0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+end xtExDraw
+
+on xtExFree
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   if sTex > 0 then xt3d_UnloadTexture sTex
+   if sStream > 0 then xt3d_UnloadAudioStream sStream
+   if sWave > 0 then xt3d_UnloadWave sWave
+   if sStream is not empty then xt3d_CloseAudioDevice
+   put empty into sStream
+   put empty into sData
+end xtExFree

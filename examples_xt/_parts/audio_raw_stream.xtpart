@@ -1,0 +1,78 @@
+name: audio_raw_stream
+shows: a sine wave made in xTalk: whenever raylib has played a buffer, the script fills the next 4096 samples and hands them over (UpdateAudioStream); the same wave drawn moving.
+keys: Up/Down frequency, Left/Right pan.
+---
+-- Here the script itself makes every sample, as raylib's C does: when IsAudioStreamProcessed says a buffer has
+-- been played, 4096 sines are put into a number list, turned into 32-bit float bytes (xt3d_SamplesToData) and
+-- given to the stream (xt3d_UpdateAudioStream). A frame that runs very long can leave a gap in the sound.
+constant kRate = 44100, kBuffer = 4096
+local sStream, sPan, sFreq, sNewFreq, sIndex, sStart
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [audio] example - raw stream (xTalk)"
+   xt3d_InitAudioDevice
+   xt3d_SetAudioStreamBufferSizeDefault kBuffer
+   put xt3d_LoadAudioStream(kRate, 32, 1) into sStream   -- 44100 Hz, 32-bit float, mono
+   put 0 into sPan
+   xt3d_SetAudioStreamPan sStream, sPan
+   xt3d_PlayAudioStream sStream
+   put 440 into sFreq
+   put 440 into sNewFreq
+   put 0 into sIndex
+   put 0 into sStart
+end xtExSetup
+
+-- raylib's example runs at 30 frames a second (10 Hz and 0.01 pan a frame); this loop runs at 60, so half
+on xtExUpdate
+   local tWave, tList, i, tTwoPi
+   if xt3d_IsKeyDown(265) then put min(12500, sNewFreq + 5) into sNewFreq   -- KEY_UP
+   if xt3d_IsKeyDown(264) then put max(20, sNewFreq - 5) into sNewFreq   -- KEY_DOWN
+   if xt3d_IsKeyDown(263) then   -- KEY_LEFT
+      put max(-1, sPan - 0.005) into sPan
+      xt3d_SetAudioStreamPan sStream, sPan
+   end if
+   if xt3d_IsKeyDown(262) then   -- KEY_RIGHT
+      put min(1, sPan + 0.005) into sPan
+      xt3d_SetAudioStreamPan sStream, sPan
+   end if
+   if xt3d_IsAudioStreamProcessed(sStream) then
+      put 2 * pi into tTwoPi
+      put kRate div sFreq into tWave
+      repeat with i = 1 to kBuffer
+         put sin(tTwoPi * sIndex / tWave) & comma after tList
+         add 1 to sIndex
+         if sIndex >= tWave then
+            put sNewFreq into sFreq
+            put kRate div sFreq into tWave
+            put 0 into sIndex
+            put xt3d_GetTime() into sStart
+         end if
+      end repeat
+      xt3d_UpdateAudioStream sStream, xt3d_SamplesToData(tList, 32), kBuffer
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tStart, tSize, tWave, i, t0, t1, tTwoPi
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "sine frequency: " & sFreq, 580, 10, 20, 230,41,55,255   -- RED
+   xt3d_DrawText "pan: " & format("%.2f", sPan), 580, 30, 20, 230,41,55,255
+   xt3d_DrawText "Up/down to change frequency", 10, 10, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "Left/right to pan", 10, 30, 20, 80,80,80,255
+   -- a sine of the same frequency as the one sent to the stream, as raylib draws it
+   put 2 * pi into tTwoPi
+   put trunc((xt3d_GetTime() - sStart) * kRate) into tStart
+   put kRate div 10 into tSize
+   put kRate div sFreq into tWave
+   repeat with i = 0 to 799
+      put tStart + (i * tSize) div 800 into t0
+      put tStart + ((i + 1) * tSize) div 800 into t1
+      xt3d_DrawLineV i, 250 + 50 * sin(tTwoPi * t0 / tWave), i + 1, 250 + 50 * sin(tTwoPi * t1 / tWave), 230,41,55,255
+   end repeat
+end xtExDraw
+
+on xtExFree
+   if sStream > 0 then xt3d_UnloadAudioStream sStream
+   if sStream is not empty then xt3d_CloseAudioDevice
+   put empty into sStream
+end xtExFree

@@ -1,0 +1,69 @@
+name: audio_stream_effects
+shows: music with two effects switched on and off: a 70 Hz lowpass filter and a one-second delay. The effects are made in C, in the bridge (xt3d_MusicStreamEffect): raylib runs them on its own sound thread as stream processors, which cannot call into xTalk. The script switches them and draws.
+keys: Space restarts, P pauses / resumes, F lowpass on/off, D delay on/off.
+---
+-- raylib's audio_stream_effects attaches two C functions to the music's stream (AttachAudioStreamProcessor);
+-- raylib's sound thread runs them on every piece of the music. They are the bridge's C, with raylib's numbers;
+-- xt3d_MusicStreamEffect music, "lowpass" or "delay", true/false attaches or detaches them.
+local sMusic, sPause, sLPF, sDelay
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [audio] example - stream effects (xTalk)"
+   xt3d_InitAudioDevice
+   put xt3d_LoadMusicStream(xtExResource("country.mp3")) into sMusic
+   xt3d_PlayMusicStream sMusic
+   put false into sPause
+   put false into sLPF
+   put false into sDelay
+end xtExSetup
+
+on xtExUpdate
+   xt3d_UpdateMusicStream sMusic   -- feed the stream
+   if xt3d_IsKeyPressed(32) then   -- KEY_SPACE
+      xt3d_StopMusicStream sMusic
+      xt3d_PlayMusicStream sMusic
+   end if
+   if xt3d_IsKeyPressed(80) then   -- KEY_P
+      put not sPause into sPause
+      if sPause then xt3d_PauseMusicStream sMusic
+      else xt3d_ResumeMusicStream sMusic
+   end if
+   if xt3d_IsKeyPressed(70) then   -- KEY_F
+      put not sLPF into sLPF
+      xt3d_MusicStreamEffect sMusic, "lowpass", sLPF
+   end if
+   if xt3d_IsKeyPressed(68) then   -- KEY_D
+      put not sDelay into sDelay
+      xt3d_MusicStreamEffect sMusic, "delay", sDelay
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tPlayed
+   put min(1, xt3d_GetMusicTimePlayed(sMusic) / max(0.001, xt3d_GetMusicTimeLength(sMusic))) into tPlayed
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "MUSIC SHOULD BE PLAYING!", 245, 150, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawRectangle 200, 180, 400, 12, 200,200,200,255
+   xt3d_DrawRectangle 200, 180, trunc(tPlayed * 400), 12, 190,33,55,255   -- MAROON
+   xt3d_DrawRectangleLines 200, 180, 400, 12, 130,130,130,255   -- GRAY
+   xt3d_DrawText "PRESS SPACE TO RESTART MUSIC", 215, 230, 20, 200,200,200,255
+   xt3d_DrawText "PRESS P TO PAUSE/RESUME MUSIC", 208, 260, 20, 200,200,200,255
+   xt3d_DrawText "PRESS F TO TOGGLE LPF EFFECT: " & xtOnOff(sLPF), 200, 320, 20, 130,130,130,255
+   xt3d_DrawText "PRESS D TO TOGGLE DELAY EFFECT: " & xtOnOff(sDelay), 180, 350, 20, 130,130,130,255
+end xtExDraw
+
+function xtOnOff pFlag
+   if pFlag then return "ON"
+   return "OFF"
+end xtOnOff
+
+on xtExFree
+   if sMusic > 0 then
+      xt3d_MusicStreamEffect sMusic, "lowpass", false
+      xt3d_MusicStreamEffect sMusic, "delay", false
+      xt3d_StopMusicStream sMusic
+      xt3d_UnloadMusicStream sMusic
+   end if
+   if sMusic is not empty then xt3d_CloseAudioDevice
+   put empty into sMusic
+end xtExFree

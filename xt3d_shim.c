@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <math.h>      /* sinf, powf, sqrtf: the sound makers of round 11 */
 
 #if defined(_WIN32)
   #define XT3D_API __declspec(dllexport)
@@ -1651,4 +1652,354 @@ XT3D_API void xt3d_PlayAutomationEvent(int list, int index)
     if (!l || index < 0 || index >= (int)l->count) return;
     if (!xt_ae_safe(&l->events[index])) return;
     PlayAutomationEvent(l->events[index]);
+}
+
+/* --- audio streams and sound made in C (round 11 of x1-16, 2 Dec)
+ * Samples cross as bytes (LiveCode Data), in the stream's or wave's own sample size: 8-bit unsigned,
+ * 16-bit signed, or 32-bit float, channels interleaved. Samples as numbers (-1..1) go through
+ * SamplesToData / DataToSamples, because binaryEncode's "f*" wants each number as its own parameter. */
+
+static int xt_sample_bytes(unsigned int sampleSize)
+{
+    return sampleSize == 8 ? 1 : sampleSize == 16 ? 2 : sampleSize == 32 ? 4 : 0;
+}
+
+/* raylib's UpdateAudioStream: frameCount frames of the stream's own sample size and channels. Nothing
+ * happens when there are fewer bytes than that (raylib would read past them) or the stream is gone. */
+XT3D_API void xt3d_UpdateAudioStream(int stream, const unsigned char *data, int dataLen, int frameCount)
+{
+    AudioStream *s = xt_AudioStream(stream);
+    int sb = xt_sample_bytes(s->sampleSize);
+    if (!s->buffer || !sb || !data || frameCount <= 0) return;
+    if ((long long)dataLen < (long long)frameCount * sb * (long long)s->channels) return;
+    UpdateAudioStream(*s, data, frameCount);
+}
+
+XT3D_API int xt3d_AudioStreamInfo(int stream)
+{
+    AudioStream *s = xt_AudioStream(stream);
+    return xt_set("%u,%u,%u", s->sampleRate, s->sampleSize, s->channels);
+}
+
+XT3D_API int xt3d_WaveInfo(int wave)
+{
+    Wave *w = xt_Wave(wave);
+    return xt_set("%u,%u,%u,%u", w->frameCount, w->sampleRate, w->sampleSize, w->channels);
+}
+
+/* The samples of a wave as bytes, in its own sample size (WaveFormat first to choose it) */
+XT3D_API void *xt3d_WaveData(int wave)
+{
+    Wave *w = xt_Wave(wave);
+    int sb = xt_sample_bytes(w->sampleSize);
+    xt_bytes_len = 0;
+    long long n = (long long)w->frameCount * sb * w->channels;
+    if (!w->data || n <= 0 || n > 0x7fffffffLL) return xt_no_bytes;
+    unsigned char *p = (unsigned char *)realloc(xt_bytes, (size_t)n);
+    if (!p) return xt_no_bytes;
+    xt_bytes = p; xt_bytes_cap = (int)n;
+    memcpy(xt_bytes, w->data, (size_t)n);
+    xt_bytes_len = (int)n;
+    return xt_bytes;
+}
+
+/* A wave from sample bytes (as raylib's embedded_files_loading builds one from a C array). The bytes are
+ * copied into raylib's memory, so UnloadWave frees them. 0 for a bad size or too few bytes. */
+XT3D_API int xt3d_WaveFromData(const unsigned char *data, int dataLen, int frameCount, int sampleRate, int sampleSize, int channels)
+{
+    int sb = xt_sample_bytes((unsigned int)sampleSize);
+    if (!sb || frameCount <= 0 || sampleRate <= 0 || channels < 1 || channels > 8 || !data) return 0;
+    long long n = (long long)frameCount * sb * channels;
+    if (n > 0x7fffffffLL || (long long)dataLen < n) return 0;
+    void *p = MemAlloc((unsigned int)n);
+    if (!p) return 0;
+    memcpy(p, data, (size_t)n);
+    Wave w;
+    w.frameCount = (unsigned int)frameCount; w.sampleRate = (unsigned int)sampleRate;
+    w.sampleSize = (unsigned int)sampleSize; w.channels = (unsigned int)channels; w.data = p;
+    return xt_new_Wave(w);
+}
+
+/* A number list of samples (-1..1, clamped) as bytes of a sample size: 8 (unsigned), 16 (signed) or 32 (float) */
+XT3D_API void *xt3d_SamplesToData(const char *numbers, int sampleSize)
+{
+    float *f = NULL;
+    int count = xt_parse_floats(numbers, &f);
+    int sb = xt_sample_bytes((unsigned int)sampleSize);
+    xt_bytes_len = 0;
+    if (count <= 0 || !sb) { free(f); return xt_no_bytes; }
+    int n = count * sb;
+    if (n > xt_bytes_cap) {
+        unsigned char *p = (unsigned char *)realloc(xt_bytes, (size_t)n);
+        if (!p) { free(f); return xt_no_bytes; }
+        xt_bytes = p; xt_bytes_cap = n;
+    }
+    for (int i = 0; i < count; i++) {
+        float v = f[i];
+        if (v != v) v = 0.0f;                       /* NaN */
+        if (sb == 4) { memcpy(xt_bytes + i * 4, &v, 4); continue; }
+        if (v > 1.0f) v = 1.0f;
+        if (v < -1.0f) v = -1.0f;
+        if (sb == 1) xt_bytes[i] = (unsigned char)lrintf(v * 127.0f + 128.0f);
+        else { short s = (short)lrintf(v * 32767.0f); memcpy(xt_bytes + i * 2, &s, 2); }
+    }
+    free(f);
+    xt_bytes_len = n;
+    return xt_bytes;
+}
+
+/* Sample bytes of a sample size (8, 16 or 32) as a number list (-1..1 for 8 and 16 bits) */
+XT3D_API void *xt3d_DataToSamples(const unsigned char *data, int dataLen, int sampleSize)
+{
+    int sb = xt_sample_bytes((unsigned int)sampleSize);
+    xt_bytes_len = 0;
+    if (!sb || !data || dataLen < sb) return xt_no_bytes;
+    int count = dataLen / sb;
+    float *f = (float *)malloc(sizeof(float) * (size_t)count);
+    if (!f) return xt_no_bytes;
+    for (int i = 0; i < count; i++) {
+        if (sb == 4) memcpy(&f[i], data + i * 4, 4);
+        else if (sb == 2) { short s; memcpy(&s, data + i * 2, 2); f[i] = s / 32767.0f; }
+        else f[i] = (data[i] - 128) / 127.0f;
+    }
+    void *out = xt_list_out(f, count, 0);
+    free(f);
+    return out;
+}
+
+/* Magnitudes of a number list's spectrum: the list's length must be a power of two (2..8192); answers the
+ * first half of the bins, each sqrt(re*re + im*im) / length (raylib's spectrum visualizer's numbers, with
+ * its Cooley-Tukey FFT). The window (Blackman) and the decibels stay in the script. */
+XT3D_API void *xt3d_FFTMagnitudes(const char *numbers)
+{
+    float *f = NULL;
+    int n = xt_parse_floats(numbers, &f);
+    xt_bytes_len = 0;
+    if (n < 2 || n > 8192 || (n & (n - 1))) { free(f); return xt_no_bytes; }
+    float *re = (float *)calloc((size_t)n * 2, sizeof(float));
+    if (!re) { free(f); return xt_no_bytes; }
+    float *im = re + n;
+    memcpy(re, f, sizeof(float) * (size_t)n);
+    free(f);
+    for (int i = 1, j = 0; i < n - 1; i++) {         /* bit reversal */
+        int bit = n >> 1;
+        while (j >= bit) { j -= bit; bit >>= 1; }
+        j += bit;
+        if (i < j) { float t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (int len = 2; len <= n; len <<= 1) {
+        float angle = -2.0f * PI / len, ur = cosf(angle), ui = sinf(angle);
+        for (int i = 0; i < n; i += len) {
+            float cr = 1.0f, ci = 0.0f;
+            for (int j = 0; j < len / 2; j++) {
+                int a = i + j, b = i + j + len / 2;
+                float tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+                re[b] = re[a] - tr; im[b] = im[a] - ti;
+                re[a] += tr; im[a] += ti;
+                float nr = cr * ur - ci * ui;
+                ci = cr * ui + ci * ur; cr = nr;
+            }
+        }
+    }
+    for (int k = 0; k < n / 2; k++) re[k] = sqrtf(re[k] * re[k] + im[k] * im[k]) / n;
+    void *out = xt_list_out(re, n / 2, 0);
+    free(re);
+    return out;
+}
+
+/* --- sound made in C, with the script turning the knobs
+ * raylib's audio callbacks run on raylib's own sound thread, ten or so times a second, while the script
+ * may be busy: they cannot call into xTalk. So the generator and the effects of raylib's three callback
+ * examples are written here, in C, and a script only switches them and sets their numbers. raylib's
+ * callbacks get no "user" value, so there is one generator and one of each effect at a time (as in
+ * raylib's examples). Knobs are plain numbers the sound thread reads; raylib's own lock makes switching a
+ * callback safe (SetAudioStreamCallback / Attach / Detach wait for the sound thread's mixing). */
+
+#define XT_GEN_HISTORY 4096
+static volatile int   xt_gen_type = 0;                /* 0 sine, 1 square, 2 triangle, 3 sawtooth */
+static volatile int   xt_gen_newfreq = 440;
+static int            xt_gen_freq = 440, xt_gen_index = 0;
+static unsigned int   xt_gen_rate = 44100, xt_gen_size = 32, xt_gen_channels = 1;
+static int            xt_gen_stream = 0;              /* handle and serial of the stream it feeds */
+static unsigned int   xt_gen_serial = 0;
+static float          xt_gen_history[XT_GEN_HISTORY]; /* the last samples made, for drawing */
+static volatile int   xt_gen_pos = 0;
+
+static void xt_gen_callback(void *out, unsigned int frames)
+{
+    int wl = (int)xt_gen_rate / (xt_gen_freq > 0 ? xt_gen_freq : 440);
+    if (wl < 2) wl = 2;
+    int type = xt_gen_type, pos = xt_gen_pos;
+    for (unsigned int i = 0; i < frames; i++) {
+        float v, x = (float)xt_gen_index;
+        switch (type) {
+            case 1:  v = (xt_gen_index < wl / 2) ? 1.0f : -1.0f; break;
+            case 2:  { float h = (float)(wl / 2 > 0 ? wl / 2 : 1);
+                       v = (xt_gen_index < wl / 2) ? (-1.0f + 2.0f * x / h) : (1.0f - 2.0f * (x - wl / 2) / h); } break;
+            case 3:  v = -1.0f + 2.0f * x / wl; break;
+            default: v = sinf(2.0f * PI * x / wl); break;
+        }
+        for (unsigned int c = 0; c < xt_gen_channels; c++) {
+            unsigned int k = i * xt_gen_channels + c;
+            if (xt_gen_size == 32) ((float *)out)[k] = v;
+            else if (xt_gen_size == 16) ((short *)out)[k] = (short)(v * 32000.0f);
+            else ((unsigned char *)out)[k] = (unsigned char)(v * 127.0f + 128.0f);
+        }
+        xt_gen_history[pos] = v;
+        pos = (pos + 1) % XT_GEN_HISTORY;
+        if (++xt_gen_index >= wl) {                   /* a new frequency starts with a new wave, as raylib's */
+            xt_gen_freq = xt_gen_newfreq;
+            wl = (int)xt_gen_rate / (xt_gen_freq > 0 ? xt_gen_freq : 440);
+            if (wl < 2) wl = 2;
+            xt_gen_index = 0;
+        }
+    }
+    xt_gen_pos = pos;
+}
+
+/* Feed an audio stream from the C generator: waveType "sine", "square", "triangle" or "sawtooth" (raylib's
+ * audio_stream_callback), frequency 20..12500 Hz; "" or "none" stops it. One stream at a time: setting it on
+ * another stream takes it off the first. Calling again on the same stream changes the wave or frequency. */
+XT3D_API void xt3d_AudioStreamGenerator(int stream, const char *waveType, int frequency)
+{
+    if (!IsAudioDeviceReady()) return;
+    const char *t = xt_str(waveType);
+    int type = !strcmp(t, "sine") ? 0 : !strcmp(t, "square") ? 1 : !strcmp(t, "triangle") ? 2 : !strcmp(t, "sawtooth") ? 3 : -1;
+    if (frequency < 20) frequency = 20;
+    if (frequency > 12500) frequency = 12500;
+    AudioStream *s = xt_AudioStream(stream);
+    int same = xt_gen_stream && xt_gen_stream == stream && xt_gen_serial == xt_serial_AudioStream(stream);
+    if (xt_gen_stream && !same && xt_gen_serial == xt_serial_AudioStream(xt_gen_stream)) {
+        SetAudioStreamCallback(*xt_AudioStream(xt_gen_stream), NULL);   /* off the old stream (if still loaded) */
+    }
+    if (type < 0 || !s->buffer || !xt_sample_bytes(s->sampleSize) || s->channels < 1) {
+        if (same) SetAudioStreamCallback(*s, NULL);
+        xt_gen_stream = 0; xt_gen_serial = 0;
+        return;
+    }
+    xt_gen_type = type;
+    xt_gen_newfreq = frequency;
+    if (!same) {                                      /* a new stream: its format, a fresh wave */
+        SetAudioStreamCallback(*s, NULL);             /* the sound thread is out of the callback after this */
+        xt_gen_rate = s->sampleRate > 0 ? s->sampleRate : 44100;
+        xt_gen_size = s->sampleSize; xt_gen_channels = s->channels;
+        xt_gen_freq = frequency; xt_gen_index = 0;
+        memset(xt_gen_history, 0, sizeof(xt_gen_history)); xt_gen_pos = 0;
+        xt_gen_stream = stream; xt_gen_serial = xt_serial_AudioStream(stream);
+        SetAudioStreamCallback(*s, xt_gen_callback);
+    }
+}
+
+/* The last count samples the generator made (1..4096, oldest first) as a number list, for drawing */
+XT3D_API void *xt3d_AudioStreamGeneratorSamples(int count)
+{
+    static float tmp[XT_GEN_HISTORY];
+    if (count < 1) count = 1;
+    if (count > XT_GEN_HISTORY) count = XT_GEN_HISTORY;
+    int pos = xt_gen_pos;
+    for (int i = 0; i < count; i++) tmp[i] = xt_gen_history[(pos - count + i + XT_GEN_HISTORY) % XT_GEN_HISTORY];
+    return xt_list_out(tmp, count, 0);
+}
+
+/* Effects on a music stream (raylib's audio_stream_effects): processors get the stream as stereo floats */
+static float xt_lpf_low[2];
+static void xt_effect_lowpass(void *buffer, unsigned int frames)
+{
+    const float cutoff = 70.0f / 44100.0f;            /* 70 Hz, raylib's numbers */
+    const float k = cutoff / (cutoff + 0.1591549431f);
+    float *b = (float *)buffer;
+    for (unsigned int i = 0; i < frames * 2; i += 2) {
+        xt_lpf_low[0] += k * (b[i] - xt_lpf_low[0]);
+        xt_lpf_low[1] += k * (b[i + 1] - xt_lpf_low[1]);
+        b[i] = xt_lpf_low[0]; b[i + 1] = xt_lpf_low[1];
+    }
+}
+
+#define XT_DELAY_SIZE (48000 * 2)                       /* one second (device rate x stereo), raylib's size */
+static float xt_delay_buf[XT_DELAY_SIZE];
+static unsigned int xt_delay_read = 2, xt_delay_write = 0;
+static void xt_effect_delay(void *buffer, unsigned int frames)
+{
+    float *b = (float *)buffer;
+    for (unsigned int i = 0; i < frames * 2; i += 2) {
+        float l = xt_delay_buf[xt_delay_read++], r = xt_delay_buf[xt_delay_read++];
+        if (xt_delay_read >= XT_DELAY_SIZE) xt_delay_read = 0;
+        b[i] = 0.5f * b[i] + 0.5f * l;
+        b[i + 1] = 0.5f * b[i + 1] + 0.5f * r;
+        xt_delay_buf[xt_delay_write++] = b[i];
+        xt_delay_buf[xt_delay_write++] = b[i + 1];
+        if (xt_delay_write >= XT_DELAY_SIZE) xt_delay_write = 0;
+    }
+}
+
+static int xt_fx_music[2];                            /* the music each effect is on (0 none), and its serial */
+static unsigned int xt_fx_serial[2];
+static AudioCallback xt_fx_fn[2] = { xt_effect_lowpass, xt_effect_delay };
+
+/* Turn an effect on a music stream on or off: "lowpass" (70 Hz) or "delay" (one second). Each effect is on
+ * one music at a time; turning it on for another takes it off the first. */
+XT3D_API void xt3d_MusicStreamEffect(int music, const char *effect, bool enabled)
+{
+    if (!IsAudioDeviceReady()) return;
+    const char *e = xt_str(effect);
+    int k = !strcmp(e, "lowpass") ? 0 : !strcmp(e, "delay") ? 1 : -1;
+    if (k < 0) return;
+    if (xt_fx_music[k]) {                             /* off where it is (if that music is still loaded) */
+        Music *old = xt_Music(xt_fx_music[k]);
+        if (xt_fx_serial[k] == xt_serial_Music(xt_fx_music[k]) && old->stream.buffer)
+            DetachAudioStreamProcessor(old->stream, xt_fx_fn[k]);
+        xt_fx_music[k] = 0; xt_fx_serial[k] = 0;
+    }
+    Music *m = xt_Music(music);
+    if (!enabled || !m->stream.buffer) return;
+    AttachAudioStreamProcessor(m->stream, xt_fx_fn[k]);
+    xt_fx_music[k] = music; xt_fx_serial[k] = xt_serial_Music(music);
+}
+
+/* raylib's audio_mixed_processor: every sound mixed together, each sample raised to a power (distortion),
+ * and the average volume of each pass kept (the last 400) */
+static volatile float xt_mix_exponent = 1.0f;
+static float xt_mix_volume[400];
+static int xt_mix_on = 0;
+static void xt_mixed_process(void *buffer, unsigned int frames)
+{
+    float *s = (float *)buffer, e = xt_mix_exponent, average = 0.0f;
+    if (!frames) return;
+    for (unsigned int f = 0; f < frames * 2; f++) {
+        float v = s[f];
+        s[f] = powf(fabsf(v), e) * (v < 0.0f ? -1.0f : 1.0f);
+        average += fabsf(s[f]) / frames;
+    }
+    memmove(xt_mix_volume, xt_mix_volume + 1, sizeof(float) * 399);
+    xt_mix_volume[399] = average;
+}
+
+/* Turn the mixed processor on or off, and set its exponent (0.1..10; raylib's keys keep it 0.5..3).
+ * Turn it off before CloseAudioDevice: raylib keeps it attached, on every sound, until it is taken off
+ * (turned off with no device, it is only made harmless: exponent 1, and comes off at the next call). */
+XT3D_API void xt3d_AudioMixedProcessor(bool enabled, float exponent)
+{
+    if (!IsAudioDeviceReady()) {                      /* raylib keeps it through CloseAudioDevice: make it do nothing */
+        if (!enabled) xt_mix_exponent = 1.0f;
+        return;
+    }
+    if (exponent < 0.1f) exponent = 0.1f;
+    if (exponent > 10.0f) exponent = 10.0f;
+    xt_mix_exponent = exponent;
+    if (enabled && !xt_mix_on) { memset(xt_mix_volume, 0, sizeof(xt_mix_volume)); AttachAudioMixedProcessor(xt_mixed_process); xt_mix_on = 1; }
+    else if (!enabled && xt_mix_on) { DetachAudioMixedProcessor(xt_mixed_process); xt_mix_on = 0; }
+}
+
+/* The last 400 average volumes of the mixed processor, oldest first, as a number list */
+XT3D_API int xt3d_AudioMixedVolume(void)
+{
+    char *p = xt_result;
+    int left = XT_RESULT_MAX, n = 0;
+    for (int i = 0; i < 400 && left > 16; i++) {
+        int w = snprintf(p + n, (size_t)left, i ? ",%.4f" : "%.4f", (double)xt_mix_volume[i]);
+        if (w < 0 || w >= left) break;
+        n += w; left -= w;
+    }
+    xt_result_len = n;
+    return n;
 }

@@ -7,6 +7,7 @@ A part file:
     shows: what it shows, one line
     keys: the keys, one line ("none." when none)
     ends: (optional) how it ends, when not on Esc; title_end: (optional) the same, short, for the stack title
+    category: (optional) the category folder, when the name does not start with it (others: embedded_files_loading)
     raylib: the folder of raylib's examples (default ~/projects/LIB_BIN/raylib/6.5-dev-master/examples)
     ---
     constant ... / local ... / on xtExSetup ... on xtExUpdate ... on xtExDraw ... on xtExFree ...
@@ -90,12 +91,12 @@ def make(part_path):
             last = last.strip()
             meta[last] = v.strip()
     name = meta['name']
-    cat = name.split('_')[0]
+    cat = meta.get('category') or name.split('_')[0]   # raylib's "others" names have no category word
     src_dir = os.path.expanduser(meta.get('raylib', '~/projects/LIB_BIN/raylib/6.5-dev-master/examples'))
     c = open(os.path.join(src_dir, cat, name + '.c'), encoding='utf-8', errors='replace').read()
     cr = re.search(r'Copyright \(c\)[^\n]*', c)
     credit = cr.group(0).strip() if cr else 'Copyright (c) Ramon Santamaria (@raysan5)'
-    words = name.split('_', 1)[1].replace('_', ' ')
+    words = (name if meta.get('category') else name.split('_', 1)[1]).replace('_', ' ')
     title = 'raylib %s %s' % (cat, words)
     loop = loop_part()
     own_frame = handler(body, 'xtExFrame')

@@ -224,6 +224,13 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | models/models_animation_blend_custom | walk and attack at once: legs from one animation, upper body from the other, blended bone by bone | Space |
 | **round 10 (1 Dec): this one needs the round-10 bridge (automation events), so the rebuilt xt3d.dll** | | |
 | core/core_automation_events | a small platformer: record your keys (S), play them back (A); saved as automation.rae in LiveCode's temporary folder; drop a .rae to play it | arrows, Space, R, S, A, wheel, drop |
+| audio/audio_raw_stream | a sine made sample by sample in xTalk, fed to a stream | Up/Down, Left/Right |
+| audio/audio_amp_envelope | a tone shaped by attack/decay/sustain/release, made in xTalk; sliders | hold Space, mouse |
+| audio/audio_spectrum_visualizer | music fed by the script, its spectrum drawn by a shader (FFT in the bridge's C) | - |
+| audio/audio_stream_callback | sine/square/triangle/sawtooth made by C in the bridge on raylib's sound thread, drawn | Up/Down, Left/Right |
+| audio/audio_stream_effects | music with a lowpass and a delay (C in the bridge, raylib's stream processors) | Space, P, F, D |
+| audio/audio_mixed_processor | everything played bent by a power (C in the bridge), volume drawn | Left/Right, Space |
+| others/embedded_files_loading | a sound and a picture built from raw bytes and their numbers | Space |
 
 ## Files (pictures, models, shaders)
 
