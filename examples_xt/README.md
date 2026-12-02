@@ -179,7 +179,7 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | shaders/shaders_shadowmap_rendering | a walking robot and a cube cast shadows (shadow map) | arrows, F |
 | shaders/shaders_deferred_rendering | four point lights over a G-buffer; 1-3 show its textures | Y R G B, 1-4 |
 | shaders/shaders_lightmap_rendering | a floor lit by a 16 x 16 lightmap (second texture coordinates) | - |
-| models/models_skybox_rendering | a skybox; H: a panorama turned into a cubemap on the GPU | WASD + mouse, H |
+| models/models_skybox_rendering | a skybox; H: a panorama turned into a cubemap on the GPU | WASD + mouse, H, drop a .png (round 7) |
 | **round 4 (30 Nov late night): these 10 need the round-4 bridge (fonts with chosen characters), so the rebuilt xt3d.dll** | | |
 | text/text_font_loading | a BMFont and a TTF made with 250 characters, accents included | hold Space |
 | textures/textures_image_text | text drawn into a picture with a TTF font | hold Space (atlas) |
@@ -189,8 +189,8 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | text/text_inline_styling | colour codes inside the text ([cRRGGBBAA], [b...], [r]) | - |
 | text/text_unicode_emojis | emojis from a font; click one for a message in 13 languages | click, Space |
 | text/text_font_sdf | a signed distance field font stays sharp when big | wheel, hold Space |
-| text/text_font_filters | point / bilinear / trilinear filters on a font atlas | wheel, 1 2 3, Left/Right |
-| text/text_3d_drawing | text as quads in 3D: waves, layers, typing | type, arrows, Home/End, Tab, F1-F3, click |
+| text/text_font_filters | point / bilinear / trilinear filters on a font atlas | wheel, 1 2 3, Left/Right, drop a .ttf (round 7) |
+| text/text_3d_drawing | text as quads in 3D: waves, layers, typing | type, arrows, Home/End, Tab, F1-F3, click, drop a .ttf/.fnt (round 7) |
 | **round 5 (30 Nov): these 8 need the round-5 bridge (pixels in and out as bytes), so the rebuilt xt3d.dll** | | |
 | textures/textures_gif_player | an animated GIF, one frame at a time into one texture | Left/Right |
 | textures/textures_image_kernel | a cat sharpened, edge-found and blurred by 3x3 kernels | - |
@@ -207,6 +207,9 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | models/models_mesh_uv_painting | paint on a sphere, cube, cylinder or torus | left paint, right drag, panel |
 | models/models_procedural_decals | targets stuck onto a torus where you click (GenMeshDecal in xTalk) | click, right drag, buttons |
 | models/models_decals | raylib logos stuck onto a character (GenMeshDecal in xTalk) | click, right drag, buttons |
+| **round 7 (1 Dec): these 2 need the round-7 bridge (dropped files as lines), so the rebuilt xt3d.dll** | | |
+| core/core_drop_files | the paths of the files dropped on the raylib window, a row each | drop files |
+| models/models_loading | the castle; click it for its box; drop a model (.obj .glb .gltf .vox .iqm .m3d) or a .png | click, drop a file |
 
 ## Files (pictures, models, shaders)
 

@@ -54,6 +54,8 @@ LIVECODE_DOES = {
     'ImageKernelConvolution': 'xt3d_ImageKernelConvolution (number list)',
     # round 6 (1 Dec): mesh arrays as number lists
     'UploadMesh': 'xt3d_MeshFromArrays (number lists)', 'DrawTriangleFan': 'xt3d_rlBegin RL_QUADS + xt3d_rlVertexList (as raylib draws it)',
+    # round 7 (1 Dec): dropped files as lines
+    'LoadDroppedFiles': 'xt3d_LoadDroppedFiles (paths as lines)', 'UnloadDroppedFiles': '-',
 }
 C_STD = set('''printf sprintf snprintf fprintf puts malloc calloc realloc free memcpy memset memmove strcpy strncpy strcat
 strlen strcmp strncmp strstr strchr strtok atoi atof sinf cosf tanf sqrtf powf fabsf fabs floorf ceilf roundf fmodf

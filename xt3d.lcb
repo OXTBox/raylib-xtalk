@@ -4307,6 +4307,15 @@ public handler xt3d_LoadCodepoints(in pText as String) returns String
 	return xtResult(tLength)
 end handler
 
+private foreign handler _xt3d_LoadDroppedFiles() returns CInt binds to "c:xt3d>xt3d_LoadDroppedFiles!cdecl"
+public handler xt3d_LoadDroppedFiles() returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_LoadDroppedFiles() into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
 private foreign handler _xt3d_FontGlyph(in p0 as CInt, in p1 as CInt) returns CInt binds to "c:xt3d>xt3d_FontGlyph!cdecl"
 public handler xt3d_FontGlyph(in pFont as Number, in pIndex as Number) returns String
 	variable tLength as Number
