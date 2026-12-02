@@ -1,0 +1,80 @@
+name: core_vr_simulator
+shows: a VR headset simulated in the window: the scene drawn once per eye (raylib's stereo mode), then bent by a lens distortion shader, as a headset's lenses would see it.
+keys: mouse looks (the pointer is captured; Esc gives it back and ends it), W A S D / arrows move.
+---
+-- raylib's VrDeviceInfo (a struct) is given to the bridge as 15 numbers; the config it makes stays in the bridge
+-- (a handle), and its six pairs of lens numbers come back as text for the distortion shader, as the C sets them.
+constant kFirstPerson = 3
+constant kEyesW = 2160   -- the device's resolution: the scene is drawn this big, then shrunk into the window
+constant kEyesH = 1200
+
+local sConfig, sShader, sTarget, sTex, sCamera
+
+on xtExSetup
+   local tInfo
+   xt3d_InitWindow 800, 450, "raylib [core] example - vr simulator (xTalk)"
+   xt3d_ClearWindowState 128
+   -- the C's device: 2160 x 1200 pixels, screen 0.133793 x 0.0669 m, eye to screen 0.041 m, lens separation 0.07 m,
+   -- pupils 0.07 m, lens distortion 1, 0.22, 0.24, 0, chromatic aberration correction 0.996, -0.004, 1.014, 0
+   put xt3d_LoadVrStereoConfig(kEyesW, kEyesH, 0.133793, 0.0669, 0.041, 0.07, 0.07, \
+         1.0, 0.22, 0.24, 0.0, 0.996, -0.004, 1.014, 0.0) into sConfig
+   put xt3d_LoadShader("", xtExResource("shaders/glsl330/distortion.fs")) into sShader
+   put xt3d_VrStereoConfigInfo(sConfig) into tInfo   -- leftLens, rightLens, leftScreen, rightScreen, scale, scaleIn
+   xtVrUniform "leftLensCenter", item 1 to 2 of tInfo
+   xtVrUniform "rightLensCenter", item 3 to 4 of tInfo
+   xtVrUniform "leftScreenCenter", item 5 to 6 of tInfo
+   xtVrUniform "rightScreenCenter", item 7 to 8 of tInfo
+   xtVrUniform "scale", item 9 to 10 of tInfo
+   xtVrUniform "scaleIn", item 11 to 12 of tInfo
+   xtVrUniform "deviceWarpParam", "1.0,0.22,0.24,0.0"   -- the device's lens distortion
+   xtVrUniform "chromaAbParam", "0.996,-0.004,1.014,0.0"   -- and its chromatic aberration correction
+   put xt3d_LoadRenderTexture(kEyesW, kEyesH) into sTarget
+   put xt3d_RenderTextureGetTexture(sTarget) into sTex
+   put xt3d_CameraCreate(5, 2, 5, 0, 2, 0, 0, 1, 0, 60, 0) into sCamera
+   xt3d_DisableCursor
+end xtExSetup
+
+-- one shader value of 2 or 4 numbers (a vec2 or vec4)
+command xtVrUniform pName, pValues
+   local tV
+   put pValues & ",0,0" into tV
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, pName), the number of items of pValues, \
+         item 1 of tV, item 2 of tV, item 3 of tV, item 4 of tV
+end xtVrUniform
+
+on xtExUpdate
+   xt3d_UpdateCamera sCamera, kFirstPerson
+end xtExUpdate
+
+on xtExDraw
+   -- both eyes into the big texture
+   xt3d_BeginTextureMode sTarget
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginVrStereoMode sConfig
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawCube 0, 0, 0, 2, 2, 2, 230,41,55,255   -- RED
+   xt3d_DrawCubeWires 0, 0, 0, 2, 2, 2, 190,33,55,255   -- MAROON
+   xt3d_DrawGrid 40, 1
+   xt3d_EndMode3D
+   xt3d_EndVrStereoMode
+   xt3d_EndTextureMode
+   -- then into the window through the lenses (negative height: a render texture is upside down)
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginShaderMode sShader
+   xt3d_DrawTexturePro sTex, 0, 0, kEyesW, -kEyesH, 0, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), \
+         0, 0, 0, 255,255,255,255   -- WHITE
+   xt3d_EndShaderMode
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   xt3d_EnableCursor
+   if sConfig > 0 then xt3d_UnloadVrStereoConfig sConfig
+   if sTarget > 0 then xt3d_UnloadRenderTexture sTarget
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sConfig
+   put 0 into sTarget
+   put 0 into sShader
+   put 0 into sCamera
+end xtExFree

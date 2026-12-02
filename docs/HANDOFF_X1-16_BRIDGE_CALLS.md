@@ -3,7 +3,41 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec.  START HERE section added 2 Dec evening (round 11 merged + pushed). Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 12: PLAN ONLY (2 Dec), nothing built; waits for his "go"
+## Round 12: BUILT (2 Dec, his word: "go, build round 12"); branch `bridge-calls-12` here AND in `xtalk_py`; waits for his rebuild
+
+**His steps:** quit LiveCode AND OXT-Beyond, `build.bat` (should say **exports 697**), Extension Builder Test, then in
+the Examples browser:
+- core / core_custom_logging: raylib's start-up lines appear in the window and the Message Box; Space adds two more.
+- core / core_screen_recording: Ctrl+R, wait a few seconds, Ctrl+R: "Saved ...\Documents\screenrecording.gif"; open
+  that GIF in a browser or viewer: the ball should move at the real speed, without the red "GIF RECORDING" line.
+- core / core_vr_simulator: two lens-shaped views of the red cube; mouse looks, W A S D move; Esc ends it.
+- others / gl_scissor_shapes: a blue circle (moving up and down) and an orange hexagon, nothing else coloured.
+Then the golden run (5 new lines in xtalk_py tests/xt3d_cases.txt).
+
+**What was built:** the 12 calls as planned below, one change: `xt3d_GifFrame` is called at the END of the drawing,
+before EndDrawing, and first draws what raylib still has queued. The C example grabs after EndDrawing; the lc-run test
+showed that buffer holds an older frame there (frame 1 black, frame 3 background only), and raylib's own recorder
+grabs inside EndDrawing before the swap. `build.bat` copies `msf_gif.h` too (MSF_GIF v2.2, MIT or public domain).
+`tools/check_examples_xt.py` accepts an example's own Message Box lines before SMOKE OK (on the server `msg` prints).
+Python twins: raylib's log lines ARE formatted in Python now (libc / ucrtbase `vsnprintf` through cffi), so
+`xt3d_SetTraceLogFile` writes real lines in the Python engine too (it never did before); the GIF writer is our own
+(3-3-2 colours: rougher than msf_gif); the stencil calls go through ctypes OpenGL.
+
+**Checked here:** MSVC test build `C:\xt3d\msvc_test_r12`: 697 exports, no warnings. lc-run of the .lcb against it
+(`C:\xt3d\r12test\t.lcb`): 39 start-up log lines collected before the window opened, an empty second read, nothing
+after capture off; GIF begin/again (false)/3 frames/end = a 3-frame 320x200 GIF whose frames hold each frame's own
+circle (decoded with raylib's LoadImageAnim), end when not recording -1, discard 0; VR config's 12 numbers equal
+pyray's own LoadVrStereoConfig; stencil: inside blue, outside white, drawing after the end unclipped. The Python twins
+give the same answers. 4 examples: LiveCode 9.6.3 compile, check_examples_xt **224/224**, hidden Python runs 0 errors,
+pictures looked at (VR: two barrel-distorted eye views; scissor: circle + hexagon; logging: start-up lines + the two
+Space loads; recording: blink while recording, saved path after, 6 GIF frames without the blink). All xtalk_py tests
+pass (interp 465, transpile 935, stack 203, native 6003, measured 80, xt3d 308, window 56, effects 91, xtpy 25).
+**Not checked:** his rebuild, LiveCode's own window (stencil bits on his NVIDIA driver, the GIF at 125% scaling,
+the mouse captured in the VR view, the Message Box filling).
+Seen on the way, older than round 12: the Python twin of LoadShader passes "" for no vertex shader, so raylib warns
+"FILEIO: [] Failed to open text file" and uses its default (harmless; every shader example with "" does it).
+
+### The plan as it was written (kept)
 
 His word (2 Dec): "plan the round for those four". The four of the 7 left that cost one rebuild together:
 core_custom_logging, core_screen_recording, core_vr_simulator, others/gl_scissor_shapes. After it: **224 of 227**.
