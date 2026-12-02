@@ -5,8 +5,10 @@ Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at 
 
 ## Round 12: BUILT (2 Dec, his word: "go, build round 12"); branch `bridge-calls-12` here AND in `xtalk_py`; waits for his rebuild
 
-**His steps:** quit LiveCode AND OXT-Beyond, `build.bat` (should say **exports 697**), Extension Builder Test, then in
-the Examples browser:
+**His steps:** quit LiveCode AND OXT-Beyond, double-click THIS folder's build.bat,
+`\\wsl$\Ubuntu\home\igame3d\projects\xt3D_Raylib_Livecode_Bridge\build.bat` (should say **exports 697**; the older copy in
+`C:\xt3d` would compile C:\xt3d's old sources and has no msf_gif.h: 685 or "cannot open msf_gif.h" means that one ran),
+Extension Builder Test, then in the Examples browser (click the raylib window first: the Message Box may take the keys):
 - core / core_custom_logging: raylib's start-up lines appear in the window and the Message Box; Space adds two more.
 - core / core_screen_recording: Ctrl+R, wait a few seconds, Ctrl+R: "Saved ...\Documents\screenrecording.gif"; open
   that GIF in a browser or viewer: the ball should move at the real speed, without the red "GIF RECORDING" line.
@@ -14,7 +16,9 @@ the Examples browser:
 - others / gl_scissor_shapes: a blue circle (moving up and down) and an orange hexagon, nothing else coloured.
 Then the golden run (5 new lines in xtalk_py tests/xt3d_cases.txt).
 
-**What was built:** the 12 calls as planned below, one change: `xt3d_GifFrame` is called at the END of the drawing,
+**What was built:** the 12 calls as planned below. The logging example shows the last 16 lines, adds Space (load +
+unload a small texture, so raylib logs while it runs), and does not see the lines raylib writes while the window
+closes (the window closes after xtExFree; capture is read once more and turned off there). One change to a call: `xt3d_GifFrame` is called at the END of the drawing,
 before EndDrawing, and first draws what raylib still has queued. The C example grabs after EndDrawing; the lc-run test
 showed that buffer holds an older frame there (frame 1 black, frame 3 background only), and raylib's own recorder
 grabs inside EndDrawing before the swap. `build.bat` copies `msf_gif.h` too (MSF_GIF v2.2, MIT or public domain).
@@ -28,7 +32,7 @@ Python twins: raylib's log lines ARE formatted in Python now (libc / ucrtbase `v
 after capture off; GIF begin/again (false)/3 frames/end = a 3-frame 320x200 GIF whose frames hold each frame's own
 circle (decoded with raylib's LoadImageAnim), end when not recording -1, discard 0; VR config's 12 numbers equal
 pyray's own LoadVrStereoConfig; stencil: inside blue, outside white, drawing after the end unclipped. The Python twins
-give the same answers. 4 examples: LiveCode 9.6.3 compile, check_examples_xt **224/224**, hidden Python runs 0 errors,
+give the same answers. 4 examples: LiveCode 9.6.3 compile, check_examples_xt **224/224** (one full run after the checker change), hidden Python runs 0 errors,
 pictures looked at (VR: two barrel-distorted eye views; scissor: circle + hexagon; logging: start-up lines + the two
 Space loads; recording: blink while recording, saved path after, 6 GIF frames without the blink). All xtalk_py tests
 pass (interp 465, transpile 935, stack 203, native 6003, measured 80, xt3d 308, window 56, effects 91, xtpy 25).
