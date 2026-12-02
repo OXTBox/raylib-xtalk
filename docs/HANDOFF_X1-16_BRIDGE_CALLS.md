@@ -3,7 +3,7 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 11: BUILT on branch `bridge-calls-11` (here AND in `xtalk_py`), 2 Dec; waits for his build + listening
+## Round 11: MERGED + PUSHED 2 Dec (here AND in `xtalk_py`); he rebuilt (685 exports) and ran every example: all passed
 
 His choice (2 Dec): **(a)**, the sound of raylib's callback examples made in C inside the bridge, xTalk turning the knobs
 (raylib calls a callback from its own sound thread, which cannot call into xTalk). 209 of 227 built (plan: 220 doable).
