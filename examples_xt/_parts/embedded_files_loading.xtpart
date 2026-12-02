@@ -1,0 +1,64 @@
+name: embedded_files_loading
+category: others
+shows: a sound and a picture built from the bytes of raylib's two header files (C arrays) plus their numbers (a wave: frames, rate, sample size, channels; an image: size, pixel format), as raylib builds them from C arrays compiled into the program.
+keys: Space plays the sound.
+---
+-- raylib's example compiles audio_data.h and image_data.h (C arrays made by ExportWaveAsCode / ExportImageAsCode)
+-- into the program. A script has no C compiler: it reads the same two files from raylib's examples folder, turns
+-- their "0x8e, 0xaa, ..." text into bytes (xtBytesFromHeader) and builds the wave
+-- and the image with xt3d_WaveFromData / xt3d_ImageFromBytes; their numbers are the constants below, as the .h
+-- files' defines. (A stack could keep the bytes in a custom property instead: no file for the player to lose.)
+constant kFrames = 24367, kRate = 44100, kSampleSize = 32, kChannels = 1   -- audio_data.h
+constant kWidth = 256, kHeight = 256, kFormat = 4   -- image_data.h (4 = R8G8B8, 3 bytes a pixel)
+local sSound, sTexture
+
+on xtExSetup
+   local tWave, tImage
+   xt3d_InitWindow 800, 450, "raylib [others] example - embedded files loading (xTalk)"
+   xt3d_InitAudioDevice
+   put xt3d_WaveFromData(xtBytesFromHeader(xtExResource("audio_data.h")), kFrames, kRate, kSampleSize, kChannels) into tWave
+   put xt3d_LoadSoundFromWave(tWave) into sSound
+   xt3d_UnloadWave tWave   -- the wave holds its own copy of the bytes: free it once the sound has them
+   put xt3d_ImageFromBytes(kWidth, kHeight, kFormat, xtBytesFromHeader(xtExResource("image_data.h"))) into tImage
+   put xt3d_LoadTextureFromImage(tImage) into sTexture
+   xt3d_UnloadImage tImage
+end xtExSetup
+
+-- the bytes of the one C array in a header file: the text between { and }, "0x" numbers, a comma between;
+-- each number looked up in a table of the 256 bytes (made once)
+function xtBytesFromHeader pPath
+   local tText, tBytes, tItem, tByte, i, tHex
+   repeat with i = 0 to 255
+      put numToByte(i) into tByte[i]
+      put format("%x", i) into tHex
+      put tByte[i] into tByte[tHex]
+   end repeat
+   put url ("file:" & pPath) into tText
+   put char offset("{", tText) + 1 to offset("}", tText) - 1 of tText into tText
+   replace "0x" with empty in tText
+   replace space with empty in tText
+   replace numToChar(13) with empty in tText
+   replace numToChar(10) with empty in tText
+   repeat for each item tItem in tText
+      put tByte[tItem] after tBytes
+   end repeat
+   return tBytes
+end xtBytesFromHeader
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(32) then xt3d_PlaySound sSound   -- KEY_SPACE
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawTexture sTexture, 400 - kWidth div 2, 40, 255,255,255,255
+   xt3d_DrawText "raylib logo and sound loaded from header files", 150, 320, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText "Press SPACE to PLAY the sound!", 220, 370, 20, 200,200,200,255
+end xtExDraw
+
+on xtExFree
+   if sTexture > 0 then xt3d_UnloadTexture sTexture
+   if sSound > 0 then xt3d_UnloadSound sSound
+   if sSound is not empty then xt3d_CloseAudioDevice
+   put empty into sSound
+end xtExFree

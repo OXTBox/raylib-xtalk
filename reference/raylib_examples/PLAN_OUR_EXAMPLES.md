@@ -6,7 +6,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
 
 ## In plain words
 
-- **227 examples.** **213 can be done today** with the bridge as it is since round 10 (59 xt3d only + 154 with xTalk; 212 after round 9, 209 after round 8, 202 after round 7, 197 after round 6, 191 after round 5, 183 after round 4, 175 after round 3, 168 after round 2, 157 after round 1, 143 before it, 130 before raygui was drawn in xTalk, 28 Nov night). Before round 1:
+- **227 examples.** **220 can be done today** with the bridge as it is since round 11 (59 xt3d only + 161 with xTalk; 213 after round 10, 212 after round 9, 209 after round 8, 202 after round 7, 197 after round 6, 191 after round 5, 183 after round 4, 175 after round 3, 168 after round 2, 157 after round 1, 143 before it, 130 before raygui was drawn in xTalk, 28 Nov night). Before round 1:
   - **51** use only calls xt3d already has;
   - **79** more need plain xTalk for the small things raylib does in C: `TextFormat` becomes `format()`
     or `&`, the raymath vector sums (`Vector3Add` ...) become arithmetic, easing curves and the
@@ -29,6 +29,15 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
   models_animation_blend_custom (skeleton poses + rlUpdateVertexBuffer), shaders_mesh_instancing (DrawMeshInstanced).
   **Checked on Windows by Claude: MSVC build (636 exports) and the .lcb run by lc-run.exe against it. Not yet: his
   Extension Builder and the 6 in his window.** (He ran all 6 in LiveCode 9.6.3 on 1 Dec: they work.)
+- **Round 11 (2 Dec, branch `bridge-calls-11`): audio streams, built 7 more, 209 in all.** 13 helpers: bytes in and out
+  (`xt3d_UpdateAudioStream`, `xt3d_WaveData`, `xt3d_WaveFromData`, `xt3d_AudioStreamInfo`, `xt3d_WaveInfo`), numbers to
+  sample bytes and back (`xt3d_SamplesToData`, `xt3d_DataToSamples`: binaryEncode "f*" in 9.6.3 encodes one number only),
+  `xt3d_FFTMagnitudes` (1024 points in xTalk each frame would be slow), and, by the owner's choice (a) of 2 Dec, the
+  sound made in C that raylib's callbacks run on its sound thread (which cannot call into xTalk):
+  `xt3d_AudioStreamGenerator` (+ `...Samples` to draw it), `xt3d_MusicStreamEffect` (lowpass, delay),
+  `xt3d_AudioMixedProcessor` (+ `xt3d_AudioMixedVolume`). New: audio_raw_stream, audio_amp_envelope,
+  audio_spectrum_visualizer, audio_stream_callback, audio_stream_effects, audio_mixed_processor,
+  others/embedded_files_loading (reads raylib's audio_data.h / image_data.h and decodes their bytes in xTalk).
 - **Round 10 (1 Dec, branch `bridge-calls-10`): automation events, built 1 more, 202 in all.** 9 helpers with raylib's
   names: `xt3d_LoadAutomationEventList(file)` ("" = new empty list; a handle 1..16), `xt3d_UnloadAutomationEventList`,
   `xt3d_ExportAutomationEventList(list, file)`, `xt3d_SetAutomationEventList list` (0 = none), guarded
@@ -80,7 +89,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
   `xt3d_ImageKernelConvolution image, numbers`. The 8: textures_gif_player, textures_image_kernel, textures_raw_data,
   models_first_person_maze, textures_image_processing, textures_cellular_automata, textures_screen_buffer,
   shaders_game_of_life. Not done: core_screen_recording (needs the msf_gif GIF writer, not in raylib or the DLL);
-  models_mesh_uv_painting (mesh arrays: round 6) and audio_spectrum_visualizer (audio streams) still wait.
+  models_mesh_uv_painting (mesh arrays: round 6) still waits (audio_spectrum_visualizer: built in round 11).
   **Checked on Windows by Claude (new): the DLL built with MSVC and the new .lcb run by OXT-Beyond's own lc-run.exe,
   bytes in and out and every texture helper read back from the GPU. Not yet: his Extension Builder and the 8 in his window.**
 - **Round 4 (30 Nov late night, branch `bridge-calls-4`): fonts with chosen characters, built 10 more, 175 in all.** 6
@@ -135,17 +144,17 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
 
 | category | yes (xt3d only) | yes + xTalk | missing | total |
 |---|---|---|---|---|
-| core | 16 | 29 | 4 | 49 |
+| core | 16 | 30 | 3 | 49 |
 | shapes | 12 | 33 | 0 | 45 |
-| models | 10 | 19 | 3 | 32 |
+| models | 10 | 22 | 0 | 32 |
 | textures | 16 | 17 | 0 | 33 |
 | text | 2 | 15 | 0 | 17 |
-| others | 0 | 0 | 4 | 4 |
+| others | 0 | 1 | 3 | 4 |
 | shaders | 0 | 35 | 1 | 36 |
-| audio | 3 | 2 | 6 | 11 |
-| **all** | **59** | **150** | **18** | **227** |
+| audio | 3 | 8 | 0 | 11 |
+| **all** | **59** | **161** | **7** | **227** |
 
-(Counts since round 8, 1 Dec; after round 2 of new bridge calls, 30 Nov night: 59 / 109 / 59; after round 1: 54 / 103 / 70; before it: 51 / 92 / 84.)
+(Counts recounted from the rows above after round 11, 2 Dec (they had not followed rounds 9-10); round 8, 1 Dec: 59 / 150 / 18; after round 2 of new bridge calls, 30 Nov night: 59 / 109 / 59; after round 1: 54 / 103 / 70; before it: 51 / 92 / 84.)
 
 ### Which missing calls unlock the most
 
@@ -487,12 +496,12 @@ Regenerate: `python3 -I tools/raylib_examples_survey.py <raylib examples folder>
 | 216 | models | models_animation_blend_custom | 4 | 185 L | yes + xTalk | - | LoadModelAnimations, MatrixInvert, MatrixMultiply, MatrixScale, MatrixTranslate, MatrixTranspose, QuaternionSlerp, QuaternionToMatrix, TextFormat, TextIsEqual, UnloadModelAnimations, Vector3Lerp, Vector3Transform | 3 files | BeginDrawing BeginMode3D ClearBackground CloseWindow DrawGrid DrawModel DrawText EndDrawing EndMode3D GetScreenHeight InitWindow IsKeyPressed LoadModel LoadShader SetTargetFPS UnloadModel UnloadShader UpdateCamera WindowShouldClose | built |
 | 217 | others | gl_scissor_shapes | 0 | 80 M | missing | GLFW / OpenGL direct, rlgl: rlColorMask | - | - | BeginDrawing ClearBackground CloseWindow DrawCircleV DrawPoly DrawRectangle DrawText EndDrawing GetTime InitWindow SetTargetFPS WindowShouldClose rlDrawRenderBatchActive |  |
 | 218 | others | rlgl_standalone | 0 | 242 L | missing | GLFW / OpenGL direct, rlgl: rlColor3f rlLoadExtensions rlOrtho rlSetMatrixModelview rlglClose rlglInit | MatrixIdentity, MatrixLookAt, MatrixOrtho, MatrixPerspective | - | rlBegin rlClearColor rlClearScreenBuffers rlColor4ub rlDrawRenderBatchActive rlEnableDepthTest rlEnd rlLoadIdentity rlMatrixMode rlPopMatrix rlPushMatrix rlSetMatrixProjection rlTranslatef rlVertex2f rlVertex3f rlViewport |  |
-| 219 | others | embedded_files_loading | 0 | 42 S | missing | field: audio stream fields | - | 2 files | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawText DrawTexture EndDrawing InitAudioDevice InitWindow IsKeyPressed LoadSoundFromWave LoadTextureFromImage PlaySound SetTargetFPS UnloadSound UnloadTexture WindowShouldClose |  |
+| 219 | others | embedded_files_loading | 0 | 42 S | yes + xTalk | - | - | 2 files | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawText DrawTexture EndDrawing InitAudioDevice InitWindow IsKeyPressed LoadSoundFromWave LoadTextureFromImage PlaySound SetTargetFPS UnloadSound UnloadTexture WindowShouldClose | built |
 | 220 | others | raylib_opengl_interop | 0 | 86 M | missing | GLFW / OpenGL direct | MatrixMultiply, TextFormat | 2 files | BeginDrawing ClearBackground CloseWindow ColorNormalize DrawFPS DrawRectangle DrawText EndDrawing GetRandomValue GetShaderLocation GetTime InitWindow LoadShader SetTargetFPS UnloadShader WindowShouldClose rlDrawRenderBatchActive rlGetMatrixModelview rlGetMatrixProjection |  |
 | 221 | shaders | shaders_rlgl_compute | 4 | 97 M | missing | rlgl: rlBindShaderBuffer rlComputeShaderDispatch rlLoadShader rlLoadShaderBuffer rlLoadShaderProgramCompute rlUnloadShader rlUnloadShaderBuffer rlUnloadShaderProgram rlUpdateShaderBuffer | LoadFileText, SetShaderValue, UnloadFileText | 3 files | BeginDrawing BeginShaderMode ClearBackground CloseWindow DrawFPS DrawRectangleLines DrawText DrawTexture EndDrawing EndShaderMode GenImageColor GetMouseWheelMove GetMouseX GetMouseY GetScreenWidth GetShaderLocation InitWindow IsMouseButtonDown LoadShader LoadTextureFromImage SetTargetFPS UnloadImage UnloadShader UnloadTexture WindowShouldClose rlDisableShader rlEnableShader |  |
-| 222 | audio | audio_amp_envelope | 1 | 146 M | missing | UpdateAudioStream | TextFormat, raygui (examples_xt/_parts/_gui.xtinc) | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawCircleV DrawLineV DrawRectangleLinesEx DrawRectangleRec DrawText EndDrawing Fade InitAudioDevice InitWindow IsAudioStreamPlaying IsAudioStreamProcessed IsKeyPressed IsKeyReleased LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetTargetFPS UnloadAudioStream WindowShouldClose |  |
-| 223 | audio | audio_raw_stream | 3 | 85 M | missing | UpdateAudioStream | TextFormat | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawLineV DrawText EndDrawing GetTime InitAudioDevice InitWindow IsAudioStreamProcessed IsKeyDown LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetAudioStreamPan SetTargetFPS UnloadAudioStream WindowShouldClose |  |
-| 224 | audio | audio_stream_callback | 3 | 144 M | missing | SetAudioStreamCallback | TextFormat | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawLineV DrawText EndDrawing InitAudioDevice InitWindow IsKeyDown IsKeyPressed LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetTargetFPS UnloadAudioStream WindowShouldClose |  |
-| 225 | audio | audio_spectrum_visualizer | 3 | 200 L | missing | UpdateAudioStream, field: audio stream fields | Clamp, SetShaderValue, TextFormat, UpdateTexture | 2 files | BeginDrawing BeginShaderMode ClearBackground CloseAudioDevice CloseWindow ColorFromNormalized DrawTextureRec EndDrawing EndShaderMode GenImageColor GetShaderLocation GetTime ImageDrawPixel InitAudioDevice InitWindow IsAudioStreamProcessed LoadAudioStream LoadRenderTexture LoadShader LoadTextureFromImage LoadWave PlayAudioStream SetAudioStreamBufferSizeDefault SetShaderValueTexture SetTargetFPS UnloadAudioStream UnloadImage UnloadRenderTexture UnloadShader UnloadTexture UnloadWave WaveFormat WindowShouldClose |  |
-| 226 | audio | audio_mixed_processor | 4 | 59 S | missing | AttachAudioMixedProcessor, DetachAudioMixedProcessor | TextFormat | 2 files | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawLine DrawRectangle DrawRectangleLines DrawText EndDrawing InitAudioDevice InitWindow IsKeyPressed LoadMusicStream LoadSound PlayMusicStream PlaySound SetTargetFPS UnloadMusicStream UnloadSound UpdateMusicStream WindowShouldClose |  |
-| 227 | audio | audio_stream_effects | 4 | 99 M | missing | AttachAudioStreamProcessor, DetachAudioStreamProcessor, field: audio stream fields | TextFormat | 1 file | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawRectangle DrawRectangleLines DrawText EndDrawing GetMusicTimeLength GetMusicTimePlayed InitAudioDevice InitWindow IsKeyPressed LoadMusicStream PauseMusicStream PlayMusicStream ResumeMusicStream SetTargetFPS StopMusicStream UnloadMusicStream UpdateMusicStream WindowShouldClose |  |
+| 222 | audio | audio_amp_envelope | 1 | 146 M | yes + xTalk | - | TextFormat, raygui (examples_xt/_parts/_gui.xtinc) | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawCircleV DrawLineV DrawRectangleLinesEx DrawRectangleRec DrawText EndDrawing Fade InitAudioDevice InitWindow IsAudioStreamPlaying IsAudioStreamProcessed IsKeyPressed IsKeyReleased LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetTargetFPS UnloadAudioStream WindowShouldClose | built |
+| 223 | audio | audio_raw_stream | 3 | 85 M | yes + xTalk | - | TextFormat | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawLineV DrawText EndDrawing GetTime InitAudioDevice InitWindow IsAudioStreamProcessed IsKeyDown LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetAudioStreamPan SetTargetFPS UnloadAudioStream WindowShouldClose | built |
+| 224 | audio | audio_stream_callback | 3 | 144 M | yes + xTalk | - | TextFormat | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawLineV DrawText EndDrawing InitAudioDevice InitWindow IsKeyDown IsKeyPressed LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetTargetFPS UnloadAudioStream WindowShouldClose | built |
+| 225 | audio | audio_spectrum_visualizer | 3 | 200 L | yes + xTalk | - | Clamp, SetShaderValue, TextFormat, UpdateTexture | 2 files | BeginDrawing BeginShaderMode ClearBackground CloseAudioDevice CloseWindow ColorFromNormalized DrawTextureRec EndDrawing EndShaderMode GenImageColor GetShaderLocation GetTime ImageDrawPixel InitAudioDevice InitWindow IsAudioStreamProcessed LoadAudioStream LoadRenderTexture LoadShader LoadTextureFromImage LoadWave PlayAudioStream SetAudioStreamBufferSizeDefault SetShaderValueTexture SetTargetFPS UnloadAudioStream UnloadImage UnloadRenderTexture UnloadShader UnloadTexture UnloadWave WaveFormat WindowShouldClose | built |
+| 226 | audio | audio_mixed_processor | 4 | 59 S | yes + xTalk | - | TextFormat | 2 files | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawLine DrawRectangle DrawRectangleLines DrawText EndDrawing InitAudioDevice InitWindow IsKeyPressed LoadMusicStream LoadSound PlayMusicStream PlaySound SetTargetFPS UnloadMusicStream UnloadSound UpdateMusicStream WindowShouldClose | built |
+| 227 | audio | audio_stream_effects | 4 | 99 M | yes + xTalk | - | TextFormat | 1 file | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawRectangle DrawRectangleLines DrawText EndDrawing GetMusicTimeLength GetMusicTimePlayed InitAudioDevice InitWindow IsKeyPressed LoadMusicStream PauseMusicStream PlayMusicStream ResumeMusicStream SetTargetFPS StopMusicStream UnloadMusicStream UpdateMusicStream WindowShouldClose | built |

@@ -1,0 +1,117 @@
+name: audio_amp_envelope
+shows: a 440 Hz tone shaped by an attack / decay / sustain / release envelope, made sample by sample in xTalk and handed to an audio stream; sliders set the four stages, a graph shows them.
+keys: hold Space to play (release to let it fade); mouse on the sliders.
+---
+-- raylib's amp_envelope, the same way: when the stream has played a buffer, the script steps the envelope and the
+-- sine for each of the 4096 samples (or sends silence when idle) and hands them over with xt3d_UpdateAudioStream.
+constant kRate = 44100, kBuffer = 4096
+local sSilence, sStream, sTime, sAttack, sDecay, sSustain, sRelease, sValue, sState
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [audio] example - amp envelope (xTalk)"
+   xt3d_InitAudioDevice
+   xt3d_SetAudioStreamBufferSizeDefault kBuffer
+   put xt3d_LoadAudioStream(kRate, 32, 1) into sStream   -- 44100 Hz, 32-bit float, mono
+   put 0 into sTime
+   put 1 into sAttack
+   put 1 into sDecay
+   put 0.5 into sSustain
+   put 1 into sRelease
+   put 0 into sValue
+   put "idle" into sState
+   put "0," into sSilence
+   repeat 12 times   -- 4096 zeros
+      put sSilence after sSilence
+   end repeat
+   put xt3d_SamplesToData(sSilence, 32) into sSilence
+end xtExSetup
+
+on xtExUpdate
+   local tList, i, tDt, tW
+   if xt3d_IsKeyPressed(32) then put "attack" into sState   -- KEY_SPACE
+   if xt3d_IsKeyReleased(32) and sState is not "idle" then put "release" into sState
+   if xt3d_IsAudioStreamProcessed(sStream) then
+      if sState is not "idle" or sValue > 0 then
+         put 1 / kRate into tDt
+         put 2 * pi * 440 into tW
+         repeat with i = 1 to kBuffer
+            xtEnvelopeStep tDt
+            put sValue * sin(tW * sTime) & comma after tList
+            add tDt to sTime
+         end repeat
+         xt3d_UpdateAudioStream sStream, xt3d_SamplesToData(tList, 32), kBuffer
+      else
+         -- silence, so the stream does not loop its last buffer
+         xt3d_UpdateAudioStream sStream, sSilence, kBuffer
+         put 0 into sTime
+      end if
+   end if
+   if not xt3d_IsAudioStreamPlaying(sStream) then xt3d_PlayAudioStream sStream
+end xtExUpdate
+
+-- one sample's step of the envelope (raylib's UpdateEnvelope)
+command xtEnvelopeStep pDt
+   switch sState
+      case "attack"
+         add (1 / sAttack) * pDt to sValue
+         if sValue >= 1 then
+            put 1 into sValue
+            put "decay" into sState
+         end if
+         break
+      case "decay"
+         subtract ((1 - sSustain) / sDecay) * pDt from sValue
+         if sValue <= sSustain then
+            put sSustain into sValue
+            put "sustain" into sState
+         end if
+         break
+      case "sustain"
+         put sSustain into sValue
+         break
+      case "release"
+         subtract (sSustain / sRelease) * pDt from sValue
+         if sValue <= 0.001 then
+            put 0 into sValue
+            put "idle" into sState
+         end if
+         break
+   end switch
+end xtEnvelopeStep
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xtGuiSliderBar 100, 60, 400, 30, "Attack (s)", format("%2.2fs", sAttack), sAttack, 0.1, 3
+   xtGuiSliderBar 100, 100, 400, 30, "Decay (s)", format("%2.2fs", sDecay), sDecay, 0.1, 3
+   xtGuiSliderBar 100, 140, 400, 30, "Sustain", format("%2.2f", sSustain), sSustain, 0, 1
+   xtGuiSliderBar 100, 180, 400, 30, "Release (s)", format("%2.2fs", sRelease), sRelease, 0.1, 3
+   xtDrawADSR 100, 250, 400, 100
+   xt3d_DrawCircleV 520, 350 - sValue * 100, 5, 190,33,55,255   -- MAROON
+   xt3d_DrawText "Current Gain: " & format("%2.2f", sValue), 535, trunc(345 - sValue * 100), 10, 190,33,55,255
+   xt3d_DrawText "Press SPACE to PLAY the sound!", 200, 400, 20, 200,200,200,255   -- LIGHTGRAY
+end xtExDraw
+
+-- raylib's DrawADSRGraph: attack, decay, a fixed width for sustain, release
+command xtDrawADSR pX, pY, pW, pH
+   local tTotal, tScale, tPeakX, tSusX, tSusY, tRelX, tEndX
+   xt3d_DrawRectangle pX, pY, pW, pH, 200,200,200,77   -- Fade(LIGHTGRAY, 0.3)
+   xt3d_DrawRectangleLinesEx pX, pY, pW, pH, 1, 130,130,130,255   -- GRAY
+   put sAttack + sDecay + 1 + sRelease into tTotal
+   put pW / tTotal into tScale
+   put pX + sAttack * tScale into tPeakX
+   put tPeakX + sDecay * tScale into tSusX
+   put pY + (1 - sSustain) * pH into tSusY
+   put tSusX + tScale into tRelX
+   put tRelX + sRelease * tScale into tEndX
+   xt3d_DrawLineV pX, pY + pH, tPeakX, pY, 102,191,255,255   -- SKYBLUE
+   xt3d_DrawLineV tPeakX, pY, tSusX, tSusY, 0,121,241,255   -- BLUE
+   xt3d_DrawLineV tSusX, tSusY, tRelX, tSusY, 0,82,172,255   -- DARKBLUE
+   xt3d_DrawLineV tRelX, tSusY, tEndX, pY + pH, 255,161,0,255   -- ORANGE
+   xt3d_DrawText "ADSR Visualizer", pX, pY - 20, 10, 80,80,80,255   -- DARKGRAY
+end xtDrawADSR
+
+on xtExFree
+   if sStream > 0 then xt3d_UnloadAudioStream sStream
+   if sStream is not empty then xt3d_CloseAudioDevice
+   put empty into sStream
+end xtExFree

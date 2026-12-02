@@ -1,53 +1,55 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 plan (audio streams) written Tuesday night 1 Dec for Wednesday morning. Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## START HERE (Wed 2 Dec morning): round 11, audio streams. Not started; ask nothing, build it on new branch `bridge-calls-11` (here AND in `xtalk_py`)
+## Round 11: BUILT on branch `bridge-calls-11` (here AND in `xtalk_py`), 2 Dec; waits for his build + listening
 
-His word (1 Dec night): "the handoff for tomorrow morning which will be audio streams". Where things stand: rounds
-1-10 MERGED + PUSHED, 202 of 227 built, golden 308/308. Day post: `LIB_PUBLIC/posts/2026-12-01_raylib_examples_rounds_6_to_10.md`.
+His choice (2 Dec): **(a)**, the sound of raylib's callback examples made in C inside the bridge, xTalk turning the knobs
+(raylib calls a callback from its own sound thread, which cannot call into xTalk). 209 of 227 built (plan: 220 doable).
+- **13 helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, twins at the end of `xtalk_py/xtalk/xt3d/helpers.py`):
+  - bytes: `xt3d_UpdateAudioStream stream, data, frameCount` (refused when fewer bytes than frames x sample size x
+    channels), `xt3d_AudioStreamInfo(stream)`, `xt3d_WaveInfo(wave)`, `xt3d_WaveData(wave)`,
+    `xt3d_WaveFromData(data, frames, rate, size, channels)` (copied; UnloadWave frees).
+  - numbers: `xt3d_SamplesToData(list, size)` / `xt3d_DataToSamples(data, size)` for 8/16/32-bit (binaryEncode "f*"
+    in 9.6.3 encodes ONE number, and a comma list is an error: measured 2 Dec), `xt3d_FFTMagnitudes(list)` (power-of-two length; first half, magnitude / n).
+  - sound made in C: `xt3d_AudioStreamGenerator stream, "sine|square|triangle|sawtooth" or "", freq` (one stream at a
+    time, the stream's own format; `xt3d_AudioStreamGeneratorSamples(n)` = the last n made, to draw),
+    `xt3d_MusicStreamEffect music, "lowpass|delay", on` (raylib's stream processors; one music each),
+    `xt3d_AudioMixedProcessor on, exponent` + `xt3d_AudioMixedVolume()` (last 400). Guards: nothing without an audio
+    device; a stale (unloaded) stream/music is never detached through (raylib would read a NULL buffer); the mixed
+    processor stays attached in raylib through CloseAudioDevice, so examples turn it off first (off with no device = exponent 1).
+- **7 examples:** audio_raw_stream, audio_amp_envelope (xTalk makes every sample), audio_spectrum_visualizer (script
+  feeds 2048 samples from the wave's bytes; FFT in C, smoothing + dB in xTalk; fft.fs copied to audio/resources, zlib),
+  audio_stream_callback, audio_stream_effects, audio_mixed_processor (sound in C, said so in each header),
+  others/embedded_files_loading (reads raylib's own audio_data.h / image_data.h and decodes the "0x.." text in xTalk
+  through a 256-byte table, 75 ms for the 192 KB picture in 9.6.3; not copied: those two files carry no licence line;
+  `make_example_xt.py` takes `category:` for names without one).
+- **xtalk_py:** `chunks.py` `char a to b` (and `byte`) is now a slice: on an 8 MB wave it built 8 million spans a call
+  (the spectrum example hung). All tests pass (interp 465, transpile 935, stack 203, native 6003, measured 80,
+  xt3d 308, window 56, effects 91, xtpy 25). 13 round-11 golden lines wait for his DLL.
+- **Checked here:** MSVC test build (`C:\xt3d\msvc_test_r11`): 685 exports (672 + 13), no warnings. lc-run of the .lcb
+  against it, REAL sound device: converters, FFT, wave from bytes, short/bad updates refused; the generator ran on
+  raylib's thread (square/saw/triangle samples read back), moved to a 16-bit stereo stream and back after that one was
+  unloaded; lowpass+delay attached/detached, moved, re-attached after its music was unloaded; mixed processor volume
+  filled; every call with the device closed did nothing. (raylib's WaitTime never returns with no window: the test opens
+  a hidden one.) Python twins played live in WSL too. 7 examples: LiveCode 9.6.3 compile OK, check_examples_xt 209/209,
+  hidden Python runs 0 errors (spectrum matches raylib's picture). xTalk speed in 9.6.3: 4096 sines 4 ms, spectrum's
+  xTalk part 3 ms a frame.
+- raylib 6.2's own raudio.c (fetched 2 Dec) holds its lock while mixing, in SetAudioStreamCallback and in
+  Attach/Detach, as 6.5 does: switching the generator or an effect cannot meet the sound thread halfway.
+- **Not checked:** listening (his ears), his Extension Builder, the real frame loop in LiveCode with sound.
+- Seen once in `run_example_xt.py --all`: textures_textured_curve divide by zero (a zero-length segment, depends on the
+  mouse); not again in 3 runs, nor on main; not round 11.
 
-**The 7 examples** (from the PLAN table; raylib 6.5-dev sources in `~/projects/LIB_BIN/raylib/6.5-dev-master/examples`):
-| example | needs | plan |
-|---|---|---|
-| audio_raw_stream | `UpdateAudioStream` | the script fills a buffer of float samples (sine, pan with the mouse) when `IsAudioStreamProcessed` |
-| audio_amp_envelope | `UpdateAudioStream` + raygui (`_gui.xtinc`) | the same, with an attack/decay/sustain/release envelope in xTalk |
-| audio_spectrum_visualizer | `UpdateAudioStream`, wave fields, `UpdateTexture` | needs the wave's samples (`LoadWaveSamples` or `wave.data` as bytes) + an FFT; shader fft.fs |
-| others/embedded_files_loading | a Wave built from data | a helper making a Wave from sample bytes + rate/size/channels (`audio_data.h` is C arrays: convert once to a resource file) |
-| audio_stream_callback | `SetAudioStreamCallback` | callbacks cannot call into xTalk (see the choice below) |
-| audio_stream_effects | `Attach/DetachAudioStreamProcessor` | the same |
-| audio_mixed_processor | `Attach/DetachAudioMixedProcessor` | the same |
+**His steps:** quit LiveCode AND OXT-Beyond, `build.bat` (should say **exports 685**), Extension Builder Test, then in
+the Examples browser (audio category) LISTEN: audio_stream_callback (Left/Right wave, Up/Down pitch), audio_stream_effects
+(F lowpass, D delay), audio_mixed_processor (Left/Right distortion, Space coin), audio_raw_stream, audio_amp_envelope
+(hold Space), audio_spectrum_visualizer, others/embedded_files_loading (Space). Then the golden run (13 new lines).
 
-**Bridge pieces (already there):** LoadAudioStream, IsAudioStreamProcessed, PlayAudioStream, SetAudioStreamPan,
-SetAudioStreamBufferSizeDefault, LoadWave, LoadSoundFromWave, WaveFormat, WaveCopy/Crop are generated wrappers.
-**Missing** (manifest check, 1 Dec night): `UpdateAudioStream`, `LoadWaveSamples`, `UpdateSound`, the three callback/processor calls.
-
-**Suggested helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, twins at the end of
-`xtalk_py/xtalk/xt3d/helpers.py` BEFORE the FUNCS line, which must stay last):
-1. `xt3d_UpdateAudioStream stream, data, frameCount`: the samples as LiveCode Data (bytes, as round 5's pixels), the
-   stream's own sample size; refuse a byte count smaller than frameCount * sampleSize/8 * channels (raylib would read past it).
-2. `xt3d_AudioStreamInfo(stream)` = sampleRate,sampleSize,channels; `xt3d_WaveInfo(wave)` = frameCount,sampleRate,sampleSize,channels.
-3. `xt3d_WaveData(wave)` (bytes path 'D', as `xt_list_put`/`xt_bytes`) and `xt3d_WaveFromData(data, frameCount, rate, size, channels)`
-   (the shim copies the bytes: the Wave owns them, UnloadWave frees them).
-4. Making float samples in xTalk: `numToByte` per byte is slow; add `xt3d_FloatsToData(list)` (a comma list of numbers
-   to 32-bit floats) and `xt3d_DataToFloats(data)` if `binaryEncode("f*", ...)` turns out slow or missing (check
-   binaryEncode "f" first on 9.6.3; the Python twin uses struct).
-5. **The callback examples, his choice when he is back** (do the four non-callback examples first): (a) built-in C
-   generators/processors in the shim with xTalk setting their knobs: `xt3d_AudioStreamGenerator stream, "sine|square|triangle|sawtooth", freq`,
-   `xt3d_AudioStreamEffect music, "lowpass|delay", on/off`, `xt3d_AudioMixedVolume()` (the last 400 averages) +
-   exponent; the sound processing is then C, honestly said so in the example header. Or (b) xTalk feeds the stream
-   each frame with `UpdateAudioStream` (same sound, not raylib's callback; effects on music impossible this way).
-   Recommend (a): it shows raylib's calls; xTalk still draws everything.
-- Speed: a 512-frame buffer of sine samples in xTalk each refill; measure on the 9.6.3 server (as the 2.5 ms blend).
-  The spectrum visualizer's FFT (1024 points) in xTalk may be too slow per frame: measure; else a helper `xt3d_FFT`.
-- Python twins: raylib's Python package has the same calls (`rl.UpdateAudioStream(stream, ffi.from_buffer(...), n)`);
-  a hidden run may have no sound device: check `rl.IsAudioDeviceReady()` in the hidden runner and say so in the report.
-- Checks as every round: MSVC test build (`XT3D_WORK=C:\xt3d\msvc_test_r11`, `XT3D_NOPAUSE=1`, remove after),
-  lc-run of the .lcb, `tools/check_examples_xt.py`, `run_example_xt.py --all`, test_xt3d, golden lines (no answers
-  until his build). Sound itself can only be heard by him.
-- **His steps** will be the usual: quit LiveCode AND OXT-Beyond, `build.bat` (say the export count), Extension
-  Builder Test, run the new examples and LISTEN.
+**Next after his word:** merge `bridge-calls-11` in both repos. Then 11 doable examples are not built yet (220 doable,
+209 built), and 7 need calls the bridge lacks (VR, GLFW/OpenGL direct, compute shaders, custom logging = another
+callback): see the plan's table (recounted from its rows 2 Dec: 59 xt3d only / 161 with xTalk / 7 missing).
 
 ## Round 10: MERGED + PUSHED (1 Dec night, his word: "merge ... then push that all up"; branch `bridge-calls-10` here AND in `xtalk_py`); golden 308/308 from his rebuilt DLL
 

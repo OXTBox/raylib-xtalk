@@ -4892,6 +4892,123 @@ public handler xt3d_PlayAutomationEvent(in pList as Number, in pIndex as Number)
 	end unsafe
 end handler
 
+private foreign handler _xt3d_UpdateAudioStream(in p0 as CInt, in p1 as Pointer, in p1Len as CInt, in p2 as CInt) returns nothing binds to "c:xt3d>xt3d_UpdateAudioStream!cdecl"
+public handler xt3d_UpdateAudioStream(in pStream as Number, in pData as Data, in pFrameCount as Number) returns nothing
+	unsafe
+		_xt3d_UpdateAudioStream(pStream, MCDataGetBytePtr(pData), MCDataGetLength(pData), pFrameCount)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_AudioStreamInfo(in p0 as CInt) returns CInt binds to "c:xt3d>xt3d_AudioStreamInfo!cdecl"
+public handler xt3d_AudioStreamInfo(in pStream as Number) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_AudioStreamInfo(pStream) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_WaveInfo(in p0 as CInt) returns CInt binds to "c:xt3d>xt3d_WaveInfo!cdecl"
+public handler xt3d_WaveInfo(in pWave as Number) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_WaveInfo(pWave) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_WaveData(in p0 as CInt) returns Pointer binds to "c:xt3d>xt3d_WaveData!cdecl"
+public handler xt3d_WaveData(in pWave as Number) returns Data
+	variable tPtr as Pointer
+	variable tData as Data
+	unsafe
+		put _xt3d_WaveData(pWave) into tPtr
+		MCDataCreateWithBytes(tPtr, _xt3d_BytesLength(), tData)
+	end unsafe
+	return tData
+end handler
+
+private foreign handler _xt3d_WaveFromData(in p0 as Pointer, in p0Len as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt, in p4 as CInt) returns CInt binds to "c:xt3d>xt3d_WaveFromData!cdecl"
+public handler xt3d_WaveFromData(in pData as Data, in pFrameCount as Number, in pSampleRate as Number, in pSampleSize as Number, in pChannels as Number) returns Number
+	unsafe
+		return _xt3d_WaveFromData(MCDataGetBytePtr(pData), MCDataGetLength(pData), pFrameCount, pSampleRate, pSampleSize, pChannels)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_SamplesToData(in p0 as ZStringNative, in p1 as CInt) returns Pointer binds to "c:xt3d>xt3d_SamplesToData!cdecl"
+public handler xt3d_SamplesToData(in pNumbers as String, in pSampleSize as Number) returns Data
+	variable tPtr as Pointer
+	variable tData as Data
+	unsafe
+		put _xt3d_SamplesToData(pNumbers, pSampleSize) into tPtr
+		MCDataCreateWithBytes(tPtr, _xt3d_BytesLength(), tData)
+	end unsafe
+	return tData
+end handler
+
+private foreign handler _xt3d_DataToSamples(in p0 as Pointer, in p0Len as CInt, in p1 as CInt) returns Pointer binds to "c:xt3d>xt3d_DataToSamples!cdecl"
+public handler xt3d_DataToSamples(in pData as Data, in pSampleSize as Number) returns Data
+	variable tPtr as Pointer
+	variable tData as Data
+	unsafe
+		put _xt3d_DataToSamples(MCDataGetBytePtr(pData), MCDataGetLength(pData), pSampleSize) into tPtr
+		MCDataCreateWithBytes(tPtr, _xt3d_BytesLength(), tData)
+	end unsafe
+	return tData
+end handler
+
+private foreign handler _xt3d_FFTMagnitudes(in p0 as ZStringNative) returns Pointer binds to "c:xt3d>xt3d_FFTMagnitudes!cdecl"
+public handler xt3d_FFTMagnitudes(in pNumbers as String) returns Data
+	variable tPtr as Pointer
+	variable tData as Data
+	unsafe
+		put _xt3d_FFTMagnitudes(pNumbers) into tPtr
+		MCDataCreateWithBytes(tPtr, _xt3d_BytesLength(), tData)
+	end unsafe
+	return tData
+end handler
+
+private foreign handler _xt3d_AudioStreamGenerator(in p0 as CInt, in p1 as ZStringNative, in p2 as CInt) returns nothing binds to "c:xt3d>xt3d_AudioStreamGenerator!cdecl"
+public handler xt3d_AudioStreamGenerator(in pStream as Number, in pWaveType as String, in pFrequency as Number) returns nothing
+	unsafe
+		_xt3d_AudioStreamGenerator(pStream, pWaveType, pFrequency)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_AudioStreamGeneratorSamples(in p0 as CInt) returns Pointer binds to "c:xt3d>xt3d_AudioStreamGeneratorSamples!cdecl"
+public handler xt3d_AudioStreamGeneratorSamples(in pCount as Number) returns Data
+	variable tPtr as Pointer
+	variable tData as Data
+	unsafe
+		put _xt3d_AudioStreamGeneratorSamples(pCount) into tPtr
+		MCDataCreateWithBytes(tPtr, _xt3d_BytesLength(), tData)
+	end unsafe
+	return tData
+end handler
+
+private foreign handler _xt3d_MusicStreamEffect(in p0 as CInt, in p1 as ZStringNative, in p2 as CBool) returns nothing binds to "c:xt3d>xt3d_MusicStreamEffect!cdecl"
+public handler xt3d_MusicStreamEffect(in pMusic as Number, in pEffect as String, in pEnabled as Boolean) returns nothing
+	unsafe
+		_xt3d_MusicStreamEffect(pMusic, pEffect, pEnabled)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_AudioMixedProcessor(in p0 as CBool, in p1 as CFloat) returns nothing binds to "c:xt3d>xt3d_AudioMixedProcessor!cdecl"
+public handler xt3d_AudioMixedProcessor(in pEnabled as Boolean, in pExponent as Number) returns nothing
+	unsafe
+		_xt3d_AudioMixedProcessor(pEnabled, pExponent)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_AudioMixedVolume() returns CInt binds to "c:xt3d>xt3d_AudioMixedVolume!cdecl"
+public handler xt3d_AudioMixedVolume() returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_AudioMixedVolume() into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
 private foreign handler _xt3d_ResultLength() returns CInt binds to "c:xt3d>xt3d_ResultLength!cdecl"
 public handler xt3d_ResultLength() returns Number
 	unsafe

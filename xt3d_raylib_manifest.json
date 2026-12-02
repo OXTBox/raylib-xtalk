@@ -4,7 +4,7 @@
   "raylib_functions": 686,
   "wrapped": 558,
   "skipped": 128,
-  "helpers": 114
+  "helpers": 127
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -17827,7 +17827,7 @@
    "description": "Update audio stream buffers with data",
    "c_prototype": "void UpdateAudioStream(AudioStream stream, const void * data, int frameCount)",
    "status": "skipped",
-   "reason": "parameter type const void *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "IsAudioStreamProcessed",
@@ -22644,6 +22644,286 @@
     }
    ],
    "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Feed frameCount frames to an audio stream as bytes in its own sample size and channels (8-bit unsigned, 16-bit signed, 32-bit float); nothing if there are too few bytes",
+   "status": "helper",
+   "xt3d": "xt3d_UpdateAudioStream",
+   "signature": "iDi",
+   "returns": "",
+   "params": [
+    {
+     "name": "stream",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    },
+    {
+     "name": "frameCount",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "sampleRate,sampleSize,channels of an audio stream",
+   "status": "helper",
+   "xt3d": "xt3d_AudioStreamInfo",
+   "signature": "i",
+   "returns": "s",
+   "params": [
+    {
+     "name": "stream",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "frameCount,sampleRate,sampleSize,channels of a wave",
+   "status": "helper",
+   "xt3d": "xt3d_WaveInfo",
+   "signature": "i",
+   "returns": "s",
+   "params": [
+    {
+     "name": "wave",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "The samples of a wave as bytes in its own sample size, channels interleaved (WaveFormat first to choose it)",
+   "status": "helper",
+   "xt3d": "xt3d_WaveData",
+   "signature": "i",
+   "returns": "D",
+   "params": [
+    {
+     "name": "wave",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A wave from sample bytes (copied; UnloadWave frees them); 0 for a bad size or too few bytes",
+   "status": "helper",
+   "xt3d": "xt3d_WaveFromData",
+   "signature": "D4i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    },
+    {
+     "name": "frameCount",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "sampleRate",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "sampleSize",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "channels",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A number list of samples (-1..1) as bytes of a sample size: 8 (unsigned), 16 (signed) or 32 (float)",
+   "status": "helper",
+   "xt3d": "xt3d_SamplesToData",
+   "signature": "si",
+   "returns": "D",
+   "params": [
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "sampleSize",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Sample bytes of a sample size (8, 16 or 32) as a number list (-1..1 for 8 and 16 bits)",
+   "status": "helper",
+   "xt3d": "xt3d_DataToSamples",
+   "signature": "Di",
+   "returns": "D",
+   "params": [
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    },
+    {
+     "name": "sampleSize",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Spectrum of a number list whose length is a power of two (2..8192): the first half of the bins, each magnitude / length, as a number list",
+   "status": "helper",
+   "xt3d": "xt3d_FFTMagnitudes",
+   "signature": "s",
+   "returns": "D",
+   "params": [
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Feed an audio stream from a sound maker in C (its callback): \"sine\", \"square\", \"triangle\" or \"sawtooth\" at 20..12500 Hz; \"\" stops it; one stream at a time",
+   "status": "helper",
+   "xt3d": "xt3d_AudioStreamGenerator",
+   "signature": "isi",
+   "returns": "",
+   "params": [
+    {
+     "name": "stream",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "waveType",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "frequency",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "The last count samples (1..4096) the C sound maker made, oldest first, as a number list (for drawing)",
+   "status": "helper",
+   "xt3d": "xt3d_AudioStreamGeneratorSamples",
+   "signature": "i",
+   "returns": "D",
+   "params": [
+    {
+     "name": "count",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Turn a C effect (a stream processor) on a music stream on or off: \"lowpass\" (70 Hz) or \"delay\" (one second); one music each at a time",
+   "status": "helper",
+   "xt3d": "xt3d_MusicStreamEffect",
+   "signature": "isb",
+   "returns": "",
+   "params": [
+    {
+     "name": "music",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "effect",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "enabled",
+     "type": "Boolean",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A C processor on everything the audio device mixes: each sample raised to exponent (0.1..10), the average volume kept; turn it off before CloseAudioDevice",
+   "status": "helper",
+   "xt3d": "xt3d_AudioMixedProcessor",
+   "signature": "bf",
+   "returns": "",
+   "params": [
+    {
+     "name": "enabled",
+     "type": "Boolean",
+     "handle": false
+    },
+    {
+     "name": "exponent",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "The last 400 average volumes of the mixed processor, oldest first, as a number list",
+   "status": "helper",
+   "xt3d": "xt3d_AudioMixedVolume",
+   "signature": "",
+   "returns": "s",
+   "params": [],
+   "returns_type": "string"
   },
   {
    "raylib": null,

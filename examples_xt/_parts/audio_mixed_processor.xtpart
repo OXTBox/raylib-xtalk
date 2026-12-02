@@ -1,0 +1,59 @@
+name: audio_mixed_processor
+shows: everything the sound device plays bent by a power (distortion), with the average volume drawn as it goes. The processing is made in C, in the bridge (xt3d_AudioMixedProcessor): raylib runs it on its own sound thread, which cannot call into xTalk. The script sets the exponent, plays the coin and draws the volume.
+keys: Left/Right change the exponent, Space plays a coin sound.
+---
+-- raylib's audio_mixed_processor attaches one C function to everything the device mixes
+-- (AttachAudioMixedProcessor): each sample raised to the exponent, the average volume of each pass kept.
+-- That function is the bridge's C; xt3d_AudioMixedProcessor on/off, exponent sets it and
+-- xt3d_AudioMixedVolume() gives the last 400 averages. It must be taken off before the audio device closes.
+local sMusic, sSound, sExp
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [audio] example - mixed processor (xTalk)"
+   xt3d_InitAudioDevice
+   put 1 into sExp
+   xt3d_AudioMixedProcessor true, sExp
+   put xt3d_LoadMusicStream(xtExResource("country.mp3")) into sMusic
+   put xt3d_LoadSound(xtExResource("coin.wav")) into sSound
+   xt3d_PlayMusicStream sMusic
+end xtExSetup
+
+on xtExUpdate
+   local tOld
+   xt3d_UpdateMusicStream sMusic   -- feed the stream
+   put sExp into tOld
+   if xt3d_IsKeyPressed(263) then subtract 0.05 from sExp   -- KEY_LEFT
+   if xt3d_IsKeyPressed(262) then add 0.05 to sExp   -- KEY_RIGHT
+   put max(0.5, min(3, sExp)) into sExp
+   if sExp is not tOld then xt3d_AudioMixedProcessor true, sExp
+   if xt3d_IsKeyPressed(32) then xt3d_PlaySound sSound   -- KEY_SPACE
+end xtExUpdate
+
+on xtExDraw
+   local tV, i
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "MUSIC SHOULD BE PLAYING!", 255, 150, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText "EXPONENT = " & format("%.2f", sExp), 215, 180, 20, 200,200,200,255
+   xt3d_DrawRectangle 199, 199, 402, 34, 200,200,200,255
+   put xt3d_AudioMixedVolume() into tV
+   split tV by comma
+   repeat with i = 0 to 399
+      xt3d_DrawLine 201 + i, 232 - trunc(tV[i + 1] * 32), 201 + i, 232, 190,33,55,255   -- MAROON
+   end repeat
+   xt3d_DrawRectangleLines 199, 199, 402, 34, 130,130,130,255   -- GRAY
+   xt3d_DrawText "PRESS SPACE TO PLAY OTHER SOUND", 200, 250, 20, 200,200,200,255
+   xt3d_DrawText "USE LEFT AND RIGHT ARROWS TO ALTER DISTORTION", 140, 280, 20, 200,200,200,255
+end xtExDraw
+
+on xtExFree
+   if sMusic is not empty then
+      xt3d_AudioMixedProcessor false, 1   -- before CloseAudioDevice: raylib keeps it on every sound until then
+      if sMusic > 0 then
+         xt3d_StopMusicStream sMusic
+         xt3d_UnloadMusicStream sMusic
+      end if
+      if sSound > 0 then xt3d_UnloadSound sSound
+      xt3d_CloseAudioDevice
+   end if
+   put empty into sMusic
+end xtExFree
