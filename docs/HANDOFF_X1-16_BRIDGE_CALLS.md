@@ -3,7 +3,7 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6, round 7, round 8 and round 9 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 9: BUILT on branch `bridge-calls-9` (here AND in `xtalk_py`), waits for his rebuild + look; not merged
+## Round 9: MERGED + PUSHED + TESTED (1 Dec; branch `bridge-calls-9` here AND in `xtalk_py`; he ran all three: "all three work, merge and push")
 
 His word (1 Dec, after round 8 "ran perfectly"): "carry on to the skeleton poses".
 - **6 helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, Python twins at the end of
@@ -34,8 +34,10 @@ His word (1 Dec, after round 8 "ran perfectly"): "carry on to the skeleton poses
   turned with F), m3d man walking + red skeleton with Space, both blend modes posed. xtalk_py tests all pass (test_xt3d 275/275).
 - **Not checked:** his Extension Builder with the new .lcb, the 3 in LiveCode's xt3d window; bone_socket's mouse look
   (DisableCursor + third-person camera, as raylib's C) only he can try.
-- **After his rebuild:** run `xtalk_py/tools/xt3d_golden.py`: 6 round-9 lines are in `tests/xt3d_cases.txt`
-  already (no-skeleton and bad-index answers); until then they have no golden answer.
+- **Golden answers DONE** after his rebuild: 6 round-9 lines from the real bridge; test_xt3d 293/293.
+- **His first rebuild trap (1 Dec):** a running LiveCode Community kept the old DLL, so the new .lcb said "Unable to
+  bind foreign handler ... _xt3d_ModelGetMaterial"; quitting LiveCode and running build.bat again fixed it. The
+  .lcb's modified time does not change on a build (Windows copy keeps the source's time): that is normal.
 
 **His steps:** the four below (quit OXT-Beyond, `build.bat` = "exports 665", Extension Builder Test, Examples
 browser), then models / models_bone_socket (T/G, F/H, 1 2 3, mouse; Esc ends), models_loading_m3d (hold Space,
@@ -431,10 +433,10 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 6 | mesh vertex arrays read/write | 51 |
 | 7 | dropped files as lines (built 1 Dec: 2 new + 3 drops added; plan 202 doable) | 56 |
 | 8 | point lists (splines, strips), hashes + Base64, music looping, DrawMeshInstanced (transform sets), material map values (merged + pushed 1 Dec) | plan 209 doable, 198 built |
-| 9 | skeleton poses: bones, bind/keyframe poses, model material for DrawMesh, bone matrices (+ raymath in xTalk) (built 1 Dec, branch) | plan 212 doable, 201 built |
+| 9 | skeleton poses: bones, bind/keyframe poses, model material for DrawMesh, bone matrices (+ raymath in xTalk) (merged + pushed + tested 1 Dec) | plan 212 doable, 201 built |
 | later | audio streams (callbacks cannot reach xTalk), VR, automation events | the rest, one by one |
 
-**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built, merged + pushed 1 Dec, tested by him ("ran perfectly"). Round 9 = skeleton poses (his word "carry on to the skeleton poses", 1 Dec), on `bridge-calls-9`.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built, merged + pushed 1 Dec, tested by him ("ran perfectly"). Round 9 = skeleton poses, tested by him, merged + pushed 1 Dec.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
