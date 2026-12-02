@@ -2,9 +2,9 @@
  "raylib_version": "6.2",
  "counts": {
   "raylib_functions": 686,
-  "wrapped": 560,
-  "skipped": 126,
-  "helpers": 105
+  "wrapped": 558,
+  "skipped": 128,
+  "helpers": 114
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -2754,7 +2754,7 @@
    "description": "Load automation events list from file, NULL for empty list, capacity = MAX_AUTOMATION_EVENTS",
    "c_prototype": "AutomationEventList LoadAutomationEventList(const char * fileName)",
    "status": "skipped",
-   "reason": "return type AutomationEventList"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "UnloadAutomationEventList",
@@ -2762,7 +2762,7 @@
    "description": "Unload automation events list from file",
    "c_prototype": "void UnloadAutomationEventList(AutomationEventList list)",
    "status": "skipped",
-   "reason": "parameter type AutomationEventList"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "ExportAutomationEventList",
@@ -2770,7 +2770,7 @@
    "description": "Export automation events list as text file",
    "c_prototype": "bool ExportAutomationEventList(AutomationEventList list, const char * fileName)",
    "status": "skipped",
-   "reason": "parameter type AutomationEventList"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "SetAutomationEventList",
@@ -2778,7 +2778,7 @@
    "description": "Set automation event list to record to",
    "c_prototype": "void SetAutomationEventList(AutomationEventList * list)",
    "status": "skipped",
-   "reason": "parameter type AutomationEventList *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "SetAutomationEventBaseFrame",
@@ -2804,26 +2804,16 @@
    "module": "core",
    "description": "Start recording automation events (AutomationEventList must be set)",
    "c_prototype": "void StartAutomationEventRecording(void)",
-   "status": "wrapped",
-   "xt3d": "xt3d_StartAutomationEventRecording",
-   "needs_window": true,
-   "signature": "",
-   "returns": "",
-   "params": [],
-   "returns_type": "nothing"
+   "status": "skipped",
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "StopAutomationEventRecording",
    "module": "core",
    "description": "Stop recording automation events",
    "c_prototype": "void StopAutomationEventRecording(void)",
-   "status": "wrapped",
-   "xt3d": "xt3d_StopAutomationEventRecording",
-   "needs_window": true,
-   "signature": "",
-   "returns": "",
-   "params": [],
-   "returns_type": "nothing"
+   "status": "skipped",
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "PlayAutomationEvent",
@@ -2831,7 +2821,7 @@
    "description": "Play a recorded automation event",
    "c_prototype": "void PlayAutomationEvent(AutomationEvent event)",
    "status": "skipped",
-   "reason": "parameter type AutomationEvent"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "IsKeyPressed",
@@ -22493,6 +22483,162 @@
     },
     {
      "name": "m15",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "An automation event list from a .rae text file, or a new empty one (\"\" file name); 0 when 16 are loaded",
+   "status": "helper",
+   "xt3d": "xt3d_LoadAutomationEventList",
+   "signature": "s",
+   "returns": "i",
+   "params": [
+    {
+     "name": "fileName",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Free an automation event list (stops recording into it first)",
+   "status": "helper",
+   "xt3d": "xt3d_UnloadAutomationEventList",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "list",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Save an automation event list as a .rae text file",
+   "status": "helper",
+   "xt3d": "xt3d_ExportAutomationEventList",
+   "signature": "is",
+   "returns": "b",
+   "params": [
+    {
+     "name": "list",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "fileName",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "boolean"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "The list raylib records into (0: none, which also stops recording)",
+   "status": "helper",
+   "xt3d": "xt3d_SetAutomationEventList",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "list",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Start recording input into the list set with SetAutomationEventList (nothing when none is set)",
+   "status": "helper",
+   "xt3d": "xt3d_StartAutomationEventRecording",
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Stop recording automation events",
+   "status": "helper",
+   "xt3d": "xt3d_StopAutomationEventRecording",
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Number of events in an automation event list",
+   "status": "helper",
+   "xt3d": "xt3d_AutomationEventCount",
+   "signature": "i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "list",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "One event (0-based): frame,type,p0,p1,p2,p3; empty for a bad index",
+   "status": "helper",
+   "xt3d": "xt3d_AutomationEventInfo",
+   "signature": "2i",
+   "returns": "s",
+   "params": [
+    {
+     "name": "list",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "index",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Play one event of a list (0-based) into raylib's input state; skipped while recording or when its numbers are out of range",
+   "status": "helper",
+   "xt3d": "xt3d_PlayAutomationEvent",
+   "signature": "2i",
+   "returns": "",
+   "params": [
+    {
+     "name": "list",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "index",
      "type": "Number",
      "handle": false
     }

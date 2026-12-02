@@ -1525,3 +1525,130 @@ XT3D_API void xt3d_ModelSetBoneMatrix(int model, int bone, float m0, float m1, f
     if (!m->boneMatrices || bone < 0 || bone >= (int)m->skeleton.boneCount) return;
     m->boneMatrices[bone] = xt_matrix(m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15);
 }
+
+/* --- automation events (round 10 of x1-16, 1 Dec)
+ * raylib records the input of each frame into an AutomationEventList that it keeps a POINTER to
+ * (SetAutomationEventList), so the lists live here in a fixed table (their address never moves):
+ * handles 1..16, not an XT_TABLE type. An event is read as frame,type,p0,p1,p2,p3 and played by its
+ * place in the list. Two crashes are kept out: recording with no list set (raylib writes through a NULL
+ * pointer at the next EndDrawing), and playing an event whose numbers are out of raylib's arrays (a
+ * hand-edited .rae file: raylib indexes its key/button arrays with them unchecked). */
+
+#define XT_MAX_AELISTS 16
+static AutomationEventList xt_aelists[XT_MAX_AELISTS + 1];   /* slot 0 unused */
+static int xt_ae_current = 0;                                 /* the list raylib records into, 0 none */
+static int xt_ae_recording = 0;
+
+static AutomationEventList *xt_aelist(int list)
+{
+    if (list <= 0 || list > XT_MAX_AELISTS || !xt_aelists[list].events) return NULL;
+    return &xt_aelists[list];
+}
+
+/* A list from a .rae text file, or a new empty one ("" file name), room for 16384 events. 0 when 16 lists
+ * are loaded already. A missing file gives an empty list, as raylib. */
+XT3D_API int xt3d_LoadAutomationEventList(const char *fileName)
+{
+    int h = 0;
+    for (int i = 1; i <= XT_MAX_AELISTS; i++) if (!xt_aelists[i].events) { h = i; break; }
+    if (!h) return 0;
+    const char *f = xt_str(fileName);
+    AutomationEventList l = LoadAutomationEventList(f[0] ? f : NULL);
+    if (!l.events) return 0;
+    if (l.count > l.capacity) l.count = l.capacity;
+    xt_aelists[h] = l;
+    return h;
+}
+
+XT3D_API void xt3d_UnloadAutomationEventList(int list)
+{
+    AutomationEventList *l = xt_aelist(list);
+    if (!l) return;
+    if (xt_ae_current == list) {           /* raylib must not keep a pointer to freed events */
+        StopAutomationEventRecording(); xt_ae_recording = 0;
+        SetAutomationEventList(NULL); xt_ae_current = 0;
+    }
+    UnloadAutomationEventList(*l);
+    memset(l, 0, sizeof(*l));
+}
+
+XT3D_API bool xt3d_ExportAutomationEventList(int list, const char *fileName)
+{
+    AutomationEventList *l = xt_aelist(list);
+    if (!l) return false;
+    return ExportAutomationEventList(*l, xt_str(fileName));
+}
+
+/* The list raylib records into (0: none, which also stops recording). */
+XT3D_API void xt3d_SetAutomationEventList(int list)
+{
+    AutomationEventList *l = xt_aelist(list);
+    if (!l) {
+        StopAutomationEventRecording(); xt_ae_recording = 0;
+        SetAutomationEventList(NULL); xt_ae_current = 0;
+        return;
+    }
+    SetAutomationEventList(l);
+    xt_ae_current = list;
+}
+
+/* raylib's StartAutomationEventRecording, only when a list is set (else nothing happens). */
+XT3D_API void xt3d_StartAutomationEventRecording(void)
+{
+    if (!xt_ae_current || !xt_aelist(xt_ae_current)) return;
+    StartAutomationEventRecording();
+    xt_ae_recording = 1;
+}
+
+XT3D_API void xt3d_StopAutomationEventRecording(void)
+{
+    StopAutomationEventRecording();
+    xt_ae_recording = 0;
+}
+
+XT3D_API int xt3d_AutomationEventCount(int list)
+{
+    AutomationEventList *l = xt_aelist(list);
+    return l ? (int)l->count : 0;
+}
+
+/* One event of a list (0-based): frame,type,p0,p1,p2,p3; "" for a bad index. */
+XT3D_API int xt3d_AutomationEventInfo(int list, int index)
+{
+    AutomationEventList *l = xt_aelist(list);
+    if (!l || index < 0 || index >= (int)l->count) return xt_set("");
+    AutomationEvent *e = &l->events[index];
+    return xt_set("%u,%u,%d,%d,%d,%d", e->frame, e->type, e->params[0], e->params[1], e->params[2], e->params[3]);
+}
+
+/* raylib's array sizes (rcore.c defaults, raylib 6.x) for the event numbers PlayAutomationEvent indexes with */
+static int xt_ae_safe(const AutomationEvent *e)
+{
+    const int *p = e->params;
+    switch (e->type) {
+        case 1: case 2: case 3: case 4: return p[0] >= 0 && p[0] < 512;                     /* keys */
+        case 5: case 6: return p[0] >= 0 && p[0] < 8;                                       /* mouse buttons */
+        case 7: case 8: return 1;                                                           /* mouse position, wheel */
+        case 9: case 10: return p[0] >= 0 && p[0] < 4;                                      /* gamepad (dis)connect */
+        case 11: case 12: return p[0] >= 0 && p[0] < 4 && p[1] >= 0 && p[1] < 32;           /* gamepad buttons */
+        case 13: return p[0] >= 0 && p[0] < 4 && p[1] >= 0 && p[1] < 8;                     /* gamepad axis */
+        case 14: case 15: case 16: return p[0] >= 0 && p[0] < 8;                            /* touch */
+        case 17: return 1;                                                                  /* gesture */
+        case 18: case 19: case 20: return 1;                                                /* close, maximize, minimize */
+        case 21: return p[0] > 0 && p[1] > 0;                                               /* resize */
+        case 22: case 23: return 1;                                                         /* screenshot, target fps */
+        default: return 0;                                                                  /* none or unknown */
+    }
+}
+
+/* Play one event of a list (0-based) as raylib's PlayAutomationEvent: it sets raylib's input state, so the
+ * next IsKeyDown / IsKeyPressed / mouse calls see it. Nothing happens while recording (as raylib), for a bad
+ * index or an event whose numbers are out of range. */
+XT3D_API void xt3d_PlayAutomationEvent(int list, int index)
+{
+    if (!IsWindowReady()) return;
+    AutomationEventList *l = xt_aelist(list);
+    if (!l || index < 0 || index >= (int)l->count) return;
+    if (!xt_ae_safe(&l->events[index])) return;
+    PlayAutomationEvent(l->events[index]);
+}

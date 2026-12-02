@@ -3,6 +3,35 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6, round 7, round 8 and round 9 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
+## Round 10: BUILT on branch `bridge-calls-10` (here AND in `xtalk_py`), waits for his rebuild + look; not merged
+
+His word (1 Dec, after round 9 merged): "carry on to the automation events".
+- **9 helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, Python twins at the end of
+  `xtalk_py/xtalk/xt3d/helpers.py`), raylib's names; Start/StopAutomationEventRecording now helpers (replace the
+  generated ones):
+  - lists live in a fixed table in the shim (handles 1..16): raylib keeps a POINTER to the list it records into, so
+    the list must never move. `xt3d_LoadAutomationEventList(file)` ("" = new empty), `Unload` (stops recording and
+    unsets it first when it is the current list), `Export(list, file)`, `xt3d_SetAutomationEventList list` (0 = none).
+  - `xt3d_StartAutomationEventRecording` only when a list is set (raylib writes through NULL at the next EndDrawing).
+  - `xt3d_AutomationEventCount(list)`, `xt3d_AutomationEventInfo(list, index)` = frame,type,p0,p1,p2,p3.
+  - `xt3d_PlayAutomationEvent list, index`: skipped when a key / button / gamepad / touch number is out of raylib's
+    arrays (512 keys, 8 buttons, 4 gamepads x 32 buttons / 8 axes, 8 touch points): a hand-edited .rae could crash it.
+- **1 new example** (202 of 227; plan 213 doable, 14 missing): core_automation_events. It saves automation.rae in
+  LiveCode's temporary folder (specialFolderPath("temporary")/xt3d_examples), not the current folder (may not be writable).
+- **xtalk_py harness:** `tools/run_example_xt.py` key queries now also read raylib's own key state (a hidden window gets
+  no real keys, but PlayAutomationEvent sets it), so a dropped .rae plays in a hidden run. All 202 examples still run.
+- **Checked here:** MSVC test build (`C:\xt3d\msvc_test_r10`, removed): 672 exports, no warnings. lc-run of the
+  .lcb against it: recording with no list set and unloading the list being recorded both survive EndDrawing, a played
+  key shows in IsKeyDown, the bad-key event is skipped, a short recording exports in raylib's format (frames from 180).
+  202 examples pass the LiveCode 9.6.3 check. Hidden Python run with a hand-made .rae dropped at frame 1: the man walks
+  right, jumps, the green PLAYING box counts; the bad key skipped; S twice saves the file.
+- **Not checked:** recording real keys (only in his raylib window), his Extension Builder.
+- **After his rebuild:** `xtalk_py/tools/xt3d_golden.py` (5 round-10 lines in `tests/xt3d_cases.txt`).
+
+**His steps:** the four below (quit LiveCode AND OXT-Beyond, `build.bat` = "exports 672", Extension Builder Test,
+Examples browser), then core / core_automation_events: S, move and jump a few seconds, S again; R; A plays it back
+(it waits 3 seconds first, as raylib's: recording starts at frame 180). A .rae file can also be dropped on the window.
+
 ## Round 9: MERGED + PUSHED + TESTED (1 Dec; branch `bridge-calls-9` here AND in `xtalk_py`; he ran all three: "all three work, merge and push")
 
 His word (1 Dec, after round 8 "ran perfectly"): "carry on to the skeleton poses".
@@ -434,7 +463,8 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 7 | dropped files as lines (built 1 Dec: 2 new + 3 drops added; plan 202 doable) | 56 |
 | 8 | point lists (splines, strips), hashes + Base64, music looping, DrawMeshInstanced (transform sets), material map values (merged + pushed 1 Dec) | plan 209 doable, 198 built |
 | 9 | skeleton poses: bones, bind/keyframe poses, model material for DrawMesh, bone matrices (+ raymath in xTalk) (merged + pushed + tested 1 Dec) | plan 212 doable, 201 built |
-| later | audio streams (callbacks cannot reach xTalk), VR, automation events | the rest, one by one |
+| 10 | automation events: lists, record, export, play one event (built 1 Dec, branch) | plan 213 doable, 202 built |
+| later | audio streams (callbacks cannot reach xTalk), VR | the rest, one by one |
 
 **Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built, merged + pushed 1 Dec, tested by him ("ran perfectly"). Round 9 = skeleton poses, tested by him, merged + pushed 1 Dec.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.

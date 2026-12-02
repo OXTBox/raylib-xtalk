@@ -973,20 +973,6 @@ public handler xt3d_SetAutomationEventBaseFrame(in pFrame as Number) returns not
 	end unsafe
 end handler
 
-private foreign handler _xt3d_StartAutomationEventRecording() returns nothing binds to "c:xt3d>xt3d_StartAutomationEventRecording!cdecl"
-public handler xt3d_StartAutomationEventRecording() returns nothing
-	unsafe
-		_xt3d_StartAutomationEventRecording()
-	end unsafe
-end handler
-
-private foreign handler _xt3d_StopAutomationEventRecording() returns nothing binds to "c:xt3d>xt3d_StopAutomationEventRecording!cdecl"
-public handler xt3d_StopAutomationEventRecording() returns nothing
-	unsafe
-		_xt3d_StopAutomationEventRecording()
-	end unsafe
-end handler
-
 private foreign handler _xt3d_IsKeyPressed(in p0 as CInt) returns CBool binds to "c:xt3d>xt3d_IsKeyPressed!cdecl"
 public handler xt3d_IsKeyPressed(in pKey as Number) returns Boolean
 	unsafe
@@ -4838,6 +4824,71 @@ private foreign handler _xt3d_ModelSetBoneMatrix(in p0 as CInt, in p1 as CInt, i
 public handler xt3d_ModelSetBoneMatrix(in pModel as Number, in pBone as Number, in pM0 as Number, in pM1 as Number, in pM2 as Number, in pM3 as Number, in pM4 as Number, in pM5 as Number, in pM6 as Number, in pM7 as Number, in pM8 as Number, in pM9 as Number, in pM10 as Number, in pM11 as Number, in pM12 as Number, in pM13 as Number, in pM14 as Number, in pM15 as Number) returns nothing
 	unsafe
 		_xt3d_ModelSetBoneMatrix(pModel, pBone, pM0, pM1, pM2, pM3, pM4, pM5, pM6, pM7, pM8, pM9, pM10, pM11, pM12, pM13, pM14, pM15)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_LoadAutomationEventList(in p0 as ZStringNative) returns CInt binds to "c:xt3d>xt3d_LoadAutomationEventList!cdecl"
+public handler xt3d_LoadAutomationEventList(in pFileName as String) returns Number
+	unsafe
+		return _xt3d_LoadAutomationEventList(pFileName)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_UnloadAutomationEventList(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_UnloadAutomationEventList!cdecl"
+public handler xt3d_UnloadAutomationEventList(in pList as Number) returns nothing
+	unsafe
+		_xt3d_UnloadAutomationEventList(pList)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_ExportAutomationEventList(in p0 as CInt, in p1 as ZStringNative) returns CBool binds to "c:xt3d>xt3d_ExportAutomationEventList!cdecl"
+public handler xt3d_ExportAutomationEventList(in pList as Number, in pFileName as String) returns Boolean
+	unsafe
+		return _xt3d_ExportAutomationEventList(pList, pFileName)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_SetAutomationEventList(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_SetAutomationEventList!cdecl"
+public handler xt3d_SetAutomationEventList(in pList as Number) returns nothing
+	unsafe
+		_xt3d_SetAutomationEventList(pList)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_StartAutomationEventRecording() returns nothing binds to "c:xt3d>xt3d_StartAutomationEventRecording!cdecl"
+public handler xt3d_StartAutomationEventRecording() returns nothing
+	unsafe
+		_xt3d_StartAutomationEventRecording()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_StopAutomationEventRecording() returns nothing binds to "c:xt3d>xt3d_StopAutomationEventRecording!cdecl"
+public handler xt3d_StopAutomationEventRecording() returns nothing
+	unsafe
+		_xt3d_StopAutomationEventRecording()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_AutomationEventCount(in p0 as CInt) returns CInt binds to "c:xt3d>xt3d_AutomationEventCount!cdecl"
+public handler xt3d_AutomationEventCount(in pList as Number) returns Number
+	unsafe
+		return _xt3d_AutomationEventCount(pList)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_AutomationEventInfo(in p0 as CInt, in p1 as CInt) returns CInt binds to "c:xt3d>xt3d_AutomationEventInfo!cdecl"
+public handler xt3d_AutomationEventInfo(in pList as Number, in pIndex as Number) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_AutomationEventInfo(pList, pIndex) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_PlayAutomationEvent(in p0 as CInt, in p1 as CInt) returns nothing binds to "c:xt3d>xt3d_PlayAutomationEvent!cdecl"
+public handler xt3d_PlayAutomationEvent(in pList as Number, in pIndex as Number) returns nothing
+	unsafe
+		_xt3d_PlayAutomationEvent(pList, pIndex)
 	end unsafe
 end handler
 
