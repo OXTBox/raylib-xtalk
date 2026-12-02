@@ -59,16 +59,7 @@ on xtExStop
    xt3d_CloseWindow
 end xtExStop
 
-on xtExFrame
-   if sRunning is not true then exit xtExFrame
-   xtExUpdate
-   if sRunning is not true then exit xtExFrame   -- Y was pressed: stopped
-   xt3d_BeginDrawing
-   xtExDraw
-   xt3d_EndDrawing
-   send "xtExFrame" to me in kFrameMS milliseconds
-end xtExFrame
-
+-- (this example has its own xtExFrame: in its part below)
 -- the xt3d extension is there, and no other raylib window is open
 function xtExBridgeReady
    local tErr
@@ -118,6 +109,15 @@ constant kKeyN = 78
 local sAsking
 
 -- this example ends its own way (Y), so its frame replaces the shared one
+on xtExFrame
+   if sRunning is not true then exit xtExFrame
+   xtExUpdate
+   if sRunning is not true then exit xtExFrame   -- Y was pressed: stopped
+   xt3d_BeginDrawing
+   xtExDraw
+   xt3d_EndDrawing
+   send "xtExFrame" to me in kFrameMS milliseconds
+end xtExFrame
 
 on xtExSetup
    xt3d_InitWindow 800, 450, "raylib [core] example - window should close (xTalk)"

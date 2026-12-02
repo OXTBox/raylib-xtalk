@@ -22,7 +22,7 @@ constant kTopmost = 4096
 constant kHighDpi = 8192
 constant kBorderless = 32768
 
-local sBallX, sBallY, sSpeedX, sSpeedY, sFrames, sRunForMin
+local sBallX, sBallY, sSpeedX, sSpeedY, sFrames, sRunForMin, sMinSeen
 
 -- a flag on or off
 command xtToggleState pFlag
@@ -42,6 +42,7 @@ on xtExSetup
    put 4 into sSpeedY
    put 0 into sFrames
    put false into sRunForMin
+   put false into sMinSeen
 end xtExSetup
 
 on xtExUpdate
@@ -68,14 +69,17 @@ on xtExUpdate
       put 0 into sFrames
    end if
    if xt3d_IsWindowState(kMinimized) then
+      put true into sMinSeen
       add 1 to sFrames
       if sFrames >= 240 then
          xt3d_RestoreWindow   -- back after 3 seconds
          put 0 into sFrames
       end if
-   else if sRunForMin then
+   else if sRunForMin and sMinSeen then
+      -- only once the window WAS minimized and is back (the flag may come a frame after MinimizeWindow)
       xt3d_ClearWindowState kAlwaysRun   -- as it was before N
       put false into sRunForMin
+      put false into sMinSeen
    end if
    if xt3d_IsKeyPressed(77) then   -- M
       if xt3d_IsWindowState(kMaximized) then
@@ -88,7 +92,8 @@ on xtExUpdate
    if xt3d_IsKeyPressed(84) then xtToggleState kTopmost   -- T
    if xt3d_IsKeyPressed(65) then   -- A
       xtToggleState kAlwaysRun
-      put false into sRunForMin
+      put false into sRunForMin   -- the user chose: N leaves it alone
+      put false into sMinSeen
    end if
    if xt3d_IsKeyPressed(86) then xtToggleState kVsync   -- V
    if xt3d_IsKeyPressed(66) then xt3d_ToggleBorderlessWindowed   -- B

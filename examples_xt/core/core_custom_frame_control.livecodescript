@@ -59,27 +59,7 @@ on xtExStop
    xt3d_CloseWindow
 end xtExStop
 
-on xtExFrame
-   local tNow, tWaitMS
-   if sRunning is not true then exit xtExFrame
-   if xt3d_WindowShouldClose() then
-      xtExStop
-      exit xtExFrame
-   end if
-   -- the time since the last frame began: update + draw + the wait (raylib's deltaTime)
-   put xt3d_GetTime() into tNow
-   put tNow - sPrevious into sDelta
-   put tNow into sPrevious
-   xtExUpdate
-   xt3d_BeginDrawing
-   xtExDraw
-   xt3d_EndDrawing   -- swaps the buffers and polls the input, as SwapScreenBuffer + PollInputEvents do in the C
-   put xt3d_GetTime() - tNow into sUpdateDraw
-   put 0 into tWaitMS
-   if sTargetFps > 0 then put max(0, round((1 / sTargetFps - sUpdateDraw) * 1000)) into tWaitMS   -- WaitTime
-   send "xtExFrame" to me in tWaitMS milliseconds
-end xtExFrame
-
+-- (this example has its own xtExFrame: in its part below)
 -- the xt3d extension is there, and no other raylib window is open
 function xtExBridgeReady
    local tErr
@@ -129,6 +109,26 @@ constant kKeyDown = 264
 local sPrevious, sDelta, sCounter, sPosition, sPause, sTargetFps, sUpdateDraw
 
 -- custom frame control: no SetTargetFPS (EndDrawing does not wait); this frame chooses the wait itself
+on xtExFrame
+   local tNow, tWaitMS
+   if sRunning is not true then exit xtExFrame
+   if xt3d_WindowShouldClose() then
+      xtExStop
+      exit xtExFrame
+   end if
+   -- the time since the last frame began: update + draw + the wait (raylib's deltaTime)
+   put xt3d_GetTime() into tNow
+   put tNow - sPrevious into sDelta
+   put tNow into sPrevious
+   xtExUpdate
+   xt3d_BeginDrawing
+   xtExDraw
+   xt3d_EndDrawing   -- swaps the buffers and polls the input, as SwapScreenBuffer + PollInputEvents do in the C
+   put xt3d_GetTime() - tNow into sUpdateDraw
+   put 0 into tWaitMS
+   if sTargetFps > 0 then put max(0, round((1 / sTargetFps - sUpdateDraw) * 1000)) into tWaitMS   -- WaitTime
+   send "xtExFrame" to me in tWaitMS milliseconds
+end xtExFrame
 
 on xtExSetup
    xt3d_InitWindow 800, 450, "raylib [core] example - custom frame control (xTalk)"

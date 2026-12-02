@@ -101,8 +101,11 @@ def make(part_path):
     loop = loop_part()
     own_frame = handler(body, 'xtExFrame')
     if own_frame:
-        loop = loop.replace(handler(loop, 'xtExFrame'), own_frame)
-        body = body.replace(own_frame, '').strip('\n') + '\n'
+        # the part's own frame goes BELOW the part (it stays where the part wrote it): a handler above a `local`
+        # line does not share that script local in LiveCode 9.6.3 (it gets its own empty variable; measured 2 Dec,
+        # ISSUES 0044), and an own frame reads the part's locals (sFrameMS, sTargetFps...)
+        loop = loop.replace(handler(loop, 'xtExFrame'),
+                            '-- (this example has its own xtExFrame: in its part below)')
     out = '''script "%(name)s"
 -- ===========================================================================================
 -- %(name)s: our xTalk version of the raylib example "%(name)s" (%(cat)s/%(name)s.c)

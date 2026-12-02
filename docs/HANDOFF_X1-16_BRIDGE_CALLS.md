@@ -23,17 +23,28 @@ The 11 (parts in `examples_xt/_parts`, made with `tools/make_example_xt.py`), ea
   try at 125% / 150% Windows scaling and on each monitor. They ask SetConfigFlags HIGHDPI before InitWindow.
 - core / core_monitor_detector: Enter moves the window to the next monitor; drag it by hand too.
 - core / core_keyboard_testbed: Esc does NOT end it (SetExitKey 0, as the C); the close box does; Esc comes back in
-  xtExFree. Last key code / typed character written at the bottom (the C writes them to its log).
+  xtExFree. Last key code / typed character written at the bottom (the C writes them to its log). In the hidden run
+  only the typed character showed: the runner does not feed GetKeyPressed, so the key-code line is not seen yet.
 - core / core_window_flags: F R D H N M U T A V B. N (minimize 3 s): ours turns "always run" on for that time
-  (ISSUES 0043: raylib waits for a window event inside EndDrawing while minimized, which would hold LiveCode).
+  (ISSUES 0043: raylib waits for a window event inside EndDrawing while minimized, which would hold LiveCode); it
+  turns it off again only after the window was seen minimized and is back. A hidden window never minimizes, so the
+  hidden run (R, D, T, N, A pressed: no hang) could not show the minimize itself.
   F (full screen) and V (vsync) are the risky ones in a LiveCode-hosted window: worth trying, report what happens.
 - textures / textures_clipboard_image: copy a picture anywhere, Ctrl+V over the raylib window; R clears. If the
   bridge's raylib has no clipboard-picture support a red line says "Could not retrieve image from clipboard".
 - core / core_custom_frame_control: Space pause, Up/Down target fps (0 = as fast as it goes). No SwapScreenBuffer /
   PollInputEvents / WaitTime (raylib not built with SUPPORT_CUSTOM_FRAME_CONTROL; EndDrawing does both; WaitTime would
   hold LiveCode, ISSUES 0041): the script times its frames from GetTime and LiveCode's send timer does the waiting.
+  Its own xtExFrame reads the part's locals, which in LiveCode only works BELOW the `local` line (ISSUES 0044,
+  measured on the 9.6.3 server): `tools/make_example_xt.py` now leaves an own frame below its part.
+  core / core_delta_time had that bug since 28 Nov (its frame rate never reached the timer in LiveCode): regenerated,
+  only the handler's place changed. Hidden run at 60: "CURRENT FPS 59", 850 ms at frame 50, ball at 170 (right).
+  Above about 62 fps the hidden runner (fake time per 16 ms tick) runs two frames in one tick, so its numbers mean
+  nothing there; only LiveCode can show the faster targets.
+- Also re-tried: core / core_delta_time (its fix, see above) is worth one look in LiveCode: wheel changes the frame rate.
 
-**Checked here:** all 220 pass `tools/check_examples_xt.py` (LiveCode 9.6.3 compile, bridge calls, stand-in run).
+**Checked here:** raylib 6.2 (Python) clears the config flags at CloseWindow (HIGHDPI on in one window, off in the
+next), so the highdpi pair leaves nothing behind for the next example. All 220 pass `tools/check_examples_xt.py` (LiveCode 9.6.3 compile, bridge calls, stand-in run).
 The 11 ran hidden in the Python engine, 0 script errors, pictures looked at against the C layouts (gamepad not
 detected, keyboard with held A/Shift/Space/Esc lit, gesture testbed protractor, rulers, monitor box, flags list,
 ball at 200 px/s, clipboard note, a mouse ball). **Not checked:** anything with his gamepad, touch, monitors, display
