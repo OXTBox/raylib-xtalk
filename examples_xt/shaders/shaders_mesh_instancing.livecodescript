@@ -170,7 +170,7 @@ end xtLightsReset
 constant kInstances = 10000
 constant kOrbital = 2   -- CAMERA_ORBITAL
 
-local sCamera, sMesh, sShader, sMatInst, sMatDefault, sTransforms, sViewLoc
+local sCamera, sMesh, sShader, sDefault, sMatInst, sMatDefault, sTransforms, sViewLoc
 
 on xtExSetup
    local tAmbient
@@ -245,12 +245,22 @@ end xtExDraw
 
 on xtExFree
    if sTransforms > 0 then xt3d_UnloadTransforms sTransforms
-   if sMatInst > 0 then xt3d_UnloadMaterial sMatInst   -- also unloads the instancing shader
+   -- raylib's UnloadMaterial would unload the instancing shader too and leave its handle behind: the material gets
+   -- the default shader first (UnloadMaterial leaves that one alone), then the shader is unloaded by its handle
+   if sMatInst > 0 then
+      put xt3d_LoadShader("", "") into sDefault
+      xt3d_MaterialSetShader sMatInst, sDefault
+      xt3d_UnloadMaterial sMatInst
+      xt3d_UnloadShader sDefault
+   end if
+   if sShader > 0 then xt3d_UnloadShader sShader
    if sMatDefault > 0 then xt3d_UnloadMaterial sMatDefault
    if sMesh > 0 then xt3d_UnloadMesh sMesh
    if sCamera > 0 then xt3d_CameraFree sCamera
    put 0 into sTransforms
    put 0 into sMatInst
+   put 0 into sShader
+   put 0 into sDefault
    put 0 into sMatDefault
    put 0 into sMesh
    put 0 into sCamera

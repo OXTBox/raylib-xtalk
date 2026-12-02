@@ -5,17 +5,18 @@ keys: 1, 2, 3, 4 switch the red, green, blue and yellow light on and off.
 constant kOrbital = 2   -- CAMERA_ORBITAL
 constant kMaxLights = 4
 
-local sCamera, sShader, sDefault, sCar, sFloor, sViewLoc, sMetalLoc, sRoughLoc, sEmPowerLoc, sEmColorLoc, sTilingLoc
+local sTextures   -- the 7 textures: UnloadModel frees only the material maps, so they are unloaded here (raylib's UnloadMaterial)
+local sCamera, sShader, sCar, sFloor, sViewLoc, sMetalLoc, sRoughLoc, sEmPowerLoc, sEmColorLoc, sTilingLoc
 local sPbr   -- the lights: sPbr[i]["enabled" / "position" / "color" / "intensity" / ...Loc] (raylib's own Light of this example: with intensity)
 
 on xtExSetup
    local tLoc
+   put empty into sTextures
    xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
    xt3d_InitWindow 800, 450, "raylib [shaders] example - basic pbr (xTalk)"
    xt3d_ClearWindowState 128
    put xt3d_CameraCreate(2, 2, 6, 0, 0.5, 0, 0, 1, 0, 45, 0) into sCamera
    put xt3d_LoadShader(xtExResource("shaders/glsl330/pbr.vs"), xtExResource("shaders/glsl330/pbr.fs")) into sShader
-   put xt3d_LoadShader("", "") into sDefault   -- raylib's default shader: handed back to the models before they unload
    xt3d_ShaderSetLocation sShader, 15, xt3d_GetShaderLocation(sShader, "albedoMap")     -- SHADER_LOC_MAP_ALBEDO
    xt3d_ShaderSetLocation sShader, 16, xt3d_GetShaderLocation(sShader, "mraMap")        -- SHADER_LOC_MAP_METALNESS
    xt3d_ShaderSetLocation sShader, 17, xt3d_GetShaderLocation(sShader, "normalMap")     -- SHADER_LOC_MAP_NORMAL
@@ -41,10 +42,10 @@ on xtExSetup
    xt3d_ModelSetMaterialValue sCar, 0, 3, 0
    xt3d_ModelSetMaterialValue sCar, 0, 4, 1
    xt3d_ModelSetMaterialColor sCar, 0, 5, 255,162,0,255
-   xt3d_ModelSetMaterialTexture sCar, 0, 0, xt3d_LoadTexture(xtExResource("old_car_d.png"))
-   xt3d_ModelSetMaterialTexture sCar, 0, 1, xt3d_LoadTexture(xtExResource("old_car_mra.png"))
-   xt3d_ModelSetMaterialTexture sCar, 0, 2, xt3d_LoadTexture(xtExResource("old_car_n.png"))
-   xt3d_ModelSetMaterialTexture sCar, 0, 5, xt3d_LoadTexture(xtExResource("old_car_e.png"))
+   xtExMapTexture sCar, 0, "old_car_d.png"
+   xtExMapTexture sCar, 1, "old_car_mra.png"
+   xtExMapTexture sCar, 2, "old_car_n.png"
+   xtExMapTexture sCar, 5, "old_car_e.png"
    -- the floor
    put xt3d_LoadModel(xtExResource("models/plane.glb")) into sFloor
    xt3d_ModelSetMaterialShader sFloor, 0, sShader
@@ -53,9 +54,9 @@ on xtExSetup
    xt3d_ModelSetMaterialValue sFloor, 0, 3, 0.1
    xt3d_ModelSetMaterialValue sFloor, 0, 4, 1
    xt3d_ModelSetMaterialColor sFloor, 0, 5, 0,0,0,255   -- BLACK
-   xt3d_ModelSetMaterialTexture sFloor, 0, 0, xt3d_LoadTexture(xtExResource("road_a.png"))
-   xt3d_ModelSetMaterialTexture sFloor, 0, 1, xt3d_LoadTexture(xtExResource("road_mra.png"))
-   xt3d_ModelSetMaterialTexture sFloor, 0, 2, xt3d_LoadTexture(xtExResource("road_n.png"))
+   xtExMapTexture sFloor, 0, "road_a.png"
+   xtExMapTexture sFloor, 1, "road_mra.png"
+   xtExMapTexture sFloor, 2, "road_n.png"
 
    put empty into sPbr
    xtExLightCreate 1, "-1,1,-2", "253,249,0,255", 4     -- LIGHT_POINT, YELLOW
@@ -67,6 +68,14 @@ on xtExSetup
    xt3d_SetShaderValueInt sShader, xt3d_GetShaderLocation(sShader, "useTexMRA"), 1
    xt3d_SetShaderValueInt sShader, xt3d_GetShaderLocation(sShader, "useTexEmissive"), 1
 end xtExSetup
+
+-- a texture on map pMap of a model's first material, kept in sTextures to unload at the end
+command xtExMapTexture pModel, pMap, pFile
+   local tTex
+   put xt3d_LoadTexture(xtExResource(pFile)) into tTex
+   xt3d_ModelSetMaterialTexture pModel, 0, pMap, tTex
+   put tTex & cr after sTextures
+end xtExMapTexture
 
 -- CreateLight of this example (lights[n - 1] in the shader; a point light aimed at 0,0,0)
 command xtExLightCreate n, pPos, pColor, pIntensity
@@ -149,21 +158,18 @@ on xtExDraw
 end xtExDraw
 
 on xtExFree
-   -- the shared PBR shader is unloaded once, by itself: the models get the default shader back first
-   if sCar > 0 then
-      xt3d_ModelSetMaterialShader sCar, 0, sDefault
-      xt3d_UnloadModel sCar
-   end if
-   if sFloor > 0 then
-      xt3d_ModelSetMaterialShader sFloor, 0, sDefault
-      xt3d_UnloadModel sFloor
-   end if
+   local tTex
+   -- raylib's UnloadModel frees the meshes and the material maps, not the textures or the shared shader
+   if sCar > 0 then xt3d_UnloadModel sCar
+   if sFloor > 0 then xt3d_UnloadModel sFloor
+   repeat for each line tTex in sTextures
+      if tTex > 0 then xt3d_UnloadTexture tTex
+   end repeat
    if sShader > 0 then xt3d_UnloadShader sShader
-   if sDefault > 0 then xt3d_UnloadShader sDefault
    if sCamera > 0 then xt3d_CameraFree sCamera
+   put empty into sTextures
    put 0 into sCar
    put 0 into sFloor
    put 0 into sShader
-   put 0 into sDefault
    put 0 into sCamera
 end xtExFree
