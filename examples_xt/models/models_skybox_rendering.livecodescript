@@ -130,7 +130,7 @@ on xtExSetup
    xt3d_SetShaderValueInt sCubemapShader, xt3d_GetShaderLocation(sCubemapShader, "equirectangularMap"), 0
    put false into sUseHDR
    xtLoadSkybox
-   xt3d_DisableCursor
+   --xt3d_DisableCursor   -- (owner, 1 Dec: the mouse stays free)
 end xtExSetup
 
 -- the cubemap for the current choice: a PNG cross cut into faces, or the HDR panorama rendered into 6 faces
