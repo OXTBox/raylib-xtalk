@@ -3,10 +3,10 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6, round 7 and round 8 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 8: BUILT, waits for his rebuild and look (1 Dec evening; branch `bridge-calls-8` here AND in `xtalk_py`, not merged, not pushed)
+## Round 8: MERGED + PUSHED (1 Dec late, his word: "super great! Merge and push!"; branch `bridge-calls-8` here AND in `xtalk_py`; his rebuild + run of the 7 not reported yet)
 
-His pick (asked first, as this file says): the "cheap bundle" of the later row. This folder is left on
-`bridge-calls-8`, so his `build.bat` builds round 8.
+His pick (asked first, as this file says): the "cheap bundle" of the later row. This folder is back on
+`master` (round 8 merged), so his `build.bat` builds round 8.
 - **22 helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, Python twins at the end of
   `xtalk_py/xtalk/xt3d/helpers.py`), most with raylib's own names:
   - point lists (a number list x,y,x,y...; too few points: nothing drawn): `xt3d_DrawSplineLinear`, `DrawSplineBasis`,
@@ -392,10 +392,10 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 5 | image pixels in and out (`LoadImageColors`, `UpdateTexture`, like `RenderTextureToImageData`) | 46 |
 | 6 | mesh vertex arrays read/write | 51 |
 | 7 | dropped files as lines (built 1 Dec: 2 new + 3 drops added; plan 202 doable) | 56 |
-| 8 | point lists (splines, strips), hashes + Base64, music looping, DrawMeshInstanced (transform sets), material map values (built 1 Dec, waits for his rebuild) | plan 209 doable, 198 built |
+| 8 | point lists (splines, strips), hashes + Base64, music looping, DrawMeshInstanced (transform sets), material map values (merged + pushed 1 Dec) | plan 209 doable, 198 built |
 | later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events | the rest, one by one |
 
-**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built 1 Dec on `bridge-calls-8`, waits for his rebuild.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built, merged + pushed 1 Dec.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)
