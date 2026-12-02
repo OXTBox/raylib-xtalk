@@ -5009,6 +5009,94 @@ public handler xt3d_AudioMixedVolume() returns String
 	return xtResult(tLength)
 end handler
 
+private foreign handler _xt3d_TraceLogCapture(in p0 as CBool) returns nothing binds to "c:xt3d>xt3d_TraceLogCapture!cdecl"
+public handler xt3d_TraceLogCapture(in pEnabled as Boolean) returns nothing
+	unsafe
+		_xt3d_TraceLogCapture(pEnabled)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_TraceLogLines() returns CInt binds to "c:xt3d>xt3d_TraceLogLines!cdecl"
+public handler xt3d_TraceLogLines() returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_TraceLogLines() into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_GifBegin() returns CBool binds to "c:xt3d>xt3d_GifBegin!cdecl"
+public handler xt3d_GifBegin() returns Boolean
+	unsafe
+		return _xt3d_GifBegin()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_GifFrame(in p0 as CInt) returns CBool binds to "c:xt3d>xt3d_GifFrame!cdecl"
+public handler xt3d_GifFrame(in pCentiseconds as Number) returns Boolean
+	unsafe
+		return _xt3d_GifFrame(pCentiseconds)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_GifEnd(in p0 as ZStringNative) returns CInt binds to "c:xt3d>xt3d_GifEnd!cdecl"
+public handler xt3d_GifEnd(in pFileName as String) returns Number
+	unsafe
+		return _xt3d_GifEnd(pFileName)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_LoadVrStereoConfig(in p0 as CInt, in p1 as CInt, in p2 as CFloat, in p3 as CFloat, in p4 as CFloat, in p5 as CFloat, in p6 as CFloat, in p7 as CFloat, in p8 as CFloat, in p9 as CFloat, in p10 as CFloat, in p11 as CFloat, in p12 as CFloat, in p13 as CFloat, in p14 as CFloat) returns CInt binds to "c:xt3d>xt3d_LoadVrStereoConfig!cdecl"
+public handler xt3d_LoadVrStereoConfig(in pHResolution as Number, in pVResolution as Number, in pHScreenSize as Number, in pVScreenSize as Number, in pEyeToScreenDistance as Number, in pLensSeparationDistance as Number, in pInterpupillaryDistance as Number, in pK0 as Number, in pK1 as Number, in pK2 as Number, in pK3 as Number, in pCa0 as Number, in pCa1 as Number, in pCa2 as Number, in pCa3 as Number) returns Number
+	unsafe
+		return _xt3d_LoadVrStereoConfig(pHResolution, pVResolution, pHScreenSize, pVScreenSize, pEyeToScreenDistance, pLensSeparationDistance, pInterpupillaryDistance, pK0, pK1, pK2, pK3, pCa0, pCa1, pCa2, pCa3)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_VrStereoConfigInfo(in p0 as CInt) returns CInt binds to "c:xt3d>xt3d_VrStereoConfigInfo!cdecl"
+public handler xt3d_VrStereoConfigInfo(in pConfig as Number) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_VrStereoConfigInfo(pConfig) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_BeginVrStereoMode(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_BeginVrStereoMode!cdecl"
+public handler xt3d_BeginVrStereoMode(in pConfig as Number) returns nothing
+	unsafe
+		_xt3d_BeginVrStereoMode(pConfig)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_UnloadVrStereoConfig(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_UnloadVrStereoConfig!cdecl"
+public handler xt3d_UnloadVrStereoConfig(in pConfig as Number) returns nothing
+	unsafe
+		_xt3d_UnloadVrStereoConfig(pConfig)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_BeginStencilMask() returns nothing binds to "c:xt3d>xt3d_BeginStencilMask!cdecl"
+public handler xt3d_BeginStencilMask() returns nothing
+	unsafe
+		_xt3d_BeginStencilMask()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_BeginStencilClip() returns nothing binds to "c:xt3d>xt3d_BeginStencilClip!cdecl"
+public handler xt3d_BeginStencilClip() returns nothing
+	unsafe
+		_xt3d_BeginStencilClip()
+	end unsafe
+end handler
+
+private foreign handler _xt3d_EndStencilClip() returns nothing binds to "c:xt3d>xt3d_EndStencilClip!cdecl"
+public handler xt3d_EndStencilClip() returns nothing
+	unsafe
+		_xt3d_EndStencilClip()
+	end unsafe
+end handler
+
 private foreign handler _xt3d_ResultLength() returns CInt binds to "c:xt3d>xt3d_ResultLength!cdecl"
 public handler xt3d_ResultLength() returns Number
 	unsafe
