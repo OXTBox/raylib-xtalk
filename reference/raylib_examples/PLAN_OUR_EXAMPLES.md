@@ -6,7 +6,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
 
 ## In plain words
 
-- **227 examples. 220 built (2 Dec evening) = all 220 that can be done today** with the bridge as it is since round 11 (59 xt3d only + 161 with xTalk; 213 after round 10, 212 after round 9, 209 after round 8, 202 after round 7, 197 after round 6, 191 after round 5, 183 after round 4, 175 after round 3, 168 after round 2, 157 after round 1, 143 before it, 130 before raygui was drawn in xTalk, 28 Nov night). Before round 1:
+- **227 examples. 220 built (2 Dec) = all 220 that can be done today** with the bridge as it is since round 11 (59 xt3d only + 161 with xTalk; 213 after round 10, 212 after round 9, 209 after round 8, 202 after round 7, 197 after round 6, 191 after round 5, 183 after round 4, 175 after round 3, 168 after round 2, 157 after round 1, 143 before it, 130 before raygui was drawn in xTalk, 28 Nov night). Before round 1:
   - **51** use only calls xt3d already has;
   - **79** more need plain xTalk for the small things raylib does in C: `TextFormat` becomes `format()`
     or `&`, the raymath vector sums (`Vector3Add` ...) become arithmetic, easing curves and the
@@ -38,7 +38,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
   `xt3d_AudioMixedProcessor` (+ `xt3d_AudioMixedVolume`). New: audio_raw_stream, audio_amp_envelope,
   audio_spectrum_visualizer, audio_stream_callback, audio_stream_effects, audio_mixed_processor,
   others/embedded_files_loading (reads raylib's audio_data.h / image_data.h and decodes their bytes in xTalk).
-- **12th step (2 Dec evening, branch `hardware-examples`): the 11 "his hardware" rows, built with NO new bridge call
+- **12th step (2 Dec, branch `hardware-examples`): the 11 "his hardware" rows, built with NO new bridge call
   (no rebuild), 220 in all = every row the bridge can do.** core_input_gamepad, core_input_multitouch,
   core_input_gestures, core_input_gestures_testbed, core_highdpi_testbed, core_highdpi_demo, core_monitor_detector,
   core_keyboard_testbed, core_window_flags, textures_clipboard_image, core_custom_frame_control. Differences from the

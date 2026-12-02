@@ -3,7 +3,7 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec.  START HERE section added 2 Dec evening (round 11 merged + pushed). Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## START HERE (2 Dec, late evening): the 11 hardware examples BUILT, no rebuild; 220 of 227; waits for his try
+## START HERE (2 Dec, later): the 11 hardware examples BUILT, no rebuild; 220 of 227; waits for his try
 
 His word (2 Dec): "go all out and do all eleven without a rebuild of the extension". Done on branch
 **`hardware-examples`** (this folder is left on it, so the Examples browser finds them; his uncommitted
