@@ -1,9 +1,55 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6, round 7, round 8 and round 9 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 plan (audio streams) written Tuesday night 1 Dec for Wednesday morning. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 10: BUILT on branch `bridge-calls-10` (here AND in `xtalk_py`), waits for his rebuild + look; not merged
+## START HERE (Wed 2 Dec morning): round 11, audio streams. Not started; ask nothing, build it on new branch `bridge-calls-11` (here AND in `xtalk_py`)
+
+His word (1 Dec night): "the handoff for tomorrow morning which will be audio streams". Where things stand: rounds
+1-10 MERGED + PUSHED, 202 of 227 built, golden 308/308. Day post: `LIB_PUBLIC/posts/2026-12-01_raylib_examples_rounds_6_to_10.md`.
+
+**The 7 examples** (from the PLAN table; raylib 6.5-dev sources in `~/projects/LIB_BIN/raylib/6.5-dev-master/examples`):
+| example | needs | plan |
+|---|---|---|
+| audio_raw_stream | `UpdateAudioStream` | the script fills a buffer of float samples (sine, pan with the mouse) when `IsAudioStreamProcessed` |
+| audio_amp_envelope | `UpdateAudioStream` + raygui (`_gui.xtinc`) | the same, with an attack/decay/sustain/release envelope in xTalk |
+| audio_spectrum_visualizer | `UpdateAudioStream`, wave fields, `UpdateTexture` | needs the wave's samples (`LoadWaveSamples` or `wave.data` as bytes) + an FFT; shader fft.fs |
+| others/embedded_files_loading | a Wave built from data | a helper making a Wave from sample bytes + rate/size/channels (`audio_data.h` is C arrays: convert once to a resource file) |
+| audio_stream_callback | `SetAudioStreamCallback` | callbacks cannot call into xTalk (see the choice below) |
+| audio_stream_effects | `Attach/DetachAudioStreamProcessor` | the same |
+| audio_mixed_processor | `Attach/DetachAudioMixedProcessor` | the same |
+
+**Bridge pieces (already there):** LoadAudioStream, IsAudioStreamProcessed, PlayAudioStream, SetAudioStreamPan,
+SetAudioStreamBufferSizeDefault, LoadWave, LoadSoundFromWave, WaveFormat, WaveCopy/Crop are generated wrappers.
+**Missing** (manifest check, 1 Dec night): `UpdateAudioStream`, `LoadWaveSamples`, `UpdateSound`, the three callback/processor calls.
+
+**Suggested helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, twins at the end of
+`xtalk_py/xtalk/xt3d/helpers.py` BEFORE the FUNCS line, which must stay last):
+1. `xt3d_UpdateAudioStream stream, data, frameCount`: the samples as LiveCode Data (bytes, as round 5's pixels), the
+   stream's own sample size; refuse a byte count smaller than frameCount * sampleSize/8 * channels (raylib would read past it).
+2. `xt3d_AudioStreamInfo(stream)` = sampleRate,sampleSize,channels; `xt3d_WaveInfo(wave)` = frameCount,sampleRate,sampleSize,channels.
+3. `xt3d_WaveData(wave)` (bytes path 'D', as `xt_list_put`/`xt_bytes`) and `xt3d_WaveFromData(data, frameCount, rate, size, channels)`
+   (the shim copies the bytes: the Wave owns them, UnloadWave frees them).
+4. Making float samples in xTalk: `numToByte` per byte is slow; add `xt3d_FloatsToData(list)` (a comma list of numbers
+   to 32-bit floats) and `xt3d_DataToFloats(data)` if `binaryEncode("f*", ...)` turns out slow or missing (check
+   binaryEncode "f" first on 9.6.3; the Python twin uses struct).
+5. **The callback examples, his choice when he is back** (do the four non-callback examples first): (a) built-in C
+   generators/processors in the shim with xTalk setting their knobs: `xt3d_AudioStreamGenerator stream, "sine|square|triangle|sawtooth", freq`,
+   `xt3d_AudioStreamEffect music, "lowpass|delay", on/off`, `xt3d_AudioMixedVolume()` (the last 400 averages) +
+   exponent; the sound processing is then C, honestly said so in the example header. Or (b) xTalk feeds the stream
+   each frame with `UpdateAudioStream` (same sound, not raylib's callback; effects on music impossible this way).
+   Recommend (a): it shows raylib's calls; xTalk still draws everything.
+- Speed: a 512-frame buffer of sine samples in xTalk each refill; measure on the 9.6.3 server (as the 2.5 ms blend).
+  The spectrum visualizer's FFT (1024 points) in xTalk may be too slow per frame: measure; else a helper `xt3d_FFT`.
+- Python twins: raylib's Python package has the same calls (`rl.UpdateAudioStream(stream, ffi.from_buffer(...), n)`);
+  a hidden run may have no sound device: check `rl.IsAudioDeviceReady()` in the hidden runner and say so in the report.
+- Checks as every round: MSVC test build (`XT3D_WORK=C:\xt3d\msvc_test_r11`, `XT3D_NOPAUSE=1`, remove after),
+  lc-run of the .lcb, `tools/check_examples_xt.py`, `run_example_xt.py --all`, test_xt3d, golden lines (no answers
+  until his build). Sound itself can only be heard by him.
+- **His steps** will be the usual: quit LiveCode AND OXT-Beyond, `build.bat` (say the export count), Extension
+  Builder Test, run the new examples and LISTEN.
+
+## Round 10: MERGED + PUSHED (1 Dec night, his word: "merge ... then push that all up"; branch `bridge-calls-10` here AND in `xtalk_py`); golden 308/308 from his rebuilt DLL
 
 His word (1 Dec, after round 9 merged): "carry on to the automation events".
 - **9 helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, Python twins at the end of
@@ -26,7 +72,7 @@ His word (1 Dec, after round 9 merged): "carry on to the automation events".
   202 examples pass the LiveCode 9.6.3 check. Hidden Python run with a hand-made .rae dropped at frame 1: the man walks
   right, jumps, the green PLAYING box counts; the bad key skipped; S twice saves the file.
 - **Not checked:** recording real keys (only in his raylib window), his Extension Builder.
-- **After his rebuild:** `xtalk_py/tools/xt3d_golden.py` (5 round-10 lines in `tests/xt3d_cases.txt`).
+- **After his rebuild:** golden run done 1 Dec night: the 5 round-10 lines answered by his DLL, test_xt3d 308/308.
 
 **His steps:** the four below (quit LiveCode AND OXT-Beyond, `build.bat` = "exports 672", Extension Builder Test,
 Examples browser), then core / core_automation_events: S, move and jump a few seconds, S again; R; A plays it back
