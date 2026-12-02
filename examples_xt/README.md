@@ -210,6 +210,14 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | **round 7 (1 Dec): these 2 need the round-7 bridge (dropped files as lines), so the rebuilt xt3d.dll** | | |
 | core/core_drop_files | the paths of the files dropped on the raylib window, a row each | drop files |
 | models/models_loading | the castle; click it for its box; drop a model (.obj .glb .gltf .vox .iqm .m3d) or a .png | click, drop a file |
+| **round 8 (1 Dec): these 7 need the round-8 bridge (point lists, hashes, music looping, instancing, map values), so the rebuilt xt3d.dll** | | |
+| shapes/shapes_math_sine_cosine | an angle on the unit circle: sine, cosine, tangent, cotangent and the two waves | Angle slider, Pause |
+| shapes/shapes_splines_drawing | linear, B-spline, Catmull-Rom and Bezier splines through points you drag | drag, right click, 1-4, slider |
+| shapes/shapes_digital_clock | the time on seven-segment digits made of triangle strips, or an analogue face | Space |
+| core/core_compute_hash | CRC32, MD5, SHA1, SHA256 and Base64 of a text | type, button |
+| audio/audio_module_playing | a tracker module played once (no loop), with fading circles | Space, P, Up/Down |
+| shaders/shaders_mesh_instancing | 10000 lit cubes drawn in one call | - |
+| shaders/shaders_basic_pbr | an old car on a road, four lights, physically based shader | 1 2 3 4 |
 
 ## Files (pictures, models, shaders)
 

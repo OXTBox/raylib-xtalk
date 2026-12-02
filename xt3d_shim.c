@@ -1251,3 +1251,168 @@ XT3D_API int xt3d_GetRayCollisionMeshTriangle(float ray_px, float ray_py, float 
         (double)best.point.x, (double)best.point.y, (double)best.point.z,
         (double)best.normal.x, (double)best.normal.y, (double)best.normal.z, bestTri);
 }
+
+/* --- round 8 of x1-16 (1 Dec): splines and strips from point lists, hashes and Base64, music looping,
+ * instanced drawing, material map values.
+ * Points are a number list x,y,x,y... (commas, spaces or line breaks; a lone last number is dropped). */
+
+static int xt_parse_points(const char *points, Vector2 **out)
+{
+    float *f = NULL;
+    int n = xt_parse_floats(points, &f) / 2;
+    *out = (Vector2 *)f;   /* two floats a point: the same layout as Vector2 */
+    return n;
+}
+
+#define XT_POINTS_CALL(NAME, MIN, CALL) \
+    XT3D_API void xt3d_##NAME(const char *points, float thick, int r, int g, int b, int a) \
+    { \
+        if (!IsWindowReady()) return; \
+        Vector2 *p = NULL; int n = xt_parse_points(points, &p); \
+        Color c = {(unsigned char)r, (unsigned char)g, (unsigned char)b, (unsigned char)a}; \
+        (void)thick; (void)c; \
+        if (n >= MIN) CALL; \
+        free(p); \
+    }
+XT_POINTS_CALL(DrawSplineLinear, 2, DrawSplineLinear(p, n, thick, c))
+XT_POINTS_CALL(DrawSplineBasis, 4, DrawSplineBasis(p, n, thick, c))
+XT_POINTS_CALL(DrawSplineCatmullRom, 4, DrawSplineCatmullRom(p, n, thick, c))
+XT_POINTS_CALL(DrawSplineBezierQuadratic, 3, DrawSplineBezierQuadratic(p, n, thick, c))
+XT_POINTS_CALL(DrawSplineBezierCubic, 4, DrawSplineBezierCubic(p, n, thick, c))
+#undef XT_POINTS_CALL
+
+#define XT_STRIP_CALL(NAME, MIN) \
+    XT3D_API void xt3d_##NAME(const char *points, int r, int g, int b, int a) \
+    { \
+        if (!IsWindowReady()) return; \
+        Vector2 *p = NULL; int n = xt_parse_points(points, &p); \
+        if (n >= MIN) NAME(p, n, (Color){(unsigned char)r, (unsigned char)g, (unsigned char)b, (unsigned char)a}); \
+        free(p); \
+    }
+XT_STRIP_CALL(DrawLineStrip, 2)
+XT_STRIP_CALL(DrawTriangleFan, 3)
+XT_STRIP_CALL(DrawTriangleStrip, 3)
+#undef XT_STRIP_CALL
+
+/* Hashes of bytes (no window needed). MD5 / SHA1 / SHA256 answer hex text, each 32-bit word as %08X
+ * one after another, as raylib's core_compute_hash prints them. */
+static const unsigned char xt_empty_data[1] = {0};
+#define XT_DATA(d) ((d) ? (d) : xt_empty_data)
+
+XT3D_API unsigned int xt3d_ComputeCRC32(const unsigned char *data, int dataLen)
+{
+    return ComputeCRC32((unsigned char *)XT_DATA(data), dataLen < 0 ? 0 : dataLen);
+}
+
+static int xt_hash_hex(const unsigned int *w, int words)
+{
+    char hex[8 * 8 + 1];
+    hex[0] = 0;
+    for (int i = 0; w && i < words; i++) snprintf(hex + i * 8, 9, "%08X", w[i]);
+    return xt_set("%s", hex);
+}
+XT3D_API int xt3d_ComputeMD5(const unsigned char *data, int dataLen)
+{ return xt_hash_hex(ComputeMD5((unsigned char *)XT_DATA(data), dataLen < 0 ? 0 : dataLen), 4); }
+XT3D_API int xt3d_ComputeSHA1(const unsigned char *data, int dataLen)
+{ return xt_hash_hex(ComputeSHA1((unsigned char *)XT_DATA(data), dataLen < 0 ? 0 : dataLen), 5); }
+XT3D_API int xt3d_ComputeSHA256(const unsigned char *data, int dataLen)
+{ return xt_hash_hex(ComputeSHA256((unsigned char *)XT_DATA(data), dataLen < 0 ? 0 : dataLen), 8); }
+
+/* Base64 text of bytes ("" when it would not fit the 8192-byte result, about 6100 bytes in) */
+XT3D_API int xt3d_EncodeDataBase64(const unsigned char *data, int dataLen)
+{
+    int size = 0;
+    char *t = EncodeDataBase64(XT_DATA(data), dataLen < 0 ? 0 : dataLen, &size);
+    if (!t) return xt_set("%s", "");
+    int n = (size > 0 && size < XT_RESULT_MAX) ? xt_set("%s", t) : xt_set("%s", "");
+    MemFree(t);
+    return n;
+}
+
+/* The bytes of a Base64 text (as Data) */
+XT3D_API void *xt3d_DecodeDataBase64(const char *text)
+{
+    int size = 0;
+    xt_bytes_len = 0;
+    unsigned char *d = DecodeDataBase64(xt_str(text), &size);
+    if (!d) return xt_no_bytes;
+    if (size > 0) {
+        unsigned char *p = (unsigned char *)realloc(xt_bytes, (size_t)size);
+        if (p) { xt_bytes = p; xt_bytes_cap = size; memcpy(xt_bytes, d, (size_t)size); xt_bytes_len = size; }
+    }
+    MemFree(d);
+    return xt_bytes_len ? xt_bytes : xt_no_bytes;
+}
+
+/* music.looping (raylib's Music field; streams loop by default) */
+XT3D_API void xt3d_MusicSetLooping(int music, bool looping)
+{
+    Music *m = xt_Music(music);
+    if (m->ctxData || m->stream.buffer) m->looping = looping;
+}
+XT3D_API bool xt3d_MusicIsLooping(int music) { return xt_Music(music)->looping; }
+
+/* material.maps[mapType].value (metalness, roughness, occlusion... read by PBR shaders) */
+XT3D_API void xt3d_ModelSetMaterialValue(int model, int material, int mapType, float value)
+{
+    Material *mat = xt_model_material(model, material);
+    if (mat && mat->maps && mapType >= 0 && mapType <= MATERIAL_MAP_BRDF) mat->maps[mapType].value = value;
+}
+XT3D_API void xt3d_MaterialSetValue(int material, int mapType, float value)
+{
+    Material *mat = xt_Material(material);
+    if (mat->maps && mapType >= 0 && mapType <= MATERIAL_MAP_BRDF) mat->maps[mapType].value = value;
+}
+
+/* Instanced drawing. A transform set is made once from a number list (16 numbers a matrix, m0..m15 in
+ * raylib's field names, as ModelSetTransform) and drawn every frame by its handle, so thousands of
+ * matrices are not read from text each frame. Handles 1..XT_MAX_TRANSFORMS, 0 on bad input. */
+#define XT_MAX_TRANSFORMS 256
+static struct { Matrix *m; int count; } xt_transforms[XT_MAX_TRANSFORMS + 1];
+
+XT3D_API int xt3d_LoadTransforms(const char *numbers)
+{
+    float *f = NULL;
+    int count = xt_parse_floats(numbers, &f) / 16;
+    int h;
+    for (h = 1; h <= XT_MAX_TRANSFORMS; h++) if (!xt_transforms[h].m) break;
+    if (count <= 0 || h > XT_MAX_TRANSFORMS) { free(f); return 0; }
+    Matrix *m = (Matrix *)malloc(sizeof(Matrix) * (size_t)count);
+    if (!m) { free(f); return 0; }
+    for (int i = 0; i < count; i++) {
+        const float *v = f + i * 16;
+        m[i] = xt_matrix(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7],
+                         v[8], v[9], v[10], v[11], v[12], v[13], v[14], v[15]);
+    }
+    free(f);
+    xt_transforms[h].m = m; xt_transforms[h].count = count;
+    return h;
+}
+
+XT3D_API int xt3d_TransformsCount(int transforms)
+{
+    return (transforms > 0 && transforms <= XT_MAX_TRANSFORMS) ? xt_transforms[transforms].count : 0;
+}
+
+XT3D_API void xt3d_UnloadTransforms(int transforms)
+{
+    if (transforms <= 0 || transforms > XT_MAX_TRANSFORMS) return;
+    free(xt_transforms[transforms].m);
+    xt_transforms[transforms].m = NULL; xt_transforms[transforms].count = 0;
+}
+
+/* DrawMeshInstanced with a transform set; instances <= 0 or more than the set: the whole set.
+ * The material's shader reads the instance matrix from its "instanceTransform" attribute (raylib 6.2's
+ * LoadShader finds that name itself: SHADER_LOC_VERTEX_INSTANCETRANSFORM). */
+XT3D_API void xt3d_DrawMeshInstanced(int mesh, int material, int transforms, int instances)
+{
+    if (!IsWindowReady()) return;
+    if (transforms <= 0 || transforms > XT_MAX_TRANSFORMS || !xt_transforms[transforms].m) return;
+    Mesh *m = xt_Mesh(mesh);
+    Material *mat = xt_Material(material);
+    if (!m->vaoId && !m->vboId) return;   /* not uploaded (or a bad handle) */
+    if (!mat->maps) return;
+    int n = xt_transforms[transforms].count;
+    if (instances > 0 && instances < n) n = instances;
+    DrawMeshInstanced(*m, *mat, xt_transforms[transforms].m, n);
+}

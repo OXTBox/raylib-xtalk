@@ -4,7 +4,7 @@
   "raylib_functions": 686,
   "wrapped": 560,
   "skipped": 126,
-  "helpers": 77
+  "helpers": 99
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -2706,7 +2706,7 @@
    "description": "Encode data to Base64 string (includes NULL terminator), memory must be MemFree()",
    "c_prototype": "char * EncodeDataBase64(const unsigned char * data, int dataSize, int * outputSize)",
    "status": "skipped",
-   "reason": "parameter type const unsigned char *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DecodeDataBase64",
@@ -2714,7 +2714,7 @@
    "description": "Decode Base64 string (expected NULL terminated), memory must be MemFree()",
    "c_prototype": "unsigned char * DecodeDataBase64(const char * text, int * outputSize)",
    "status": "skipped",
-   "reason": "parameter type int *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "ComputeCRC32",
@@ -2722,7 +2722,7 @@
    "description": "Compute CRC32 hash code",
    "c_prototype": "unsigned int ComputeCRC32(const unsigned char * data, int dataSize)",
    "status": "skipped",
-   "reason": "parameter type const unsigned char *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "ComputeMD5",
@@ -2730,7 +2730,7 @@
    "description": "Compute MD5 hash code, returns static int[4] (16 bytes)",
    "c_prototype": "unsigned int * ComputeMD5(const unsigned char * data, int dataSize)",
    "status": "skipped",
-   "reason": "parameter type const unsigned char *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "ComputeSHA1",
@@ -2738,7 +2738,7 @@
    "description": "Compute SHA1 hash code, returns static int[5] (20 bytes)",
    "c_prototype": "unsigned int * ComputeSHA1(const unsigned char * data, int dataSize)",
    "status": "skipped",
-   "reason": "parameter type const unsigned char *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "ComputeSHA256",
@@ -2746,7 +2746,7 @@
    "description": "Compute SHA256 hash code, returns static int[8] (32 bytes)",
    "c_prototype": "unsigned int * ComputeSHA256(const unsigned char * data, int dataSize)",
    "status": "skipped",
-   "reason": "parameter type const unsigned char *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "LoadAutomationEventList",
@@ -4077,7 +4077,7 @@
    "description": "Draw lines sequence (using gl lines)",
    "c_prototype": "void DrawLineStrip(const Vector2 * points, int pointCount, Color color)",
    "status": "skipped",
-   "reason": "parameter type const Vector2 *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DrawLineBezier",
@@ -4509,7 +4509,7 @@
    "description": "Draw a triangle fan defined by points (first vertex is the center)",
    "c_prototype": "void DrawTriangleFan(const Vector2 * points, int pointCount, Color color)",
    "status": "skipped",
-   "reason": "parameter type const Vector2 *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DrawTriangleStrip",
@@ -4517,7 +4517,7 @@
    "description": "Draw a triangle strip defined by points",
    "c_prototype": "void DrawTriangleStrip(const Vector2 * points, int pointCount, Color color)",
    "status": "skipped",
-   "reason": "parameter type const Vector2 *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DrawRectangle",
@@ -6513,7 +6513,7 @@
    "description": "Draw spline: Linear, minimum 2 points",
    "c_prototype": "void DrawSplineLinear(const Vector2 * points, int pointCount, float thick, Color color)",
    "status": "skipped",
-   "reason": "parameter type const Vector2 *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DrawSplineBasis",
@@ -6521,7 +6521,7 @@
    "description": "Draw spline: B-Spline, minimum 4 points",
    "c_prototype": "void DrawSplineBasis(const Vector2 * points, int pointCount, float thick, Color color)",
    "status": "skipped",
-   "reason": "parameter type const Vector2 *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DrawSplineCatmullRom",
@@ -6529,7 +6529,7 @@
    "description": "Draw spline: Catmull-Rom, minimum 4 points",
    "c_prototype": "void DrawSplineCatmullRom(const Vector2 * points, int pointCount, float thick, Color color)",
    "status": "skipped",
-   "reason": "parameter type const Vector2 *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DrawSplineBezierQuadratic",
@@ -6537,7 +6537,7 @@
    "description": "Draw spline: Quadratic Bezier, minimum 3 points (1 control point): [p1, c2, p3, c4...]",
    "c_prototype": "void DrawSplineBezierQuadratic(const Vector2 * points, int pointCount, float thick, Color color)",
    "status": "skipped",
-   "reason": "parameter type const Vector2 *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DrawSplineBezierCubic",
@@ -6545,7 +6545,7 @@
    "description": "Draw spline: Cubic Bezier, minimum 4 points (2 control points): [p1, c2, c3, p4, c5, c6...]",
    "c_prototype": "void DrawSplineBezierCubic(const Vector2 * points, int pointCount, float thick, Color color)",
    "status": "skipped",
-   "reason": "parameter type const Vector2 *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "DrawSplineSegmentLinear",
@@ -15571,7 +15571,7 @@
    "description": "Draw multiple mesh instances with material and different transforms",
    "c_prototype": "void DrawMeshInstanced(Mesh mesh, Material material, const Matrix * transforms, int instances)",
    "status": "skipped",
-   "reason": "parameter type const Matrix *"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "GetMeshBoundingBox",
@@ -21682,6 +21682,610 @@
     }
    ],
    "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Draw spline: Linear, from a number list x,y,x,y... (at least 2 points)",
+   "status": "helper",
+   "xt3d": "xt3d_DrawSplineLinear",
+   "signature": "sf4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "points",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "thick",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Draw spline: B-Spline, from a number list x,y,x,y... (at least 4 points)",
+   "status": "helper",
+   "xt3d": "xt3d_DrawSplineBasis",
+   "signature": "sf4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "points",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "thick",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Draw spline: Catmull-Rom, from a number list x,y,x,y... (at least 4 points)",
+   "status": "helper",
+   "xt3d": "xt3d_DrawSplineCatmullRom",
+   "signature": "sf4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "points",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "thick",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Draw spline: Quadratic Bezier [p1, c2, p3, c4...], from a number list x,y,x,y... (at least 3 points)",
+   "status": "helper",
+   "xt3d": "xt3d_DrawSplineBezierQuadratic",
+   "signature": "sf4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "points",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "thick",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Draw spline: Cubic Bezier [p1, c2, c3, p4, c5, c6...], from a number list x,y,x,y... (at least 4 points)",
+   "status": "helper",
+   "xt3d": "xt3d_DrawSplineBezierCubic",
+   "signature": "sf4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "points",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "thick",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Lines sequence from a number list x,y,x,y... (at least 2 points)",
+   "status": "helper",
+   "xt3d": "xt3d_DrawLineStrip",
+   "signature": "s4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "points",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Triangle fan (first point is the centre) from a number list x,y,x,y... (at least 3 points)",
+   "status": "helper",
+   "xt3d": "xt3d_DrawTriangleFan",
+   "signature": "s4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "points",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Triangle strip from a number list x,y,x,y... (at least 3 points)",
+   "status": "helper",
+   "xt3d": "xt3d_DrawTriangleStrip",
+   "signature": "s4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "points",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "r",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "g",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "b",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "CRC32 of bytes (a number)",
+   "status": "helper",
+   "xt3d": "xt3d_ComputeCRC32",
+   "signature": "D",
+   "returns": "i",
+   "params": [
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "MD5 of bytes as hex text: 4 words %08X as raylib prints them (not the usual MD5 byte order)",
+   "status": "helper",
+   "xt3d": "xt3d_ComputeMD5",
+   "signature": "D",
+   "returns": "s",
+   "params": [
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "SHA1 of bytes as hex text (5 words %08X)",
+   "status": "helper",
+   "xt3d": "xt3d_ComputeSHA1",
+   "signature": "D",
+   "returns": "s",
+   "params": [
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "SHA256 of bytes as hex text (8 words %08X)",
+   "status": "helper",
+   "xt3d": "xt3d_ComputeSHA256",
+   "signature": "D",
+   "returns": "s",
+   "params": [
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Base64 text of bytes (\"\" past about 6100 bytes)",
+   "status": "helper",
+   "xt3d": "xt3d_EncodeDataBase64",
+   "signature": "D",
+   "returns": "s",
+   "params": [
+    {
+     "name": "data",
+     "type": "Data",
+     "handle": false
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "The bytes of a Base64 text",
+   "status": "helper",
+   "xt3d": "xt3d_DecodeDataBase64",
+   "signature": "s",
+   "returns": "D",
+   "params": [
+    {
+     "name": "text",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Set music.looping (music streams loop by default)",
+   "status": "helper",
+   "xt3d": "xt3d_MusicSetLooping",
+   "signature": "ib",
+   "returns": "",
+   "params": [
+    {
+     "name": "music",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "looping",
+     "type": "Boolean",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "music.looping",
+   "status": "helper",
+   "xt3d": "xt3d_MusicIsLooping",
+   "signature": "i",
+   "returns": "b",
+   "params": [
+    {
+     "name": "music",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "boolean"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Set maps[mapType].value of one of a model's materials (metalness, roughness...)",
+   "status": "helper",
+   "xt3d": "xt3d_ModelSetMaterialValue",
+   "signature": "3if",
+   "returns": "",
+   "params": [
+    {
+     "name": "model",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "material",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "mapType",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "value",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Set maps[mapType].value of a standalone material",
+   "status": "helper",
+   "xt3d": "xt3d_MaterialSetValue",
+   "signature": "2if",
+   "returns": "",
+   "params": [
+    {
+     "name": "material",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "mapType",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "value",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A transform set for DrawMeshInstanced from a number list, 16 numbers a matrix (m0..m15 as ModelSetTransform); 0 on bad input",
+   "status": "helper",
+   "xt3d": "xt3d_LoadTransforms",
+   "signature": "s",
+   "returns": "i",
+   "params": [
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Matrices in a transform set",
+   "status": "helper",
+   "xt3d": "xt3d_TransformsCount",
+   "signature": "i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "transforms",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Free a transform set",
+   "status": "helper",
+   "xt3d": "xt3d_UnloadTransforms",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "transforms",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Draw a mesh once per matrix of a transform set (instances <= 0: all); its shader reads the matrix from the instanceTransform attribute",
+   "status": "helper",
+   "xt3d": "xt3d_DrawMeshInstanced",
+   "signature": "4i",
+   "returns": "",
+   "params": [
+    {
+     "name": "mesh",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "material",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "transforms",
+     "type": "Number",
+     "handle": true
+    },
+    {
+     "name": "instances",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
   },
   {
    "raylib": null,

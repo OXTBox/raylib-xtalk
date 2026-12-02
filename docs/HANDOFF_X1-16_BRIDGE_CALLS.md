@@ -1,7 +1,45 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6 and round 7 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night; round 6, round 7 and round 8 Tuesday 1 Dec. Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
+
+## Round 8: BUILT, waits for his rebuild and look (1 Dec evening; branch `bridge-calls-8` here AND in `xtalk_py`, not merged, not pushed)
+
+His pick (asked first, as this file says): the "cheap bundle" of the later row. This folder is left on
+`bridge-calls-8`, so his `build.bat` builds round 8.
+- **22 helpers** (C at the end of `xt3d_shim.c`, `EXTRA` in `gen_xt3d.py`, Python twins at the end of
+  `xtalk_py/xtalk/xt3d/helpers.py`), most with raylib's own names:
+  - point lists (a number list x,y,x,y...; too few points: nothing drawn): `xt3d_DrawSplineLinear`, `DrawSplineBasis`,
+    `DrawSplineCatmullRom`, `DrawSplineBezierQuadratic`, `DrawSplineBezierCubic` (points, thick, r,g,b,a) and
+    `xt3d_DrawLineStrip`, `DrawTriangleFan`, `DrawTriangleStrip` (points, r,g,b,a).
+  - bytes in (type `D`, no window needed): `xt3d_ComputeCRC32(bytes)` a number; `xt3d_ComputeMD5` / `SHA1` / `SHA256`
+    hex text, each 32-bit word `%08X` as raylib's own example prints them (so the MD5 text is NOT the usual MD5 byte
+    order; SHA1 and SHA256 are); `xt3d_EncodeDataBase64(bytes)` ("" past about 6100 bytes: the 8 KB text buffer);
+    `xt3d_DecodeDataBase64(text)` bytes out. Checked in Python against hashlib / base64.
+  - `xt3d_MusicSetLooping music, bool`, `xt3d_MusicIsLooping(music)`.
+  - `xt3d_ModelSetMaterialValue model, material, mapType, value`, `xt3d_MaterialSetValue material, mapType, value`.
+  - instancing: `xt3d_LoadTransforms(numbers)` (16 numbers a matrix, m0..m15 as ModelSetTransform) -> a set handle
+    1..256 (its own small table in the shim, not an XT_TABLE type, so HandleCount does not count it),
+    `xt3d_TransformsCount(set)`, `xt3d_UnloadTransforms set`, `xt3d_DrawMeshInstanced mesh, material, set, instances`
+    (instances <= 0: all). Why a set: 10000 matrices are 160000 numbers; read once, not every frame. raylib 6.2's
+    LoadShader binds the `instanceTransform` attribute itself, so nothing else is needed.
+- **7 new examples** (198 of 227; plan 209 doable, 18 missing): shapes_math_sine_cosine, shapes_splines_drawing,
+  shapes_digital_clock, core_compute_hash, audio_module_playing, shaders_mesh_instancing, shaders_basic_pbr.
+  Shader files lighting_instancing.vs, pbr.vs, pbr.fs copied into `examples_xt/shaders/resources` (zlib, as before).
+- **Checked here:** MSVC test build with his Visual Studio into `C:\xt3d_tmp8` (659 exports, no warnings;
+  `C:\xt3d` untouched; the temp folder is still there, a safety check stopped Claude deleting a top-level C: folder:
+  he may delete it). All 198 examples pass the LiveCode 9.6.3 compile/bridge/stand-in check. All xtalk_py test files
+  pass (test_xt3d 248/248). Each new example run hidden in Python with pictures looked at against the C:
+  sine/cosine, splines (linear and Bezier), clock (digital and analogue), hashes after a click, module + circles,
+  10000 lit cubes, the PBR car with four lights.
+- **Not checked:** his Extension Builder with the new `.lcb`, and the 7 in LiveCode's xt3d window. Sound of the .xm
+  module (the Python run plays it into a hidden device). Left out on purpose: raygui's GuiLock in splines_drawing
+  (the controls sit away from the points).
+- After his rebuild: add the new calls to `xtalk_py/tests/xt3d_cases.txt` for golden answers from the real bridge.
+
+**His steps:** the four below (quit OXT-Beyond, `build.bat` = "exports 659", Extension Builder Test, Examples
+browser), then run the 7 above. Things to try: drag spline points and pick BEZIER; type a new text in compute hash and
+press the button; Space on the clock; Up/Down in module playing; 1-4 in basic PBR.
 
 ## Round 7: DONE, MERGED + PUSHED (1 Dec; he tested it: "everything looks great"; dropped models keep the castle texture, as raylib's C, his word: leave it; branch `bridge-calls-7` here AND in `xtalk_py`)
 
@@ -354,9 +392,10 @@ Counts are examples that become doable, added up, from the plan's table (28 Nov 
 | 5 | image pixels in and out (`LoadImageColors`, `UpdateTexture`, like `RenderTextureToImageData`) | 46 |
 | 6 | mesh vertex arrays read/write | 51 |
 | 7 | dropped files as lines (built 1 Dec: 2 new + 3 drops added; plan 202 doable) | 56 |
-| later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events, splines | the rest, one by one |
+| 8 | point lists (splines, strips), hashes + Base64, music looping, DrawMeshInstanced (transform sets), material map values (built 1 Dec, waits for his rebuild) | plan 209 doable, 198 built |
+| later | skeleton poses, audio streams (callbacks cannot reach xTalk), VR, automation events | the rest, one by one |
 
-**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
+**Rounds 1-6 are built, tested by him, merged and pushed (round 6: 1 Dec). Round 7 (dropped files) tested by him, merged + pushed 1 Dec. Round 8 (cheap bundle, his pick) built 1 Dec on `bridge-calls-8`, waits for his rebuild.** Next after it: the `later` row, one by one, asking him first. Ask the owner first: new bridge calls change the extension and need his rebuild
 (his rule; nothing of this round is built yet). Default if he says "go": round 1 exactly as in the table.
 
 ## How to add a call (from this repo's CLAUDE.md; read it, the rules there each cost a crash)

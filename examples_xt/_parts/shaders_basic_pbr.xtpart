@@ -1,0 +1,169 @@
+name: shaders_basic_pbr
+shows: an old car on a road lit by four coloured point lights through a physically based shader (albedo, metalness-roughness-occlusion, normal and emission maps; metalness and roughness set as material map values with ModelSetMaterialValue); the camera circles.
+keys: 1, 2, 3, 4 switch the red, green, blue and yellow light on and off.
+---
+constant kOrbital = 2   -- CAMERA_ORBITAL
+constant kMaxLights = 4
+
+local sCamera, sShader, sDefault, sCar, sFloor, sViewLoc, sMetalLoc, sRoughLoc, sEmPowerLoc, sEmColorLoc, sTilingLoc
+local sPbr   -- the lights: sPbr[i]["enabled" / "position" / "color" / "intensity" / ...Loc] (raylib's own Light of this example: with intensity)
+
+on xtExSetup
+   local tLoc
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - basic pbr (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(2, 2, 6, 0, 0.5, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/pbr.vs"), xtExResource("shaders/glsl330/pbr.fs")) into sShader
+   put xt3d_LoadShader("", "") into sDefault   -- raylib's default shader: handed back to the models before they unload
+   xt3d_ShaderSetLocation sShader, 15, xt3d_GetShaderLocation(sShader, "albedoMap")     -- SHADER_LOC_MAP_ALBEDO
+   xt3d_ShaderSetLocation sShader, 16, xt3d_GetShaderLocation(sShader, "mraMap")        -- SHADER_LOC_MAP_METALNESS
+   xt3d_ShaderSetLocation sShader, 17, xt3d_GetShaderLocation(sShader, "normalMap")     -- SHADER_LOC_MAP_NORMAL
+   xt3d_ShaderSetLocation sShader, 20, xt3d_GetShaderLocation(sShader, "emissiveMap")   -- SHADER_LOC_MAP_EMISSION
+   xt3d_ShaderSetLocation sShader, 12, xt3d_GetShaderLocation(sShader, "albedoColor")   -- SHADER_LOC_COLOR_DIFFUSE
+   put xt3d_GetShaderLocation(sShader, "viewPos") into sViewLoc
+   xt3d_ShaderSetLocation sShader, 11, sViewLoc   -- SHADER_LOC_VECTOR_VIEW
+   xt3d_SetShaderValueInt sShader, xt3d_GetShaderLocation(sShader, "numOfLights"), kMaxLights
+   -- ambient: colour 26,32,135 normalized, intensity 0.02
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "ambientColor"), 3, 26/255, 32/255, 135/255, 0
+   xt3d_SetShaderValueFloats sShader, xt3d_GetShaderLocation(sShader, "ambient"), 1, 0.02, 0, 0, 0
+   put xt3d_GetShaderLocation(sShader, "metallicValue") into sMetalLoc
+   put xt3d_GetShaderLocation(sShader, "roughnessValue") into sRoughLoc
+   put xt3d_GetShaderLocation(sShader, "emissivePower") into sEmPowerLoc
+   put xt3d_GetShaderLocation(sShader, "emissiveColor") into sEmColorLoc
+   put xt3d_GetShaderLocation(sShader, "tiling") into sTilingLoc
+
+   -- the car: map types 0 albedo, 1 metalness, 2 normal, 3 roughness, 4 occlusion, 5 emission
+   put xt3d_LoadModel(xtExResource("models/old_car_new.glb")) into sCar
+   xt3d_ModelSetMaterialShader sCar, 0, sShader
+   xt3d_ModelSetMaterialColor sCar, 0, 0, 255,255,255,255   -- WHITE
+   xt3d_ModelSetMaterialValue sCar, 0, 1, 1
+   xt3d_ModelSetMaterialValue sCar, 0, 3, 0
+   xt3d_ModelSetMaterialValue sCar, 0, 4, 1
+   xt3d_ModelSetMaterialColor sCar, 0, 5, 255,162,0,255
+   xt3d_ModelSetMaterialTexture sCar, 0, 0, xt3d_LoadTexture(xtExResource("old_car_d.png"))
+   xt3d_ModelSetMaterialTexture sCar, 0, 1, xt3d_LoadTexture(xtExResource("old_car_mra.png"))
+   xt3d_ModelSetMaterialTexture sCar, 0, 2, xt3d_LoadTexture(xtExResource("old_car_n.png"))
+   xt3d_ModelSetMaterialTexture sCar, 0, 5, xt3d_LoadTexture(xtExResource("old_car_e.png"))
+   -- the floor
+   put xt3d_LoadModel(xtExResource("models/plane.glb")) into sFloor
+   xt3d_ModelSetMaterialShader sFloor, 0, sShader
+   xt3d_ModelSetMaterialColor sFloor, 0, 0, 255,255,255,255
+   xt3d_ModelSetMaterialValue sFloor, 0, 1, 0.8
+   xt3d_ModelSetMaterialValue sFloor, 0, 3, 0.1
+   xt3d_ModelSetMaterialValue sFloor, 0, 4, 1
+   xt3d_ModelSetMaterialColor sFloor, 0, 5, 0,0,0,255   -- BLACK
+   xt3d_ModelSetMaterialTexture sFloor, 0, 0, xt3d_LoadTexture(xtExResource("road_a.png"))
+   xt3d_ModelSetMaterialTexture sFloor, 0, 1, xt3d_LoadTexture(xtExResource("road_mra.png"))
+   xt3d_ModelSetMaterialTexture sFloor, 0, 2, xt3d_LoadTexture(xtExResource("road_n.png"))
+
+   put empty into sPbr
+   xtExLightCreate 1, "-1,1,-2", "253,249,0,255", 4     -- LIGHT_POINT, YELLOW
+   xtExLightCreate 2, "2,1,1", "0,228,48,255", 3.3       -- GREEN
+   xtExLightCreate 3, "-2,1,1", "230,41,55,255", 8.3     -- RED
+   xtExLightCreate 4, "1,1,-2", "0,121,241,255", 2       -- BLUE
+   xt3d_SetShaderValueInt sShader, xt3d_GetShaderLocation(sShader, "useTexAlbedo"), 1
+   xt3d_SetShaderValueInt sShader, xt3d_GetShaderLocation(sShader, "useTexNormal"), 1
+   xt3d_SetShaderValueInt sShader, xt3d_GetShaderLocation(sShader, "useTexMRA"), 1
+   xt3d_SetShaderValueInt sShader, xt3d_GetShaderLocation(sShader, "useTexEmissive"), 1
+end xtExSetup
+
+-- CreateLight of this example (lights[n - 1] in the shader; a point light aimed at 0,0,0)
+command xtExLightCreate n, pPos, pColor, pIntensity
+   local tName
+   put "lights[" & n - 1 & "]." into tName
+   put true into sPbr[n]["enabled"]
+   put pPos into sPbr[n]["position"]
+   put pColor into sPbr[n]["color"]
+   put pIntensity into sPbr[n]["intensity"]
+   put xt3d_GetShaderLocation(sShader, tName & "enabled") into sPbr[n]["enabledLoc"]
+   put xt3d_GetShaderLocation(sShader, tName & "type") into sPbr[n]["typeLoc"]
+   put xt3d_GetShaderLocation(sShader, tName & "position") into sPbr[n]["positionLoc"]
+   put xt3d_GetShaderLocation(sShader, tName & "target") into sPbr[n]["targetLoc"]
+   put xt3d_GetShaderLocation(sShader, tName & "color") into sPbr[n]["colorLoc"]
+   put xt3d_GetShaderLocation(sShader, tName & "intensity") into sPbr[n]["intensityLoc"]
+   xtExLightUpdate n
+end xtExLightCreate
+
+-- UpdateLight
+command xtExLightUpdate n
+   local tP, tC
+   if sPbr[n]["enabled"] then
+      xt3d_SetShaderValueInt sShader, sPbr[n]["enabledLoc"], 1
+   else
+      xt3d_SetShaderValueInt sShader, sPbr[n]["enabledLoc"], 0
+   end if
+   xt3d_SetShaderValueInt sShader, sPbr[n]["typeLoc"], 1   -- LIGHT_POINT
+   put sPbr[n]["position"] into tP
+   xt3d_SetShaderValueFloats sShader, sPbr[n]["positionLoc"], 3, item 1 of tP, item 2 of tP, item 3 of tP, 0
+   xt3d_SetShaderValueFloats sShader, sPbr[n]["targetLoc"], 3, 0, 0, 0, 0
+   put sPbr[n]["color"] into tC
+   xt3d_SetShaderValueFloats sShader, sPbr[n]["colorLoc"], 4, item 1 of tC / 255, item 2 of tC / 255, item 3 of tC / 255, item 4 of tC / 255
+   xt3d_SetShaderValueFloats sShader, sPbr[n]["intensityLoc"], 1, sPbr[n]["intensity"], 0, 0, 0
+end xtExLightUpdate
+
+on xtExUpdate
+   local tCam, i
+   xt3d_UpdateCamera sCamera, kOrbital
+   put xt3d_CameraGet(sCamera) into tCam
+   xt3d_SetShaderValueFloats sShader, sViewLoc, 3, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0
+   if xt3d_IsKeyPressed(49) then put not sPbr[3]["enabled"] into sPbr[3]["enabled"]   -- KEY_ONE: red
+   if xt3d_IsKeyPressed(50) then put not sPbr[2]["enabled"] into sPbr[2]["enabled"]   -- KEY_TWO: green
+   if xt3d_IsKeyPressed(51) then put not sPbr[4]["enabled"] into sPbr[4]["enabled"]   -- KEY_THREE: blue
+   if xt3d_IsKeyPressed(52) then put not sPbr[1]["enabled"] into sPbr[1]["enabled"]   -- KEY_FOUR: yellow
+   repeat with i = 1 to kMaxLights
+      xtExLightUpdate i
+   end repeat
+end xtExUpdate
+
+on xtExDraw
+   local i, tP, tC
+   xt3d_ClearBackground 0,0,0,255   -- BLACK
+   xt3d_BeginMode3D sCamera
+   -- the floor: tiling 0.5, emission black, metalness 0.8, roughness 0.1 (its material map values)
+   xt3d_SetShaderValueFloats sShader, sTilingLoc, 2, 0.5, 0.5, 0, 0
+   xt3d_SetShaderValueFloats sShader, sEmColorLoc, 4, 0, 0, 0, 1
+   xt3d_SetShaderValueFloats sShader, sMetalLoc, 1, 0.8, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, sRoughLoc, 1, 0.1, 0, 0, 0
+   xt3d_DrawModel sFloor, 0, 0, 0, 5, 255,255,255,255
+   -- the car: emission 255,162,0 at power 0.01, metalness 1, roughness 0
+   xt3d_SetShaderValueFloats sShader, sTilingLoc, 2, 0.5, 0.5, 0, 0
+   xt3d_SetShaderValueFloats sShader, sEmColorLoc, 4, 1, 162/255, 0, 1
+   xt3d_SetShaderValueFloats sShader, sEmPowerLoc, 1, 0.01, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, sMetalLoc, 1, 1, 0, 0, 0
+   xt3d_SetShaderValueFloats sShader, sRoughLoc, 1, 0, 0, 0, 0
+   xt3d_DrawModel sCar, 0, 0, 0, 0.25, 255,255,255,255
+   repeat with i = 1 to kMaxLights
+      put sPbr[i]["position"] into tP
+      put sPbr[i]["color"] into tC
+      if sPbr[i]["enabled"] then
+         xt3d_DrawSphereEx item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 8, 8, item 1 of tC, item 2 of tC, item 3 of tC, 255
+      else
+         xt3d_DrawSphereWires item 1 of tP, item 2 of tP, item 3 of tP, 0.2, 8, 8, item 1 of tC, item 2 of tC, item 3 of tC, 76   -- ColorAlpha(color, 0.3)
+      end if
+   end repeat
+   xt3d_EndMode3D
+   xt3d_DrawText "Toggle lights: [1][2][3][4]", 10, 40, 20, 200,200,200,255   -- LIGHTGRAY
+   xt3d_DrawText "(c) Old Rusty Car model by Renafox (https://skfb.ly/LxRy)", 800 - 320, 450 - 20, 10, 200,200,200,255
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   -- the shared PBR shader is unloaded once, by itself: the models get the default shader back first
+   if sCar > 0 then
+      xt3d_ModelSetMaterialShader sCar, 0, sDefault
+      xt3d_UnloadModel sCar
+   end if
+   if sFloor > 0 then
+      xt3d_ModelSetMaterialShader sFloor, 0, sDefault
+      xt3d_UnloadModel sFloor
+   end if
+   if sShader > 0 then xt3d_UnloadShader sShader
+   if sDefault > 0 then xt3d_UnloadShader sDefault
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sCar
+   put 0 into sFloor
+   put 0 into sShader
+   put 0 into sDefault
+   put 0 into sCamera
+end xtExFree

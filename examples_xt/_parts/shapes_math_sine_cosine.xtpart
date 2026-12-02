@@ -1,0 +1,141 @@
+name: shapes_math_sine_cosine
+shows: an angle going round the unit circle with its sine, cosine, tangent and cotangent drawn as lines, and the sine and cosine waves (DrawSplineLinear from a point list).
+keys: mouse drags the Angle slider; Pause stops the angle.
+---
+constant kWavePoints = 36
+
+local sSinePoints, sCosPoints, sCX, sCY, sRadius, sAngle, sPause
+
+on xtExSetup
+   local i, t, tA, tSX, tSY, tSW, tSH
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - math sine cosine (xTalk)"
+   xt3d_ClearWindowState 128
+   put 800 / 2 - 30 into sCX
+   put 450 / 2 into sCY
+   put 130 into sRadius
+   put 0 into sAngle
+   put false into sPause
+   -- the wave graph's box (raylib's start rectangle) and its two point lists, x,y one after another
+   put 20 into tSX
+   put 450 - 120 into tSY
+   put 200 into tSW
+   put 100 into tSH
+   put empty into sSinePoints
+   put empty into sCosPoints
+   repeat with i = 0 to kWavePoints - 1
+      put i / (kWavePoints - 1) into t
+      put t * 2 * pi into tA
+      put tSX + t * tSW & "," & tSY + tSH / 2 - sin(tA) * tSH / 2 & "," after sSinePoints
+      put tSX + t * tSW & "," & tSY + tSH / 2 - cos(tA) * tSH / 2 & "," after sCosPoints
+   end repeat
+   delete char -1 of sSinePoints
+   delete char -1 of sCosPoints
+end xtExSetup
+
+on xtExUpdate
+   if not sPause then add 1 to sAngle
+   if sAngle >= 360 then subtract 360 from sAngle   -- Wrap(angle, 0, 360)
+   if sAngle < 0 then add 360 to sAngle
+end xtExUpdate
+
+-- raylib's TextFormat("%.2f")
+function xtExF2 pN
+   return format("%.2f", pN)
+end xtExF2
+
+on xtExDraw
+   local tRad, tCos, tSin, tPX, tPY, tTan, tCot, tTX, tTY, tKX, tKY, tMinY, tMaxY, tMinX, tMaxX, tDeg, tWX, tSX, tSY, tSW, tSH
+   put textEncode(numToCodepoint(176), "UTF-8") into tDeg   -- the degree sign, as UTF-8 for raylib
+   put sAngle * pi / 180 into tRad
+   put cos(tRad) into tCos
+   put sin(tRad) into tSin
+   put sCX + tCos * sRadius into tPX
+   put sCY - tSin * sRadius into tPY
+   put sCX - sRadius into tMinX
+   put sCY - sRadius into tMinY
+   put sCX + sRadius into tMaxX
+   put sCY + sRadius into tMaxY
+   put max(-10, min(10, tan(tRad))) into tTan   -- Clamp(tanf(angle), -10, 10)
+   put 0 into tCot
+   if abs(tTan) > 0.001 then put max(-sRadius, min(sRadius, 1 / tTan)) into tCot
+   put sCX + sRadius into tTX
+   put sCY - tTan * sRadius into tTY
+   put sCX + tCot * sRadius into tKX
+   put sCY - sRadius into tKY
+   put 20 into tSX
+   put 450 - 120 into tSY
+   put 200 into tSW
+   put 100 into tSH
+
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   -- cotangent (orange)
+   xt3d_DrawLineEx sCX, tMinY, tKX, tMinY, 2, 255,161,0,255
+   xt3d_DrawLineDashed sCX, sCY, tKX, tKY, 10, 4, 255,161,0,255
+   -- side background
+   xt3d_DrawLine 580, 0, 580, xt3d_GetScreenHeight(), 218,218,218,255
+   xt3d_DrawRectangle 580, 0, xt3d_GetScreenWidth(), xt3d_GetScreenHeight(), 232,232,232,255
+   -- base circle and axes
+   xt3d_DrawCircleLinesV sCX, sCY, sRadius, 130,130,130,255   -- GRAY
+   xt3d_DrawLineEx sCX, tMinY, sCX, tMaxY, 1, 130,130,130,255
+   xt3d_DrawLineEx tMinX, sCY, tMaxX, sCY, 1, 130,130,130,255
+   -- wave graph axes and labels
+   xt3d_DrawLineEx tSX, tSY, tSX, tSY + tSH, 2, 130,130,130,255
+   xt3d_DrawLineEx tSX + tSW, tSY, tSX + tSW, tSY + tSH, 2, 130,130,130,255
+   xt3d_DrawLineEx tSX, tSY + tSH / 2, tSX + tSW, tSY + tSH / 2, 2, 130,130,130,255
+   xt3d_DrawText "1", tSX - 8, tSY, 6, 130,130,130,255
+   xt3d_DrawText "0", tSX - 8, tSY + tSH / 2 - 6, 6, 130,130,130,255
+   xt3d_DrawText "-1", tSX - 12, tSY + tSH - 8, 6, 130,130,130,255
+   xt3d_DrawText "0", tSX - 2, tSY + tSH + 4, 6, 130,130,130,255
+   xt3d_DrawText "360", tSX + tSW - 8, tSY + tSH + 4, 6, 130,130,130,255
+   put tSX + (sAngle / 360) * tSW into tWX
+   -- sine (red, up and down)
+   xt3d_DrawLineEx sCX, sCY, sCX, tPY, 2, 230,41,55,255
+   xt3d_DrawLineDashed tPX, sCY, tPX, tPY, 10, 4, 230,41,55,255
+   xt3d_DrawText "Sine " & xtExF2(tSin), 640, 190, 6, 230,41,55,255
+   xt3d_DrawCircleV tWX, tSY + (1 - tSin) * tSH / 2, 4, 230,41,55,255
+   xt3d_DrawSplineLinear sSinePoints, 1, 230,41,55,255
+   -- cosine (blue, across)
+   xt3d_DrawLineEx sCX, sCY, tPX, sCY, 2, 0,121,241,255
+   xt3d_DrawLineDashed sCX, tPY, tPX, tPY, 10, 4, 0,121,241,255
+   xt3d_DrawText "Cosine " & xtExF2(tCos), 640, 210, 6, 0,121,241,255
+   xt3d_DrawCircleV tWX, tSY + (1 - tCos) * tSH / 2, 4, 0,121,241,255
+   xt3d_DrawSplineLinear sCosPoints, 1, 0,121,241,255
+   -- tangent (purple)
+   xt3d_DrawLineEx tMaxX, sCY, tMaxX, tTY, 2, 200,122,255,255
+   xt3d_DrawLineDashed sCX, sCY, tTX, tTY, 10, 4, 200,122,255,255
+   xt3d_DrawText "Tangent " & xtExF2(tTan), 640, 230, 6, 200,122,255,255
+   xt3d_DrawText "Cotangent " & xtExF2(tCot), 640, 250, 6, 255,161,0,255
+   -- complementary (beige), supplementary (dark blue), explementary (pink) angles
+   xt3d_DrawCircleSectorLines sCX, sCY, sRadius * 0.6, -sAngle, -90, 36, 211,176,131,255
+   xt3d_DrawText "Complementary  " & round(90 - sAngle) & tDeg, 640, 150, 6, 211,176,131,255
+   xt3d_DrawCircleSectorLines sCX, sCY, sRadius * 0.5, -sAngle, -180, 36, 0,82,172,255
+   xt3d_DrawText "Supplementary  " & round(180 - sAngle) & tDeg, 640, 130, 6, 0,82,172,255
+   xt3d_DrawCircleSectorLines sCX, sCY, sRadius * 0.4, -sAngle, -360, 36, 255,109,194,255
+   xt3d_DrawText "Explementary  " & round(360 - sAngle) & tDeg, 640, 170, 6, 255,109,194,255
+   -- the angle: arc (lime), radius and end point (black)
+   xt3d_DrawCircleSectorLines sCX, sCY, sRadius * 0.7, -sAngle, 0, 36, 0,158,47,255
+   xt3d_DrawLineEx sCX, sCY, tPX, tPY, 2, 0,0,0,255
+   xt3d_DrawCircleV tPX, tPY, 4, 0,0,0,255
+   -- the controls
+   xtGuiSetLabelColor "130,130,130,255"
+   if xtExToggle(640, 70, 120, 20, "Pause", sPause) then put not sPause into sPause
+   xtGuiSetLabelColor "0,158,47,255"
+   xtGuiSliderBar 640, 40, 120, 20, "Angle", round(sAngle) & tDeg, sAngle, 0, 360
+   xtGuiGroupBox 620, 110, 140, 170, "Angle Values"
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+-- raygui's GuiToggle: true the frame it is clicked (let go over it); drawn pressed while pActive
+function xtExToggle pX, pY, pW, pH, pText, pActive
+   local tState, tClicked
+   put xtGuiState(pX, pY, pW, pH) into tState
+   put tState is among the items of "1,2" and xt3d_IsMouseButtonReleased(0) into tClicked
+   if pActive and tState is 0 then put 2 into tState
+   xtGuiRect pX, pY, pW, pH, 2, xtGuiColor("border", tState), xtGuiColor("base", tState)
+   xtGuiText pText, pX, pY, pW, pH, "center", xtGuiColor("text", tState)
+   return tClicked
+end xtExToggle
+
+on xtExFree
+end xtExFree

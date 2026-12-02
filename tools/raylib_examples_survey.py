@@ -53,7 +53,13 @@ LIVECODE_DOES = {
     'UpdateTextureRec': 'xt3d_UpdateTextureRec (bytes) / RecFromImage', 'LoadImageAnim': 'xt3d_LoadImageAnim (image,frames)',
     'ImageKernelConvolution': 'xt3d_ImageKernelConvolution (number list)',
     # round 6 (1 Dec): mesh arrays as number lists
-    'UploadMesh': 'xt3d_MeshFromArrays (number lists)', 'DrawTriangleFan': 'xt3d_rlBegin RL_QUADS + xt3d_rlVertexList (as raylib draws it)',
+    'UploadMesh': 'xt3d_MeshFromArrays (number lists)',
+    # round 8 (1 Dec): point lists, hashes, Base64, instancing: helpers of raylib's own names
+    **{n: 'xt3d_%s (number list x,y,...)' % n for n in ('DrawSplineLinear', 'DrawSplineBasis', 'DrawSplineCatmullRom',
+       'DrawSplineBezierQuadratic', 'DrawSplineBezierCubic', 'DrawLineStrip', 'DrawTriangleFan', 'DrawTriangleStrip')},
+    **{n: 'xt3d_%s (bytes in)' % n for n in ('ComputeCRC32', 'ComputeMD5', 'ComputeSHA1', 'ComputeSHA256', 'EncodeDataBase64')},
+    'DecodeDataBase64': 'xt3d_DecodeDataBase64 (bytes out)', 'MemFree': '-',
+    'DrawMeshInstanced': 'xt3d_DrawMeshInstanced (a transform set from xt3d_LoadTransforms)',
     # round 7 (1 Dec): dropped files as lines
     'LoadDroppedFiles': 'xt3d_LoadDroppedFiles (paths as lines)', 'UnloadDroppedFiles': '-',
 }
@@ -71,9 +77,9 @@ FIELDS = [  # (regex on the code, label, verdict)
     (r'\.(?:glyphs|recs)\b', 'font glyphs / recs (FontGlyph)', 'ok'),
     (r'\.baseSize\b', 'font.baseSize (FontInfo)', 'ok'),
     (r'\b(?:image|img|im|screen|canvas|pixels)\w*\.data\b|\(\s*Color\s*\*\s*\)', 'image pixel data (bytes: LoadImageColors, ImageFromBytes, UpdateTexture)', 'ok'),
-    (r'\.maps\s*\[[^\]]*\]\s*\.value\b', 'material map value', 'missing'),
+    (r'\.maps\s*\[[^\]]*\]\s*\.value\b', 'material map value (ModelSetMaterialValue)', 'ok'),
     (r'\.(?:bones|framePoses|bindPose)\b', 'skeleton bones / poses', 'missing'),
-    (r'\.looping\b', 'music.looping', 'missing'),
+    (r'\.looping\b', 'music.looping (MusicSetLooping)', 'ok'),
     (r'\.(?:stream|sampleRate|sampleSize|channels|frameCount)\b', 'audio stream fields', 'missing'),
     (r'\.materials\s*\[[^\]]*\]\s*\.shader\b|\.shader\s*=', 'material shader (ModelSetMaterialShader)', 'ok'),
     (r'\.maps\s*\[[^\]]*\]\s*\.(?:texture|color)\b', 'material map texture/colour (ModelSetMaterialTexture/Color)', 'ok'),

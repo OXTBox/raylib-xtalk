@@ -1,0 +1,92 @@
+name: shaders_mesh_instancing
+shows: 10000 red cubes, each turned and placed at random, drawn in one call (DrawMeshInstanced with a transform set made once by LoadTransforms) through a lighting shader; two blue cubes drawn the usual way; the camera circles.
+keys: none.
+---
+constant kInstances = 10000
+constant kOrbital = 2   -- CAMERA_ORBITAL
+
+local sCamera, sMesh, sShader, sMatInst, sMatDefault, sTransforms, sViewLoc
+
+on xtExSetup
+   local tAmbient
+   xt3d_InitWindow 800, 450, "raylib [shaders] example - mesh instancing (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_CameraCreate(-125, 125, -125, 0, 0, 0, 0, 1, 0, 45, 0) into sCamera
+   put xt3d_GenMeshCube(1, 1, 1) into sMesh
+   -- the transforms, worked out once: a random turn, then a random place (MatrixMultiply(rotation, translation))
+   put xt3d_LoadTransforms(xtExRandomTransforms(kInstances)) into sTransforms
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/lighting_instancing.vs"), xtExResource("shaders/glsl330/lighting.fs")) into sShader
+   xt3d_ShaderSetLocation sShader, 6, xt3d_GetShaderLocation(sShader, "mvp")   -- SHADER_LOC_MATRIX_MVP
+   put xt3d_GetShaderLocation(sShader, "viewPos") into sViewLoc
+   xt3d_ShaderSetLocation sShader, 11, sViewLoc   -- SHADER_LOC_VECTOR_VIEW
+   put xt3d_GetShaderLocation(sShader, "ambient") into tAmbient
+   xt3d_SetShaderValueFloats sShader, tAmbient, 4, 0.2, 0.2, 0.2, 1
+   xtLightsReset
+   get xtLightCreate(0, "50,50,0", "0,0,0", "255,255,255,255", sShader)   -- LIGHT_DIRECTIONAL, WHITE
+   -- the instancing material: the lighting shader, RED
+   put xt3d_LoadMaterialDefault() into sMatInst
+   xt3d_MaterialSetShader sMatInst, sShader
+   xt3d_MaterialSetColor sMatInst, 0, 230,41,55,255   -- MATERIAL_MAP_DIFFUSE
+   -- the default material (raylib's own shader): BLUE
+   put xt3d_LoadMaterialDefault() into sMatDefault
+   xt3d_MaterialSetColor sMatDefault, 0, 0,121,241,255
+end xtExSetup
+
+-- n matrices as one number list, 16 numbers each in raylib's field order m0..m15:
+-- raymath's MatrixRotate(axis, angle) with its m12, m13, m14 set to the place (that is MatrixMultiply(rotation, translation))
+function xtExRandomTransforms n
+   local i, tOut, tX, tY, tZ, tTX, tTY, tTZ, tLen, tA, s, c, t
+   repeat with i = 1 to n
+      put xt3d_GetRandomValue(-50, 50) into tTX
+      put xt3d_GetRandomValue(-50, 50) into tTY
+      put xt3d_GetRandomValue(-50, 50) into tTZ
+      put xt3d_GetRandomValue(0, 360) into tX
+      put xt3d_GetRandomValue(0, 360) into tY
+      put xt3d_GetRandomValue(0, 360) into tZ
+      put sqrt(tX * tX + tY * tY + tZ * tZ) into tLen   -- Vector3Normalize
+      if tLen > 0 then
+         put tX / tLen into tX
+         put tY / tLen into tY
+         put tZ / tLen into tZ
+      end if
+      put xt3d_GetRandomValue(0, 180) * pi / 180 into tA
+      put sin(tA) into s
+      put cos(tA) into c
+      put 1 - c into t
+      put tX * tX * t + c & "," & tY * tX * t + tZ * s & "," & tZ * tX * t - tY * s & ",0," & \
+            tX * tY * t - tZ * s & "," & tY * tY * t + c & "," & tZ * tY * t + tX * s & ",0," & \
+            tX * tZ * t + tY * s & "," & tY * tZ * t - tX * s & "," & tZ * tZ * t + c & ",0," & \
+            tTX & "," & tTY & "," & tTZ & ",1" & cr after tOut
+   end repeat
+   return tOut
+end xtExRandomTransforms
+
+on xtExUpdate
+   local tCam
+   xt3d_UpdateCamera sCamera, kOrbital
+   put xt3d_CameraGet(sCamera) into tCam
+   xt3d_SetShaderValueFloats sShader, sViewLoc, 3, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0
+end xtExUpdate
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_BeginMode3D sCamera
+   xt3d_DrawMesh sMesh, sMatDefault, 1,0,0,0, 0,1,0,0, 0,0,1,0, -10,0,0,1   -- MatrixTranslate(-10, 0, 0)
+   xt3d_DrawMeshInstanced sMesh, sMatInst, sTransforms, kInstances
+   xt3d_DrawMesh sMesh, sMatDefault, 1,0,0,0, 0,1,0,0, 0,0,1,0, 10,0,0,1   -- MatrixTranslate(10, 0, 0)
+   xt3d_EndMode3D
+   xt3d_DrawFPS 10, 10
+end xtExDraw
+
+on xtExFree
+   if sTransforms > 0 then xt3d_UnloadTransforms sTransforms
+   if sMatInst > 0 then xt3d_UnloadMaterial sMatInst   -- also unloads the instancing shader
+   if sMatDefault > 0 then xt3d_UnloadMaterial sMatDefault
+   if sMesh > 0 then xt3d_UnloadMesh sMesh
+   if sCamera > 0 then xt3d_CameraFree sCamera
+   put 0 into sTransforms
+   put 0 into sMatInst
+   put 0 into sMatDefault
+   put 0 into sMesh
+   put 0 into sCamera
+end xtExFree
