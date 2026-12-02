@@ -3,6 +3,84 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec.  START HERE section added 2 Dec evening (round 11 merged + pushed). Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
+## Round 12: PLAN ONLY (2 Dec), nothing built; waits for his "go"
+
+His word (2 Dec): "plan the round for those four". The four of the 7 left that cost one rebuild together:
+core_custom_logging, core_screen_recording, core_vr_simulator, others/gl_scissor_shapes. After it: **224 of 227**.
+Left after that: shaders_rlgl_compute (OpenGL 4.3 build), raylib_opengl_interop, rlgl_standalone.
+
+**In plain words for him:** 12 new bridge calls, one rebuild (`build.bat` should then say **exports 697** = 685 + 12),
+then four examples to look at: a log shown in the window, a GIF you record with Ctrl+R, a two-eye VR view you walk
+through, and two shapes cut out of colour.
+
+Same pattern as round 11: branch `bridge-calls-12` here AND in `xtalk_py`; C at the end of `xt3d_shim.c`, `EXTRA`
+entries in `gen_xt3d.py`, twins at the end of `xtalk_py/xtalk/xt3d/helpers.py`; gcc syntax check, MSVC test build
+(`C:\xt3d\msvc_test_r12`, expect 697 exports, no warnings), lc-run of the .lcb against it (memory: lcb-lcrun-test),
+golden lines for his DLL; then the examples, check_examples_xt, hidden Python runs with pictures, plan rows + README.
+
+### 1. core / core_custom_logging (2 calls)
+- `xt3d_TraceLogCapture on` (v, b): starts/stops collecting raylib's log lines. Works BEFORE InitWindow (the C sets its
+  callback first, to catch the start-up lines; the example calls it first in xtExSetup).
+- `xt3d_TraceLogLines()` (s): the lines collected since the last call, one per line as `level<TAB>text`, then emptied.
+- raylib has ONE callback slot and `xt3d_SetTraceLogFile` holds it now: one shared callback feeds both the file and
+  the collector, installed while either is on. It formats with `vsnprintf` and needs `va_copy` (it formats twice).
+- Its own ring buffer (200 lines x 255 chars, oldest dropped, a count of dropped lines kept), never `xt_set`'s result
+  buffer: TraceLog fires inside other xt3d calls, which may be filling that buffer.
+- The example: xTalk adds the time stamp and `[INFO] : ` like the C's CustomTraceLog. LiveCode has no console, so the
+  lines are DRAWN in the raylib window (the last 14 under the C's hint text) and put in the Message Box too: marked as
+  ours. `xtExFree` turns capture off (after CloseWindow's lines, so those are seen once in the Message Box).
+- Python twin: raylib hands the callback a C va_list. Try formatting it with libc `vsnprintf` through cffi first;
+  if that fails, the twin collects the level and the UNformatted text (`%s` left in) and says so in its header note.
+
+### 2. core / core_screen_recording (3 calls + msf_gif.h)
+- `msf_gif.h` (MIT or public domain, by its header) copied beside the shim from LIB_BIN's raylib examples folder;
+  `build.bat` copies only `xt3d_shim.c` and `xt3d_generated.inc` to the work folder now, so `msf_gif.h` joins that list.
+  The shim defines `MSF_GIF_IMPL` once.
+- `xt3d_GifBegin()` (b): starts a recording at the render size (`GetRenderWidth/Height`, which is exactly the size
+  `LoadImageFromScreen` reads, checked in rtextures.c). False with no window or one already recording.
+- `xt3d_GifFrame centiseconds` (b): grabs the screen and adds it. If the render size changed since GifBegin
+  (resize, monitor move), the frame is skipped and it answers false: msf_gif trusts the size it began with.
+- `xt3d_GifEnd(fileName)` (i): writes the GIF (empty name: throws it away), answers the bytes written (-1 on failure).
+  Pixels never pass through xTalk.
+- Differences, marked in the header: the C saves beside the program (`GetApplicationDirectory`, which under LiveCode
+  is LiveCode's own folder); ours saves to Documents and draws the path on screen. The C's frame delay works out to 0
+  centiseconds (integer division); ours gives 8 (5 frames at 60 fps), so the GIF plays at the real speed. The C's
+  "GIF RECORDING" blink is commented out in raylib; ours shows it (it is the only sign recording is on).
+- Order in the frame: grab before BeginDrawing as the C does (it reads the last frame shown).
+- Python twin: no msf_gif and no Pillow (packages need his OK), so a small GIF writer of our own in the standard
+  library (a 6x7x6 colour cube + LZW), checked by reading its file back: slow, but a hidden run only grabs every 6th frame.
+
+### 3. core / core_vr_simulator (4 calls; EndVrStereoMode is already wrapped)
+- `xt3d_LoadVrStereoConfig(hRes, vRes, hScreenSize, vScreenSize, eyeToScreen, lensSeparation, ipd, k0, k1, k2, k3,
+  ca0, ca1, ca2, ca3)` (h): the device as 15 numbers; the config is kept in the shim (a small table, like the
+  automation lists).
+- `xt3d_VrStereoConfigInfo(config)` (s): leftLensCenter, rightLensCenter, leftScreenCenter, rightScreenCenter, scale,
+  scaleIn as 12 numbers, so xTalk sets the distortion shader's uniforms with `xt3d_SetShaderValueFloats` as the C does.
+- `xt3d_BeginVrStereoMode config`, `xt3d_UnloadVrStereoConfig config`.
+- `distortion.fs` (glsl330, raylib's shader, zlib) copied to `examples_xt/core/resources/shaders/glsl330/`.
+- Mouse: DisableCursor + first-person camera, like the other first-person examples; Esc ends it and frees the cursor.
+- Python twin: pyray has all four. The lowest-risk of the four.
+
+### 4. others / gl_scissor_shapes (3 calls)
+- raylib's `BeginScissorMode` clips to a rectangle; this clips to any shape with the stencil buffer. The C passes a
+  draw function; ours splits it into three flat calls, the mask drawn in xTalk between the first two:
+  `xt3d_BeginStencilMask` (flush, clear stencil, colour writes off, every pixel drawn marks 1),
+  `xt3d_BeginStencilClip` (flush, colour back on, draw only where marked), `xt3d_EndStencilClip` (flush, stencil off).
+- Five GL 1.1 calls (glClear, glEnable/glDisable, glStencilMask, glStencilFunc, glStencilOp); `opengl32.lib` is
+  already linked. No `windows.h` (it clashes with raylib): the example's APIENTRY/WINGDIAPI defines before
+  `<GL/gl.h>`, so the WSL gcc check still passes.
+- Stencil exists only on the window's own framebuffer (GLFW gives 8 bits by default), not in raylib render textures:
+  said in the helpers' text, and no clipping when drawing into an image (the bench path).
+- Python twin: the same GL calls through ctypes on the system OpenGL (libGL in WSL, opengl32 on Windows). Probed
+  2 Dec in a hidden Python raylib window: a circle mask kept blue inside and white outside: it works.
+
+### What will and will not be checked
+- Here: gcc syntax, MSVC test build + export count, lc-run of every new call (log lines collected before and after
+  a hidden window opens; a 3-frame GIF written and its header read back; a VR config's 12 numbers against Python's
+  pyray; stencil calls run without error), the 4 examples compiled in 9.6.3 and run hidden in Python with pictures.
+- Not here: his rebuild, the real LiveCode window (stencil on his NVIDIA driver, the GIF opened in a viewer, the VR
+  view's look with the mouse captured).
+
 ## START HERE (2 Dec, later): the 11 hardware examples BUILT, no rebuild; 220 of 227; TRIED, MERGED + PUSHED
 
 **Outcome (2 Dec):** he tried them on Windows: "everything i could test worked". His Examples browser fix (the stack
