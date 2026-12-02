@@ -128,8 +128,6 @@ XT3D_API bool xt3d_IsFileDropped(void) { if (!IsWindowReady()) { return false; }
 XT3D_API unsigned int xt3d_GetDirectoryFileCount(const char *dirPath) { return GetDirectoryFileCount(dirPath); }
 XT3D_API unsigned int xt3d_GetDirectoryFileCountEx(const char *basePath, const char *filter, bool scanSubdirs) { return GetDirectoryFileCountEx(basePath, filter, scanSubdirs); }
 XT3D_API void xt3d_SetAutomationEventBaseFrame(int frame) { if (!IsWindowReady()) { return; } SetAutomationEventBaseFrame(frame); }
-XT3D_API void xt3d_StartAutomationEventRecording(void) { if (!IsWindowReady()) { return; } StartAutomationEventRecording(); }
-XT3D_API void xt3d_StopAutomationEventRecording(void) { if (!IsWindowReady()) { return; } StopAutomationEventRecording(); }
 XT3D_API bool xt3d_IsKeyPressed(int key) { if (!IsWindowReady()) { return false; } return IsKeyPressed(key); }
 XT3D_API bool xt3d_IsKeyPressedRepeat(int key) { if (!IsWindowReady()) { return false; } return IsKeyPressedRepeat(key); }
 XT3D_API bool xt3d_IsKeyDown(int key) { if (!IsWindowReady()) { return false; } return IsKeyDown(key); }

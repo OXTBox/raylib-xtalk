@@ -222,6 +222,8 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | models/models_bone_socket | the green man holds a hat, sword and shield on "socket" bones that follow his animation | T/G, F/H, 1 2 3, mouse |
 | models/models_loading_m3d | an animated man from a Model 3D (.m3d) file; hold Space for his skeleton | Space, Left/Right |
 | models/models_animation_blend_custom | walk and attack at once: legs from one animation, upper body from the other, blended bone by bone | Space |
+| **round 10 (1 Dec): this one needs the round-10 bridge (automation events), so the rebuilt xt3d.dll** | | |
+| core/core_automation_events | a small platformer: record your keys (S), play them back (A); saved as automation.rae in LiveCode's temporary folder; drop a .rae to play it | arrows, Space, R, S, A, wheel, drop |
 
 ## Files (pictures, models, shaders)
 
