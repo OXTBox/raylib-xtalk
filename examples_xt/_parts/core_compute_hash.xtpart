@@ -1,0 +1,74 @@
+name: core_compute_hash
+shows: CRC32, MD5, SHA1 and SHA256 of a text, and its Base64 encoding, computed by raylib (ComputeCRC32, ComputeMD5, ComputeSHA1, ComputeSHA256, EncodeDataBase64). MD5 shows its four 32-bit words as raylib's example prints them, so the hex is not in the usual MD5 byte order.
+keys: click the text box to type a new text (Enter or a click outside ends it); the button computes the hashes.
+---
+local sText, sCRC, sMD5, sSHA1, sSHA256, sBase64, sCompute
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - compute hash (xTalk)"
+   xt3d_ClearWindowState 128
+   put "The quick brown fox jumps over the lazy dog." into sText
+   put empty into sCRC   -- raylib's NULL hashes: shown as 00000000
+   put empty into sMD5
+   put empty into sSHA1
+   put empty into sSHA256
+   put empty into sBase64
+   put false into sCompute
+end xtExSetup
+
+on xtExUpdate
+   local tData
+   if sCompute then
+      put textEncode(sText, "UTF-8") into tData   -- the text's bytes, as raylib's char array
+      put xt3d_EncodeDataBase64(tData) into sBase64
+      put xtExHex8(xt3d_ComputeCRC32(tData)) into sCRC
+      put xt3d_ComputeMD5(tData) into sMD5
+      put xt3d_ComputeSHA1(tData) into sSHA1
+      put xt3d_ComputeSHA256(tData) into sSHA256
+   end if
+end xtExUpdate
+
+-- TextFormat("%08X", n) of a 32-bit number
+function xtExHex8 pN
+   local tHex
+   put toUpper(baseConvert(pN, 10, 16)) into tHex
+   repeat while the number of chars of tHex < 8
+      put "0" before tHex
+   end repeat
+   return tHex
+end xtExHex8
+
+-- GuiTextBox with TEXTBOX TEXT_READONLY: drawn as a normal text box, never typed in
+command xtExReadOnlyBox pX, pY, pW, pH, pText
+   if pText is empty then put "00000000" into pText   -- GetDataAsHexText of NULL
+   xtGuiRect pX, pY, pW, pH, 1, xtGuiColor("border", 0), xtGuiColor("base", 0)
+   xtGuiText pText, pX + 4, pY, pW - 8, pH, "left", xtGuiColor("text", 0)
+end xtExReadOnlyBox
+
+on xtExDraw
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xtGuiSetTextSize 20
+   xtGuiLabel 40, 26, 720, 32, "INPUT DATA (TEXT):"
+   xtGuiSetTextSize 10
+   get xtGuiTextBox(40, 64, 720, 32, sText, 95)
+   put xtGuiButton(40, 64 + 40, 720, 32, "COMPUTE INPUT DATA HASHES") into sCompute
+   xtGuiSetTextSize 20
+   xtGuiLabel 40, 160, 720, 32, "INPUT DATA HASH VALUES:"
+   xtGuiSetTextSize 10
+   xtGuiLabel 40, 200, 120, 32, "CRC32 [32 bit]:"
+   xtExReadOnlyBox 40 + 120, 200, 720 - 120, 32, sCRC
+   xtGuiLabel 40, 200 + 36, 120, 32, "MD5 [128 bit]:"
+   xtExReadOnlyBox 40 + 120, 200 + 36, 720 - 120, 32, sMD5
+   xtGuiLabel 40, 200 + 36 * 2, 120, 32, "SHA1 [160 bit]:"
+   xtExReadOnlyBox 40 + 120, 200 + 36 * 2, 720 - 120, 32, sSHA1
+   xtGuiLabel 40, 200 + 36 * 3, 120, 32, "SHA256 [256 bit]:"
+   xtExReadOnlyBox 40 + 120, 200 + 36 * 3, 720 - 120, 32, sSHA256
+   -- GuiSetState(STATE_FOCUSED) for one label: the focused text colour
+   xtGuiText "BONUS - BAS64 ENCODED STRING:", 40, 200 + 36 * 5 - 30, 320, 32, "left", xtGuiColor("text", 1)
+   xtGuiLabel 40, 200 + 36 * 5, 120, 32, "BASE64 ENCODING:"
+   xtGuiRect 40 + 120, 200 + 36 * 5, 720 - 120, 32, 1, xtGuiColor("border", 0), xtGuiColor("base", 0)
+   xtGuiText sBase64, 40 + 120 + 4, 200 + 36 * 5, 720 - 120 - 8, 32, "left", xtGuiColor("text", 0)
+end xtExDraw
+
+on xtExFree
+end xtExFree

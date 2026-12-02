@@ -1,0 +1,157 @@
+name: shapes_splines_drawing
+shows: a spline through points you drag: linear, B-spline, Catmull-Rom or cubic Bezier (with two gold control points a segment), drawn by raylib's DrawSpline calls from a point list.
+keys: mouse drags a point (and the gold control points of the Bezier); right click adds a point at the end (up to 32); 1, 2, 3, 4 or the Spline type box pick the kind; the slider sets the thickness.
+---
+constant kMaxPoints = 32
+
+local sPts, sCount, sCS, sCE, sSel, sFocus, sSelCtl, sFocusCtl, sThick, sType, sHelpers
+
+on xtExSetup
+   local i
+   xt3d_SetConfigFlags 32   -- FLAG_MSAA_4X_HINT
+   xt3d_InitWindow 800, 450, "raylib [shapes] example - splines drawing (xTalk)"
+   xt3d_ClearWindowState 128
+   put "50,400" & cr & "160,220" & cr & "340,380" & cr & "520,60" & cr & "710,260" into sPts   -- one point a line
+   put 5 into sCount
+   -- control points of the Bezier: sCS[i] near point i, sCE[i] near point i + 1 (i from 1)
+   repeat with i = 1 to sCount - 1
+      xtExMakeControls i
+   end repeat
+   put 0 into sSel
+   put 0 into sFocus
+   put empty into sSelCtl   -- "s,3" / "e,3": a control point being dragged
+   put empty into sFocusCtl
+   put 8 into sThick
+   put 0 into sType   -- 0 linear, 1 B-spline, 2 Catmull-Rom, 3 Bezier
+   put true into sHelpers
+end xtExSetup
+
+command xtExMakeControls i
+   local tA, tB
+   put line i of sPts into tA
+   put line i + 1 of sPts into tB
+   put item 1 of tA + 50 & "," & item 2 of tA into sCS[i]
+   put item 1 of tB - 50 & "," & item 2 of tB into sCE[i]
+end xtExMakeControls
+
+-- CheckCollisionPointCircle
+function xtExNear pP, pQ, pR
+   return (item 1 of pP - item 1 of pQ) ^ 2 + (item 2 of pP - item 2 of pQ) ^ 2 <= pR * pR
+end xtExNear
+
+on xtExUpdate
+   local tMouse, i, tKind, tN
+   put xt3d_GetMousePosition() into tMouse
+   -- a new point at the end
+   if xt3d_IsMouseButtonPressed(1) and sCount < kMaxPoints then
+      put tMouse into line sCount + 1 of sPts
+      add 1 to sCount
+      xtExMakeControls sCount - 1
+   end if
+   -- point focus and selection
+   if sSel = 0 and (sType <> 3 or sSelCtl is empty) then
+      put 0 into sFocus
+      repeat with i = 1 to sCount
+         if xtExNear(tMouse, line i of sPts, 8) then
+            put i into sFocus
+            exit repeat
+         end if
+      end repeat
+      if xt3d_IsMouseButtonPressed(0) then put sFocus into sSel
+   end if
+   -- point movement
+   if sSel > 0 then
+      put tMouse into line sSel of sPts
+      if xt3d_IsMouseButtonReleased(0) then put 0 into sSel
+   end if
+   -- Bezier control points
+   if sType = 3 and sFocus = 0 then
+      if sSelCtl is empty then
+         put empty into sFocusCtl
+         repeat with i = 1 to sCount - 1
+            if xtExNear(tMouse, sCS[i], 6) then
+               put "s," & i into sFocusCtl
+               exit repeat
+            else if xtExNear(tMouse, sCE[i], 6) then
+               put "e," & i into sFocusCtl
+               exit repeat
+            end if
+         end repeat
+         if xt3d_IsMouseButtonPressed(0) then put sFocusCtl into sSelCtl
+      end if
+      if sSelCtl is not empty then
+         put item 1 of sSelCtl into tKind
+         put item 2 of sSelCtl into tN
+         if tKind is "s" then put tMouse into sCS[tN]
+         else put tMouse into sCE[tN]
+         if xt3d_IsMouseButtonReleased(0) then put empty into sSelCtl
+      end if
+   end if
+   if xt3d_IsKeyPressed(49) then put 0 into sType   -- KEY_ONE
+   else if xt3d_IsKeyPressed(50) then put 1 into sType
+   else if xt3d_IsKeyPressed(51) then put 2 into sType
+   else if xt3d_IsKeyPressed(52) then put 3 into sType
+   if xt3d_IsKeyPressed(49) or xt3d_IsKeyPressed(50) or xt3d_IsKeyPressed(51) then put empty into sSelCtl
+end xtExUpdate
+
+-- the points as one number list x,y,x,y...
+function xtExList pLines
+   replace cr with "," in pLines
+   return pLines
+end xtExList
+
+on xtExDraw
+   local i, tList, tP, tQ, tR, tC, tThick, tA, tB
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   put line 1 to sCount of sPts into tList
+   if sType = 0 then
+      xt3d_DrawSplineLinear xtExList(tList), sThick, 230,41,55,255   -- RED
+   else if sType = 1 then
+      xt3d_DrawSplineBasis xtExList(tList), sThick, 230,41,55,255
+   else if sType = 2 then
+      xt3d_DrawSplineCatmullRom xtExList(tList), sThick, 230,41,55,255
+   else
+      -- cubic Bezier: point, its two control points, next point... interleaved
+      put empty into tList
+      repeat with i = 1 to sCount - 1
+         put line i of sPts & cr & sCS[i] & cr & sCE[i] & cr after tList
+      end repeat
+      put line sCount of sPts after tList
+      xt3d_DrawSplineBezierCubic xtExList(tList), sThick, 230,41,55,255
+      repeat with i = 1 to sCount - 1
+         put sCS[i] into tA
+         put sCE[i] into tB
+         put line i of sPts into tP
+         put line i + 1 of sPts into tQ
+         xt3d_DrawCircleV item 1 of tA, item 2 of tA, 6, 255,203,0,255   -- GOLD
+         xt3d_DrawCircleV item 1 of tB, item 2 of tB, 6, 255,203,0,255
+         if sFocusCtl is ("s," & i) then xt3d_DrawCircleV item 1 of tA, item 2 of tA, 8, 0,228,48,255   -- GREEN
+         else if sFocusCtl is ("e," & i) then xt3d_DrawCircleV item 1 of tB, item 2 of tB, 8, 0,228,48,255
+         xt3d_DrawLineEx item 1 of tP, item 2 of tP, item 1 of tA, item 2 of tA, 1, 200,200,200,255   -- LIGHTGRAY
+         xt3d_DrawLineEx item 1 of tQ, item 2 of tQ, item 1 of tB, item 2 of tB, 1, 200,200,200,255
+         xt3d_DrawLineV item 1 of tP, item 2 of tP, item 1 of tA, item 2 of tA, 130,130,130,255   -- GRAY
+         xt3d_DrawLineV item 1 of tB, item 2 of tB, item 1 of tQ, item 2 of tQ, 130,130,130,255
+      end repeat
+   end if
+   if sHelpers then
+      repeat with i = 1 to sCount
+         put line i of sPts into tP
+         if sFocus = i then xt3d_DrawCircleLinesV item 1 of tP, item 2 of tP, 12, 0,121,241,255   -- BLUE
+         else xt3d_DrawCircleLinesV item 1 of tP, item 2 of tP, 8, 0,82,172,255   -- DARKBLUE
+         if sType <> 0 and sType <> 3 and i < sCount then
+            put line i + 1 of sPts into tQ
+            xt3d_DrawLineV item 1 of tP, item 2 of tP, item 1 of tQ, item 2 of tQ, 130,130,130,255
+         end if
+         xt3d_DrawText "[" & round(item 1 of tP) & ", " & round(item 2 of tP) & "]", item 1 of tP, item 2 of tP + 10, 10, 0,0,0,255
+      end repeat
+   end if
+   -- the controls (raygui's GuiLock while a point is dragged is left out: the controls sit away from the points)
+   xtGuiLabel 12, 62, 140, 24, "Spline thickness: " & trunc(sThick)
+   xtGuiSliderBar 12, 60 + 24, 140, 16, empty, empty, sThick, 1, 40
+   xtGuiCheckBox 12, 110, 20, 20, "Show point helpers", sHelpers
+   xtGuiLabel 12, 10, 140, 24, "Spline type:"
+   xtGuiDropdownBox 12, 8 + 24, 140, 28, "LINEAR;BSPLINE;CATMULLROM;BEZIER", sType
+end xtExDraw
+
+on xtExFree
+end xtExFree

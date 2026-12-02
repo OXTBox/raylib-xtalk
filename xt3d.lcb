@@ -4621,6 +4621,172 @@ public handler xt3d_GetRayCollisionMeshTriangle(in pRay_px as Number, in pRay_py
 	return xtResult(tLength)
 end handler
 
+private foreign handler _xt3d_DrawSplineLinear(in p0 as ZStringNative, in p1 as CFloat, in p2 as CInt, in p3 as CInt, in p4 as CInt, in p5 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawSplineLinear!cdecl"
+public handler xt3d_DrawSplineLinear(in pPoints as String, in pThick as Number, in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_DrawSplineLinear(pPoints, pThick, pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_DrawSplineBasis(in p0 as ZStringNative, in p1 as CFloat, in p2 as CInt, in p3 as CInt, in p4 as CInt, in p5 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawSplineBasis!cdecl"
+public handler xt3d_DrawSplineBasis(in pPoints as String, in pThick as Number, in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_DrawSplineBasis(pPoints, pThick, pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_DrawSplineCatmullRom(in p0 as ZStringNative, in p1 as CFloat, in p2 as CInt, in p3 as CInt, in p4 as CInt, in p5 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawSplineCatmullRom!cdecl"
+public handler xt3d_DrawSplineCatmullRom(in pPoints as String, in pThick as Number, in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_DrawSplineCatmullRom(pPoints, pThick, pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_DrawSplineBezierQuadratic(in p0 as ZStringNative, in p1 as CFloat, in p2 as CInt, in p3 as CInt, in p4 as CInt, in p5 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawSplineBezierQuadratic!cdecl"
+public handler xt3d_DrawSplineBezierQuadratic(in pPoints as String, in pThick as Number, in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_DrawSplineBezierQuadratic(pPoints, pThick, pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_DrawSplineBezierCubic(in p0 as ZStringNative, in p1 as CFloat, in p2 as CInt, in p3 as CInt, in p4 as CInt, in p5 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawSplineBezierCubic!cdecl"
+public handler xt3d_DrawSplineBezierCubic(in pPoints as String, in pThick as Number, in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_DrawSplineBezierCubic(pPoints, pThick, pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_DrawLineStrip(in p0 as ZStringNative, in p1 as CInt, in p2 as CInt, in p3 as CInt, in p4 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawLineStrip!cdecl"
+public handler xt3d_DrawLineStrip(in pPoints as String, in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_DrawLineStrip(pPoints, pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_DrawTriangleFan(in p0 as ZStringNative, in p1 as CInt, in p2 as CInt, in p3 as CInt, in p4 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawTriangleFan!cdecl"
+public handler xt3d_DrawTriangleFan(in pPoints as String, in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_DrawTriangleFan(pPoints, pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_DrawTriangleStrip(in p0 as ZStringNative, in p1 as CInt, in p2 as CInt, in p3 as CInt, in p4 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawTriangleStrip!cdecl"
+public handler xt3d_DrawTriangleStrip(in pPoints as String, in pR as Number, in pG as Number, in pB as Number, in pA as Number) returns nothing
+	unsafe
+		_xt3d_DrawTriangleStrip(pPoints, pR, pG, pB, pA)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_ComputeCRC32(in p0 as Pointer, in p0Len as CInt) returns CUInt binds to "c:xt3d>xt3d_ComputeCRC32!cdecl"
+public handler xt3d_ComputeCRC32(in pData as Data) returns Number
+	unsafe
+		return _xt3d_ComputeCRC32(MCDataGetBytePtr(pData), MCDataGetLength(pData))
+	end unsafe
+end handler
+
+private foreign handler _xt3d_ComputeMD5(in p0 as Pointer, in p0Len as CInt) returns CInt binds to "c:xt3d>xt3d_ComputeMD5!cdecl"
+public handler xt3d_ComputeMD5(in pData as Data) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_ComputeMD5(MCDataGetBytePtr(pData), MCDataGetLength(pData)) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_ComputeSHA1(in p0 as Pointer, in p0Len as CInt) returns CInt binds to "c:xt3d>xt3d_ComputeSHA1!cdecl"
+public handler xt3d_ComputeSHA1(in pData as Data) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_ComputeSHA1(MCDataGetBytePtr(pData), MCDataGetLength(pData)) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_ComputeSHA256(in p0 as Pointer, in p0Len as CInt) returns CInt binds to "c:xt3d>xt3d_ComputeSHA256!cdecl"
+public handler xt3d_ComputeSHA256(in pData as Data) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_ComputeSHA256(MCDataGetBytePtr(pData), MCDataGetLength(pData)) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_EncodeDataBase64(in p0 as Pointer, in p0Len as CInt) returns CInt binds to "c:xt3d>xt3d_EncodeDataBase64!cdecl"
+public handler xt3d_EncodeDataBase64(in pData as Data) returns String
+	variable tLength as Number
+	unsafe
+		put _xt3d_EncodeDataBase64(MCDataGetBytePtr(pData), MCDataGetLength(pData)) into tLength
+	end unsafe
+	return xtResult(tLength)
+end handler
+
+private foreign handler _xt3d_DecodeDataBase64(in p0 as ZStringNative) returns Pointer binds to "c:xt3d>xt3d_DecodeDataBase64!cdecl"
+public handler xt3d_DecodeDataBase64(in pText as String) returns Data
+	variable tPtr as Pointer
+	variable tData as Data
+	unsafe
+		put _xt3d_DecodeDataBase64(pText) into tPtr
+		MCDataCreateWithBytes(tPtr, _xt3d_BytesLength(), tData)
+	end unsafe
+	return tData
+end handler
+
+private foreign handler _xt3d_MusicSetLooping(in p0 as CInt, in p1 as CBool) returns nothing binds to "c:xt3d>xt3d_MusicSetLooping!cdecl"
+public handler xt3d_MusicSetLooping(in pMusic as Number, in pLooping as Boolean) returns nothing
+	unsafe
+		_xt3d_MusicSetLooping(pMusic, pLooping)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_MusicIsLooping(in p0 as CInt) returns CBool binds to "c:xt3d>xt3d_MusicIsLooping!cdecl"
+public handler xt3d_MusicIsLooping(in pMusic as Number) returns Boolean
+	unsafe
+		return _xt3d_MusicIsLooping(pMusic)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_ModelSetMaterialValue(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CFloat) returns nothing binds to "c:xt3d>xt3d_ModelSetMaterialValue!cdecl"
+public handler xt3d_ModelSetMaterialValue(in pModel as Number, in pMaterial as Number, in pMapType as Number, in pValue as Number) returns nothing
+	unsafe
+		_xt3d_ModelSetMaterialValue(pModel, pMaterial, pMapType, pValue)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_MaterialSetValue(in p0 as CInt, in p1 as CInt, in p2 as CFloat) returns nothing binds to "c:xt3d>xt3d_MaterialSetValue!cdecl"
+public handler xt3d_MaterialSetValue(in pMaterial as Number, in pMapType as Number, in pValue as Number) returns nothing
+	unsafe
+		_xt3d_MaterialSetValue(pMaterial, pMapType, pValue)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_LoadTransforms(in p0 as ZStringNative) returns CInt binds to "c:xt3d>xt3d_LoadTransforms!cdecl"
+public handler xt3d_LoadTransforms(in pNumbers as String) returns Number
+	unsafe
+		return _xt3d_LoadTransforms(pNumbers)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_TransformsCount(in p0 as CInt) returns CInt binds to "c:xt3d>xt3d_TransformsCount!cdecl"
+public handler xt3d_TransformsCount(in pTransforms as Number) returns Number
+	unsafe
+		return _xt3d_TransformsCount(pTransforms)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_UnloadTransforms(in p0 as CInt) returns nothing binds to "c:xt3d>xt3d_UnloadTransforms!cdecl"
+public handler xt3d_UnloadTransforms(in pTransforms as Number) returns nothing
+	unsafe
+		_xt3d_UnloadTransforms(pTransforms)
+	end unsafe
+end handler
+
+private foreign handler _xt3d_DrawMeshInstanced(in p0 as CInt, in p1 as CInt, in p2 as CInt, in p3 as CInt) returns nothing binds to "c:xt3d>xt3d_DrawMeshInstanced!cdecl"
+public handler xt3d_DrawMeshInstanced(in pMesh as Number, in pMaterial as Number, in pTransforms as Number, in pInstances as Number) returns nothing
+	unsafe
+		_xt3d_DrawMeshInstanced(pMesh, pMaterial, pTransforms, pInstances)
+	end unsafe
+end handler
+
 private foreign handler _xt3d_ResultLength() returns CInt binds to "c:xt3d>xt3d_ResultLength!cdecl"
 public handler xt3d_ResultLength() returns Number
 	unsafe
