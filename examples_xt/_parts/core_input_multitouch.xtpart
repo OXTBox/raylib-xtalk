@@ -1,0 +1,44 @@
+name: core_input_multitouch
+shows: an orange ball with its number under every finger touching the screen.
+keys: touch the raylib window with several fingers. raylib's Windows build (GLFW, the one in the bridge) never
+      counts touch points (GetTouchPointCount is always 0, the C example shows no ball there either), so ours adds
+      one thing: while the count is 0 and the left mouse button is down, ball 0 follows the mouse.
+---
+constant kMaxTouch = 10   -- MAX_TOUCH_POINTS
+
+local sTouch   -- sTouch[i] = x,y of touch point i
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - input multitouch (xTalk)"
+   xt3d_ClearWindowState 128
+   put empty into sTouch
+end xtExSetup
+
+on xtExUpdate
+   local tCount, i
+   put empty into sTouch
+   put min(xt3d_GetTouchPointCount(), kMaxTouch) into tCount
+   repeat with i = 0 to tCount - 1
+      put xt3d_GetTouchPosition(i) into sTouch[i]
+   end repeat
+   -- ours, not raylib's: a desktop with no touch points gets ball 0 from the held mouse button
+   if tCount is 0 and xt3d_IsMouseButtonDown(0) then put xt3d_GetMousePosition() into sTouch[0]
+end xtExUpdate
+
+on xtExDraw
+   local i, tX, tY
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat with i = 0 to kMaxTouch - 1
+      if sTouch[i] is empty then exit repeat
+      put item 1 of sTouch[i] into tX
+      put item 2 of sTouch[i] into tY
+      if tX > 0 and tY > 0 then
+         xt3d_DrawCircleV tX, tY, 34, 255,161,0,255   -- ORANGE
+         xt3d_DrawText i, trunc(tX) - 10, trunc(tY) - 70, 40, 0,0,0,255   -- BLACK
+      end if
+   end repeat
+   xt3d_DrawText "touch the screen at multiple locations to get multiple balls", 10, 10, 20, 80,80,80,255   -- DARKGRAY
+end xtExDraw
+
+on xtExFree
+end xtExFree

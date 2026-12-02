@@ -231,6 +231,17 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | audio/audio_stream_effects | music with a lowpass and a delay (C in the bridge, raylib's stream processors) | Space, P, F, D |
 | audio/audio_mixed_processor | everything played bent by a power (C in the bridge), volume drawn | Left/Right, Space |
 | others/embedded_files_loading | a sound and a picture built from raw bytes and their numbers | Space |
+| core/core_input_gamepad | a gamepad drawn live (Xbox, PlayStation or plain), axes listed, VIBRATE | Left/Right pick the pad; the pad itself |
+| core/core_input_multitouch | a ball under each finger (Windows raylib counts no touch points: ball 0 follows the held mouse, ours) | touch, left mouse |
+| core/core_input_gestures | raylib's gesture detector, listed | tap, double tap, hold, drag, swipe in the grey area |
+| core/core_input_gestures_testbed | every gesture as a picture, a log, the angle on a protractor | as above; the two log buttons |
+| core/core_highdpi_testbed | grid + monitor, window, screen, render size, display scale | Space borderless, F full screen |
+| core/core_highdpi_demo | logical points against physical pixels | N next monitor, resize |
+| core/core_monitor_detector | every monitor drawn to scale, the window on it | Enter next monitor |
+| core/core_keyboard_testbed | a US keyboard, held keys lit (Esc does not end it: close box) | every key |
+| core/core_window_flags | window states on and off (N keeps "always run" on while minimized, ours) | F R D H N M U T A V B |
+| textures/textures_clipboard_image | pictures pasted from the clipboard at the mouse | Ctrl+V, R |
+| core/core_custom_frame_control | the script times its own frames (send timer, not WaitTime) | Space, Up/Down |
 
 ## Files (pictures, models, shaders)
 

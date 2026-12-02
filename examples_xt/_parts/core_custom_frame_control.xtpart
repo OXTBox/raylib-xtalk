@@ -1,0 +1,86 @@
+name: core_custom_frame_control
+shows: a red ball crossing at 200 pixels a second whatever the frame rate: the script times its own frames (delta time from GetTime) and chooses when the next one comes.
+keys: Space pauses the ball; Up / Down change the target frame rate by 20 (0 = as fast as it goes).
+      raylib's C needs raylib built with SUPPORT_CUSTOM_FRAME_CONTROL, then calls SwapScreenBuffer, PollInputEvents and
+      WaitTime itself. The bridge's raylib is the usual build: its EndDrawing already swaps and polls (a second
+      SwapScreenBuffer would show an old picture, a second PollInputEvents would lose key presses), and WaitTime would
+      hold LiveCode. So here the waiting is LiveCode's own send timer: the frame below works out how many milliseconds
+      to wait, the same sums as the C.
+---
+constant kKeySpace = 32
+constant kKeyUp = 265
+constant kKeyDown = 264
+
+local sPrevious, sDelta, sCounter, sPosition, sPause, sTargetFps, sUpdateDraw
+
+-- custom frame control: no SetTargetFPS (EndDrawing does not wait); this frame chooses the wait itself
+on xtExFrame
+   local tNow, tWaitMS
+   if sRunning is not true then exit xtExFrame
+   if xt3d_WindowShouldClose() then
+      xtExStop
+      exit xtExFrame
+   end if
+   -- the time since the last frame began: update + draw + the wait (raylib's deltaTime)
+   put xt3d_GetTime() into tNow
+   put tNow - sPrevious into sDelta
+   put tNow into sPrevious
+   xtExUpdate
+   xt3d_BeginDrawing
+   xtExDraw
+   xt3d_EndDrawing   -- swaps the buffers and polls the input, as SwapScreenBuffer + PollInputEvents do in the C
+   put xt3d_GetTime() - tNow into sUpdateDraw
+   put 0 into tWaitMS
+   if sTargetFps > 0 then put max(0, round((1 / sTargetFps - sUpdateDraw) * 1000)) into tWaitMS   -- WaitTime
+   send "xtExFrame" to me in tWaitMS milliseconds
+end xtExFrame
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [core] example - custom frame control (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_GetTime() into sPrevious
+   put 0 into sDelta
+   put 0 into sCounter
+   put 0 into sPosition
+   put false into sPause
+   put 60 into sTargetFps
+   put 0 into sUpdateDraw
+end xtExSetup
+
+on xtExUpdate
+   if xt3d_IsKeyPressed(kKeySpace) then put not sPause into sPause
+   if xt3d_IsKeyPressed(kKeyUp) then
+      add 20 to sTargetFps
+   else if xt3d_IsKeyPressed(kKeyDown) then
+      subtract 20 from sTargetFps
+   end if
+   if sTargetFps < 0 then put 0 into sTargetFps
+   if not sPause then
+      add 200 * sDelta to sPosition   -- 200 pixels a second
+      if sPosition >= xt3d_GetScreenWidth() then put 0 into sPosition
+      add sDelta to sCounter   -- seconds
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local tW, tH, i
+   put xt3d_GetScreenWidth() into tW
+   put xt3d_GetScreenHeight() into tH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat with i = 0 to tW div 200 - 1
+      xt3d_DrawRectangle 200 * i, 0, 1, tH, 102,191,255,255   -- SKYBLUE
+   end repeat
+   xt3d_DrawCircle trunc(sPosition), tH div 2 - 25, 50, 230,41,55,255   -- RED
+   xt3d_DrawText format("%03.0f ms", sCounter * 1000), trunc(sPosition) - 40, tH div 2 - 100, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawText format("PosX: %03.0f", sPosition), trunc(sPosition) - 50, tH div 2 + 40, 20, 0,0,0,255
+   xt3d_DrawText "Circle is moving at a constant 200 pixels/sec," & return & "independently of the frame rate.", 10, 10, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText "PRESS SPACE to PAUSE MOVEMENT", 10, tH - 60, 20, 130,130,130,255   -- GRAY
+   xt3d_DrawText "PRESS UP | DOWN to CHANGE TARGET FPS", 10, tH - 30, 20, 130,130,130,255
+   xt3d_DrawText format("TARGET FPS: %d", sTargetFps), tW - 220, 10, 20, 0,158,47,255   -- LIME
+   if sDelta is not 0 then
+      xt3d_DrawText format("CURRENT FPS: %d", trunc(1 / sDelta)), tW - 220, 40, 20, 0,228,48,255   -- GREEN
+   end if
+end xtExDraw
+
+on xtExFree
+end xtExFree

@@ -3,7 +3,47 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec.  START HERE section added 2 Dec evening (round 11 merged + pushed). Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## START HERE (written 2 Dec, evening, after round 11 was merged and pushed)
+## START HERE (2 Dec, late evening): the 11 hardware examples BUILT, no rebuild; 220 of 227; waits for his try
+
+His word (2 Dec): "go all out and do all eleven without a rebuild of the extension". Done on branch
+**`hardware-examples`** (this folder is left on it, so the Examples browser finds them; his uncommitted
+`examples_xt/ExamplesBrowser_Launcher.livecode` change is untouched). **No bridge file changed** (shim, generator, .lcb,
+DLL): his installed extension (685 exports) runs them as it is. **220 built = every example the bridge can do**;
+the 7 left need new calls (list below, unchanged).
+
+The 11 (parts in `examples_xt/_parts`, made with `tools/make_example_xt.py`), each "category / name" with what to try:
+- core / core_input_gamepad: plug in his gamepad; Left/Right pick pad 0, 1...; sticks, triggers, buttons light up;
+  click VIBRATE. Without a pad: "GP0: NOT DETECTED" over the Xbox picture (seen hidden).
+- core / core_input_multitouch: raylib's Windows build counts no touch points (GetTouchPointCount is always 0 with
+  GLFW; the C example shows no ball there either), so ours gives ball 0 to the held left mouse button (said in its header).
+- core / core_input_gestures, core / core_input_gestures_testbed: tap, double tap, hold, drag, swipe with the mouse
+  (raylib feeds its gesture detector from the mouse on Windows); pinch needs two touches (none on Windows GLFW).
+  The hidden run cannot make gestures, so only the empty layouts were seen.
+- core / core_highdpi_testbed (Space borderless, F full screen), core / core_highdpi_demo (N next monitor; resize):
+  try at 125% / 150% Windows scaling and on each monitor. They ask SetConfigFlags HIGHDPI before InitWindow.
+- core / core_monitor_detector: Enter moves the window to the next monitor; drag it by hand too.
+- core / core_keyboard_testbed: Esc does NOT end it (SetExitKey 0, as the C); the close box does; Esc comes back in
+  xtExFree. Last key code / typed character written at the bottom (the C writes them to its log).
+- core / core_window_flags: F R D H N M U T A V B. N (minimize 3 s): ours turns "always run" on for that time
+  (ISSUES 0043: raylib waits for a window event inside EndDrawing while minimized, which would hold LiveCode).
+  F (full screen) and V (vsync) are the risky ones in a LiveCode-hosted window: worth trying, report what happens.
+- textures / textures_clipboard_image: copy a picture anywhere, Ctrl+V over the raylib window; R clears. If the
+  bridge's raylib has no clipboard-picture support a red line says "Could not retrieve image from clipboard".
+- core / core_custom_frame_control: Space pause, Up/Down target fps (0 = as fast as it goes). No SwapScreenBuffer /
+  PollInputEvents / WaitTime (raylib not built with SUPPORT_CUSTOM_FRAME_CONTROL; EndDrawing does both; WaitTime would
+  hold LiveCode, ISSUES 0041): the script times its frames from GetTime and LiveCode's send timer does the waiting.
+
+**Checked here:** all 220 pass `tools/check_examples_xt.py` (LiveCode 9.6.3 compile, bridge calls, stand-in run).
+The 11 ran hidden in the Python engine, 0 script errors, pictures looked at against the C layouts (gamepad not
+detected, keyboard with held A/Shift/Space/Esc lit, gesture testbed protractor, rulers, monitor box, flags list,
+ball at 200 px/s, clipboard note, a mouse ball). **Not checked:** anything with his gamepad, touch, monitors, display
+scaling, real keys or clipboard, in LiveCode's own raylib window.
+
+**Next, his word only:** his try of the 11 (one at a time from the Examples browser, core category, then textures /
+textures_clipboard_image); merge `hardware-examples` into `master` on his word; push only when he says push (to
+`master`). After that: the 7 that need new calls (VR stereo + the C logger are the cheap two), or the v0.2.0 release.
+
+## Before that: START HERE (written 2 Dec, evening, after round 11 was merged and pushed)
 
 **Where it stands:** 209 of raylib's 227 examples are built as xTalk scripts. Rounds 1-11 are all merged to `master`
 (here) and `main` (xtalk_py) and pushed. The owner rebuilt the bridge for round 11 (685 exports) and ran every example:

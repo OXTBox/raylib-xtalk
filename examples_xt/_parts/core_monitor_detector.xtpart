@@ -1,0 +1,87 @@
+name: core_monitor_detector
+shows: every monitor Windows reports, drawn to scale where they sit, with name, resolution, refresh rate, physical size and position; the current one is outlined red and the window is a green box on it.
+keys: Enter moves the window to the next monitor (with more than one); drag the window to another monitor by hand too.
+---
+constant kKeyEnter = 257
+constant kW = 800
+constant kH = 450
+
+local sMon, sCount, sCurrent, sOffsetX, sScale
+
+on xtExSetup
+   xt3d_InitWindow kW, kH, "raylib [core] example - monitor detector (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_GetCurrentMonitor() into sCurrent
+   put 0 into sCount
+end xtExSetup
+
+on xtExUpdate
+   local tMaxW, tMaxH, i, tPos, tRight, tBottom
+   put 1 into tMaxW
+   put 1 into tMaxH
+   put 0 into sOffsetX
+   put empty into sMon
+   put xt3d_GetMonitorCount() into sCount
+   repeat with i = 0 to sCount - 1
+      put xt3d_GetMonitorPosition(i) into tPos
+      put item 1 of tPos into sMon[i]["x"]
+      put item 2 of tPos into sMon[i]["y"]
+      put xt3d_GetMonitorName(i) into sMon[i]["name"]
+      put xt3d_GetMonitorWidth(i) into sMon[i]["w"]
+      put xt3d_GetMonitorHeight(i) into sMon[i]["h"]
+      put xt3d_GetMonitorPhysicalWidth(i) into sMon[i]["pw"]
+      put xt3d_GetMonitorPhysicalHeight(i) into sMon[i]["ph"]
+      put xt3d_GetMonitorRefreshRate(i) into sMon[i]["hz"]
+      if sMon[i]["x"] < sOffsetX then put -trunc(sMon[i]["x"]) into sOffsetX
+      put trunc(sMon[i]["x"]) + sMon[i]["w"] into tRight
+      put trunc(sMon[i]["y"]) + sMon[i]["h"] into tBottom
+      if tMaxW < tRight then put tRight into tMaxW
+      if tMaxH < tBottom then put tBottom into tMaxH
+   end repeat
+
+   if xt3d_IsKeyPressed(kKeyEnter) and sCount > 1 then
+      add 1 to sCurrent
+      if sCurrent >= sCount then put 0 into sCurrent
+      xt3d_SetWindowMonitor sCurrent   -- move the window to that monitor
+   else
+      put xt3d_GetCurrentMonitor() into sCurrent   -- moved by hand
+   end if
+
+   put 0.6 into sScale
+   if tMaxH > tMaxW + sOffsetX then
+      put sScale * (kH / tMaxH) into sScale
+   else
+      put sScale * (kW / (tMaxW + sOffsetX)) into sScale
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local i, tX, tY, tW, tH, tInfo, tWin
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xt3d_DrawText "Press [Enter] to move window to next monitor available", 20, 20, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawRectangleLines 20, 60, kW - 40, kH - 100, 80,80,80,255
+   repeat with i = 0 to sCount - 1
+      put (sMon[i]["x"] + sOffsetX) * sScale + 140 into tX
+      put sMon[i]["y"] * sScale + 80 into tY
+      put sMon[i]["w"] * sScale into tW
+      put sMon[i]["h"] * sScale into tH
+      xt3d_DrawText format("[%d] %s", i, sMon[i]["name"]), trunc(tX) + 10, trunc(tY) + trunc(100 * sScale), trunc(120 * sScale), 0,121,241,255   -- BLUE
+      put format("Resolution: [%dpx x %dpx]", sMon[i]["w"], sMon[i]["h"]) & return & \
+            format("RefreshRate: [%dhz]", sMon[i]["hz"]) & return & \
+            format("Physical Size: [%dmm x %dmm]", sMon[i]["pw"], sMon[i]["ph"]) & return & \
+            format("Position: %3.0f x %3.0f", sMon[i]["x"], sMon[i]["y"]) into tInfo
+      xt3d_DrawText tInfo, trunc(tX) + 10, trunc(tY) + trunc(200 * sScale), trunc(120 * sScale), 80,80,80,255
+      if i is sCurrent then
+         xt3d_DrawRectangleLinesEx tX, tY, tW, tH, 5, 230,41,55,255   -- RED
+         put xt3d_GetWindowPosition() into tWin
+         put (item 1 of tWin + sOffsetX) * sScale + 140 into tX
+         put item 2 of tWin * sScale + 80 into tY
+         xt3d_DrawRectangleV tX, tY, kW * sScale, kH * sScale, 0,228,48,127   -- Fade(GREEN, 0.5)
+      else
+         xt3d_DrawRectangleLinesEx tX, tY, tW, tH, 5, 130,130,130,255   -- GRAY
+      end if
+   end repeat
+end xtExDraw
+
+on xtExFree
+end xtExFree

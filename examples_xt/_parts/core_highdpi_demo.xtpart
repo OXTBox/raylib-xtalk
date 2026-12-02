@@ -1,0 +1,92 @@
+name: core_highdpi_demo
+shows: two rulers, one in "logical points" (what the script asks for) and one in "physical pixels" (what the screen gets), and the display scale, so Windows display scaling can be seen.
+keys: N moves the window to the next monitor (with more than one); resize the window (at least 450 x 450).
+      Best tried with Windows display scaling above 100%.
+---
+constant kCell = 50
+constant kMinTextSpace = 30
+constant kKeyN = 78
+
+local sFont, sDpiX, sMonitor, sMonitors
+local sDescY, sLabelY, sTop, sBottom, sPixTop, sPixBottom, sPixLabelY, sPixDescY
+
+-- DrawTextCenter: text centred on x,y with the default font, spacing 3
+command xtTextCenter pText, pX, pY, pSize, pR, pG, pB, pA
+   local tSize
+   put xt3d_MeasureTextEx(sFont, pText, pSize, 3) into tSize
+   xt3d_DrawTextEx sFont, pText, pX - item 1 of tSize / 2, pY - item 2 of tSize / 2, pSize, 3, pR, pG, pB, pA
+end xtTextCenter
+
+on xtExSetup
+   -- FLAG_WINDOW_HIGHDPI (8192) + FLAG_WINDOW_RESIZABLE (4), before the window is made
+   xt3d_SetConfigFlags 8192 + 4
+   xt3d_InitWindow 800, 450, "raylib [core] example - highdpi demo (xTalk)"
+   xt3d_ClearWindowState 128
+   xt3d_SetWindowMinSize 450, 450
+   put xt3d_GetFontDefault() into sFont   -- once: each call makes a new handle (ISSUES 0038)
+   put 120 into sDescY
+   put sDescY + 30 into sLabelY
+   put sLabelY + 30 into sTop
+   put sTop + 80 into sBottom
+   put sBottom - 20 into sPixTop
+   put sPixTop + 80 into sPixBottom
+   put sPixBottom + 30 into sPixLabelY
+   put sPixLabelY + 30 into sPixDescY
+end xtExSetup
+
+on xtExUpdate
+   put xt3d_GetMonitorCount() into sMonitors
+   local tNext
+   if sMonitors > 1 and xt3d_IsKeyPressed(kKeyN) then
+      put (xt3d_GetCurrentMonitor() + 1) mod sMonitors into tNext
+      xt3d_SetWindowMonitor tNext
+   end if
+   put xt3d_GetCurrentMonitor() into sMonitor
+   put item 1 of xt3d_GetWindowScaleDPI() into sDpiX
+   if sDpiX <= 0 then put 1 into sDpiX
+end xtExUpdate
+
+on xtExDraw
+   local tW, tRW, tCenter, i, tOdd, tX, tLastTextX, tCellPx, tSize
+   put xt3d_GetScreenWidth() into tW
+   put xt3d_GetRenderWidth() into tRW
+   put tW div 2 into tCenter
+   put kCell / sDpiX into tCellPx
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   xtTextCenter format("Dpi Scale: %f", sDpiX), tCenter, 30, 40, 80,80,80,255   -- DARKGRAY
+   xtTextCenter format("Monitor: %d/%d ([N] next monitor)", sMonitor + 1, sMonitors), tCenter, 70, 20, 200,200,200,255   -- LIGHTGRAY
+   xtTextCenter format("Window is %d " & quote & "logical points" & quote & " wide", tW), tCenter, sDescY, 20, 255,161,0,255   -- ORANGE
+
+   put true into tOdd
+   put kCell into i
+   repeat while i < tW   -- (a stepped repeat with would run one step past its end)
+      if tOdd then xt3d_DrawRectangle i, sTop, kCell, sBottom - sTop, 255,161,0,255
+      xtTextCenter i, i, sLabelY, 10, 200,200,200,255
+      xt3d_DrawLine i, sLabelY + 10, i, sBottom, 130,130,130,255   -- GRAY
+      put not tOdd into tOdd
+      add kCell to i
+   end repeat
+
+   put true into tOdd
+   put -kMinTextSpace into tLastTextX
+   put kCell into i
+   repeat while i < tRW
+      put trunc(i / sDpiX) into tX
+      if tOdd then xt3d_DrawRectangle tX, sPixTop, trunc(tCellPx), sPixBottom - sPixTop, 0,121,241,100
+      xt3d_DrawLine tX, sPixTop, trunc(i / sDpiX), sPixLabelY - 10, 130,130,130,255
+      if tX - tLastTextX >= kMinTextSpace then
+         xtTextCenter i, tX, sPixLabelY, 10, 200,200,200,255
+         put tX into tLastTextX
+      end if
+      put not tOdd into tOdd
+      add kCell to i
+   end repeat
+
+   xtTextCenter format("Window is %d " & quote & "physical pixels" & quote & " wide", tRW), tCenter, sPixDescY, 20, 0,121,241,255   -- BLUE
+
+   put xt3d_MeasureTextEx(sFont, "Can you see this?", 20, 3) into tSize
+   xt3d_DrawTextEx sFont, "Can you see this?", tW - item 1 of tSize - 5, xt3d_GetScreenHeight() - item 2 of tSize - 5, 20, 3, 200,200,200,255
+end xtExDraw
+
+on xtExFree
+end xtExFree

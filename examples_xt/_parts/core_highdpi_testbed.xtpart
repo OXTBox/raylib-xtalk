@@ -1,0 +1,68 @@
+name: core_highdpi_testbed
+shows: a pixel grid with the monitor, window position, screen size, render size and display scale written on it, and a cross-hair on the mouse: what Windows display scaling (125%, 150%...) does to a raylib window.
+keys: Space = borderless windowed on/off; F = full screen on/off; drag the window to another monitor; resize it.
+      Best tried with Windows display scaling above 100% and on each monitor.
+---
+constant kGrid = 40   -- grid spacing in pixels
+constant kKeySpace = 32
+constant kKeyF = 70
+
+local sScale, sMouse, sMonitor, sWinPos
+
+on xtExSetup
+   -- FLAG_WINDOW_RESIZABLE (4) + FLAG_WINDOW_HIGHDPI (8192), before the window is made
+   xt3d_SetConfigFlags 4 + 8192
+   xt3d_InitWindow 800, 450, "raylib [core] example - highdpi testbed (xTalk)"
+   xt3d_ClearWindowState 128
+end xtExSetup
+
+on xtExUpdate
+   put xt3d_GetMousePosition() into sMouse
+   put xt3d_GetCurrentMonitor() into sMonitor
+   put xt3d_GetWindowScaleDPI() into sScale
+   put xt3d_GetWindowPosition() into sWinPos
+   if xt3d_IsKeyPressed(kKeySpace) then xt3d_ToggleBorderlessWindowed
+   if xt3d_IsKeyPressed(kKeyF) then xt3d_ToggleFullscreen
+end xtExUpdate
+
+on xtExDraw
+   local tW, tH, h, v, tMX, tMY, tLabelY
+   put xt3d_GetScreenWidth() into tW
+   put xt3d_GetScreenHeight() into tH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat with h = 0 to tH div kGrid
+      xt3d_DrawText format("%02d", h * kGrid), 4, h * kGrid - 4, 10, 130,130,130,255   -- GRAY
+      xt3d_DrawLine 24, h * kGrid, tW, h * kGrid, 200,200,200,255   -- LIGHTGRAY
+   end repeat
+   repeat with v = 0 to tW div kGrid
+      xt3d_DrawText format("%02d", v * kGrid), v * kGrid - 10, 4, 10, 130,130,130,255
+      xt3d_DrawLine v * kGrid, 20, v * kGrid, tH, 200,200,200,255
+   end repeat
+
+   xt3d_DrawText format("CURRENT MONITOR: %d/%d (%dx%d)", sMonitor + 1, xt3d_GetMonitorCount(), \
+         xt3d_GetMonitorWidth(sMonitor), xt3d_GetMonitorHeight(sMonitor)), 50, 50, 20, 80,80,80,255   -- DARKGRAY
+   xt3d_DrawText format("WINDOW POSITION: %dx%d", trunc(item 1 of sWinPos), trunc(item 2 of sWinPos)), 50, 90, 20, 80,80,80,255
+   xt3d_DrawText format("SCREEN SIZE: %dx%d", tW, tH), 50, 130, 20, 80,80,80,255
+   xt3d_DrawText format("RENDER SIZE: %dx%d", xt3d_GetRenderWidth(), xt3d_GetRenderHeight()), 50, 170, 20, 80,80,80,255
+   xt3d_DrawText format("SCALE FACTOR: %.2fx%.2f", item 1 of sScale, item 2 of sScale), 50, 210, 20, 130,130,130,255
+
+   -- the corners
+   xt3d_DrawRectangle 0, 0, 30, 60, 230,41,55,255   -- RED
+   xt3d_DrawRectangle tW - 30, tH - 60, 30, 60, 0,121,241,255   -- BLUE
+
+   -- the mouse
+   put item 1 of sMouse into tMX
+   put item 2 of sMouse into tMY
+   xt3d_DrawCircleV tMX, tMY, 20, 190,33,55,255   -- MAROON
+   xt3d_DrawRectangle tMX - 25, tMY, 50, 2, 0,0,0,255
+   xt3d_DrawRectangle tMX, tMY - 25, 2, 50, 0,0,0,255
+   if tMY > tH - 60 then
+      put trunc(tMY) - 46 into tLabelY
+   else
+      put trunc(tMY) + 30 into tLabelY
+   end if
+   xt3d_DrawText format("[%d,%d]", xt3d_GetMouseX(), xt3d_GetMouseY()), trunc(tMX) - 44, tLabelY, 20, 0,0,0,255
+end xtExDraw
+
+on xtExFree
+end xtExFree

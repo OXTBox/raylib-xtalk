@@ -1,0 +1,70 @@
+name: textures_clipboard_image
+shows: pictures pasted from the Windows clipboard, each centred where the mouse was (up to 20).
+keys: copy a picture in any program (a screenshot, Paint, a browser picture: "Copy image"), then Ctrl+V over the raylib window; R clears them.
+      When the clipboard holds no picture a short line says so (raylib's C writes that line to its log only).
+---
+constant kMax = 20   -- MAX_TEXTURE_COLLECTION
+constant kKeyR = 82
+constant kKeyV = 86
+constant kKeyLeftControl = 341
+
+local sCount, sTex, sPos, sNoteUntil
+
+on xtExSetup
+   xt3d_InitWindow 800, 450, "raylib [textures] example - clipboard image (xTalk)"
+   xt3d_ClearWindowState 128
+   put 0 into sCount
+   put empty into sTex
+   put empty into sPos
+   put 0 into sNoteUntil
+end xtExSetup
+
+on xtExUpdate
+   local i, tImage
+   if xt3d_IsKeyPressed(kKeyR) then   -- clear the collection
+      repeat with i = 0 to sCount - 1
+         xt3d_UnloadTexture item 1 of sTex[i]
+      end repeat
+      put empty into sTex
+      put 0 into sCount
+   end if
+   if xt3d_IsKeyDown(kKeyLeftControl) and xt3d_IsKeyPressed(kKeyV) and sCount < kMax then
+      put xt3d_GetClipboardImage() into tImage
+      if xt3d_IsImageValid(tImage) then
+         put xt3d_LoadTextureFromImage(tImage) into sTex[sCount]
+         put sTex[sCount] & comma & item 2 to 3 of xt3d_TextureInfo(sTex[sCount]) into sTex[sCount]   -- handle,width,height
+         put xt3d_GetMousePosition() into sPos[sCount]
+         add 1 to sCount
+      else
+         put the milliseconds + 2000 into sNoteUntil   -- "IMAGE: Could not retrieve image from clipboard"
+      end if
+      if tImage > 0 then xt3d_UnloadImage tImage   -- the handle is a slot even when the picture is empty
+   end if
+end xtExUpdate
+
+on xtExDraw
+   local i, tTex, tW, tH
+   xt3d_ClearBackground 245,245,245,255   -- RAYWHITE
+   repeat with i = 0 to sCount - 1
+      put item 1 of sTex[i] into tTex
+      put item 2 of sTex[i] into tW
+      put item 3 of sTex[i] into tH
+      if xt3d_IsTextureValid(tTex) then
+         xt3d_DrawTexturePro tTex, 0, 0, tW, tH, item 1 of sPos[i], item 2 of sPos[i], tW, tH, tW * 0.5, tH * 0.5, 0, 255,255,255,255   -- WHITE
+      end if
+   end repeat
+   xt3d_DrawRectangle 0, 0, 800, 40, 0,0,0,255   -- BLACK
+   xt3d_DrawText "Clipboard Image - Ctrl+V to Paste and R to Reset ", 120, 10, 20, 200,200,200,255   -- LIGHTGRAY
+   if the milliseconds < sNoteUntil then   -- ours: raylib's log line, on screen
+      xt3d_DrawText "IMAGE: Could not retrieve image from clipboard", 10, 420, 20, 190,33,55,255   -- MAROON
+   end if
+end xtExDraw
+
+on xtExFree
+   local i
+   repeat with i = 0 to sCount - 1
+      xt3d_UnloadTexture item 1 of sTex[i]
+   end repeat
+   put empty into sTex
+   put 0 into sCount
+end xtExFree
