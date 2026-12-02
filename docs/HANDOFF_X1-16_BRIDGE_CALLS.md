@@ -1,7 +1,53 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec. Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec.  START HERE section added 2 Dec evening (round 11 merged + pushed). Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
+
+## START HERE (written 2 Dec, evening, after round 11 was merged and pushed)
+
+**Where it stands:** 209 of raylib's 227 examples are built as xTalk scripts. Rounds 1-11 are all merged to `master`
+(here) and `main` (xtalk_py) and pushed. The owner rebuilt the bridge for round 11 (685 exports) and ran every example:
+"works great, all examples passed". The public post is `LIB_PUBLIC/posts/2026-12-02_raylib_examples_sound.md`
+(pushed). No round branch is open.
+
+**Push target:** this repo's main line on GitHub is **`master`** (OXTBox/raylib-xtalk). `git push origin master`, never
+`master:main` (that made a stray `main` branch on 2 Dec; it was deleted at once). xtalk_py and LIB_PUBLIC push `main`.
+
+**Loose ends:**
+- The 13 round-11 golden lines (`xtalk_py/tests/xt3d_cases.txt`) have not been answered by his real DLL yet: the
+  golden run is still to do (his step, or `lc-run` against `C:\xt3d\extension` when LiveCode is closed).
+- `examples_xt/ExamplesBrowser_Launcher.livecode` has his uncommitted change: leave it alone.
+- ISSUES 0041 (raylib's `WaitTime` never returns with no window open) and 0042 (textures_textured_curve divide by
+  zero, seen once) are open in `LIB_SYSTEM/ISSUES`. Nothing changed for either; ask him before guarding WaitTime.
+
+**The 18 left** (list made 2 Dec from the plan's rows against the files in `examples_xt/`):
+
+1. **11 need no new bridge call, but need him or his hardware**, so they are done WITH him, with no rebuild:
+   - his gamepad: core / core_input_gamepad
+   - touch or a shown window: core / core_input_multitouch, core / core_input_gestures,
+     core / core_input_gestures_testbed
+   - his monitors and display scaling: core / core_highdpi_testbed, core / core_highdpi_demo,
+     core / core_monitor_detector
+   - a shown window: core / core_keyboard_testbed, core / core_window_flags
+   - an image on his clipboard: textures / textures_clipboard_image
+   - core / core_custom_frame_control: needs raylib built with SUPPORT_CUSTOM_FRAME_CONTROL; probably stays
+     "not possible" (and it calls WaitTime: see ISSUES 0041)
+2. **7 need things the bridge does not have**, each its own decision for him:
+   - core / core_screen_recording: a GIF writer (msf_gif; it could also be a GIF writer in xTalk or Python)
+   - core / core_custom_logging: SetTraceLogCallback is a callback, the same story as audio. A C logger in
+     the bridge that keeps the lines for the script to read is the obvious way.
+   - core / core_vr_simulator: the VR stereo calls (Load/UnloadVrStereoConfig, Begin/EndVrStereoMode); plain
+     wrappers plus a config helper, small.
+   - others / gl_scissor_shapes, others / rlgl_standalone, others / raylib_opengl_interop: GLFW or OpenGL
+     direct, outside raylib's API; likely "not possible" through the bridge.
+   - shaders / shaders_rlgl_compute: compute shaders (needs an OpenGL 4.3 raylib build).
+
+**Suggested next step (ask him first; every new call costs him a rebuild):** a round 12 of the cheap two, VR
+stereo + the C logger, giving 2 more (211). Or do the 11 hardware ones in a sitting with him (no rebuild). Then
+a v0.2.0 release (see "Later, his word only" at the bottom), on his word only.
+
+**How a round goes:** "How to add a call" and "His steps for each round" further down. They worked unchanged for
+rounds 1-11. Round 11's details follow here as the newest example.
 
 ## Round 11: MERGED + PUSHED 2 Dec (here AND in `xtalk_py`); he rebuilt (685 exports) and ran every example: all passed
 
