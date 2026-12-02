@@ -28,7 +28,9 @@ His word (1 Dec, after round 8 "ran perfectly"): "carry on to the skeleton poses
   compiled and run with lc-run.exe against that DLL (bones, poses, clamped frame, bad bone, material handle, bone
   matrices): numbers equal to the Python twins digit for digit. All 201 examples pass the LiveCode 9.6.3
   compile/bridge/stand-in check. xTalk raymath = Python raymath to float precision (200 random cases a function).
-  The 3 run hidden in Python, pictures looked at against raylib's: socket gear on the man (and shield off with 3,
+  blend_custom's per-frame maths (12 bones, xTalk raymath) on the LiveCode 9.6.3 server: 2.5 ms a frame.
+  The bench standalone started for the golden run was closed again (it holds C:\xt3d\extension's DLL).
+  The 3 run hidden in Python, pictures looked at against raylib's (bone_socket also on the attack animation, T x3): socket gear on the man (and shield off with 3,
   turned with F), m3d man walking + red skeleton with Space, both blend modes posed. xtalk_py tests all pass (test_xt3d 275/275).
 - **Not checked:** his Extension Builder with the new .lcb, the 3 in LiveCode's xt3d window; bone_socket's mouse look
   (DisableCursor + third-person camera, as raylib's C) only he can try.
