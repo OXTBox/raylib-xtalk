@@ -59,19 +59,7 @@ on xtExStop
    xt3d_CloseWindow
 end xtExStop
 
-on xtExFrame
-   if sRunning is not true then exit xtExFrame
-   if xt3d_WindowShouldClose() then
-      xtExStop
-      exit xtExFrame
-   end if
-   xtExUpdate
-   xt3d_BeginDrawing
-   xtExDraw
-   xt3d_EndDrawing
-   send "xtExFrame" to me in sFrameMS milliseconds
-end xtExFrame
-
+-- (this example has its own xtExFrame: in its part below)
 -- the xt3d extension is there, and no other raylib window is open
 function xtExBridgeReady
    local tErr
@@ -122,6 +110,18 @@ local sFps, sFrameMS, sDeltaX, sFrameX
 
 -- the frame rate is this loop's send interval here (raylib's SetTargetFPS would wait inside EndDrawing and
 -- hold LiveCode), so this example's frame replaces the shared one
+on xtExFrame
+   if sRunning is not true then exit xtExFrame
+   if xt3d_WindowShouldClose() then
+      xtExStop
+      exit xtExFrame
+   end if
+   xtExUpdate
+   xt3d_BeginDrawing
+   xtExDraw
+   xt3d_EndDrawing
+   send "xtExFrame" to me in sFrameMS milliseconds
+end xtExFrame
 
 on xtExSetup
    xt3d_InitWindow 800, 450, "raylib [core] example - delta time (xTalk)"

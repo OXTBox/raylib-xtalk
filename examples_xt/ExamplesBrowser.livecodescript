@@ -30,6 +30,7 @@ on openStack
    end if
    xbLoadPlan
    xbFillList
+   show stack (the mainStack of me)
 end openStack
 
 on closeStackRequest
