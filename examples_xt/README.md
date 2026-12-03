@@ -242,6 +242,10 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | core/core_window_flags | window states on and off (N keeps "always run" on while minimized, ours) | F R D H N M U T A V B |
 | textures/textures_clipboard_image | pictures pasted from the clipboard at the mouse | Ctrl+V, R |
 | core/core_custom_frame_control | the script times its own frames (send timer, not WaitTime) | Space, Up/Down |
+| core/core_custom_logging | raylib's log lines in the program's own format, drawn in the window and put in the Message Box | Space logs more (ours) |
+| core/core_screen_recording | the window recorded as a GIF (made in C), saved in Documents | Ctrl+R start/stop |
+| core/core_vr_simulator | a VR headset simulated: two eyes, lens distortion shader | mouse, W A S D |
+| others/gl_scissor_shapes | drawing clipped to a circle and a hexagon (stencil buffer) | none |
 
 ## Files (pictures, models, shaders)
 

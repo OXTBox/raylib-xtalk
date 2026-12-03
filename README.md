@@ -82,6 +82,7 @@ LiveCode Script  ──calls──▶  xt3d.lcb  ──binds to──▶  xt3d.d
 | --- | --- |
 | `gen_xt3d.py` | Generator. `python3 gen_xt3d.py path/to/raylib.h` |
 | `xt3d_shim.c` | Hand-written C side of the bridge |
+| `msf_gif.h` | msf_gif 2.2 by Miles Fogle (MIT or public domain): the GIF writer behind `xt3d_GifBegin/Frame/End`, compiled into the shim |
 | `xt3d_generated.inc` | Generated: one flat C wrapper per raylib function (493 of 619) |
 | `xt3d.lcb` | Generated: LiveCode Builder library, one public `xt3d_` handler per wrapper and helper |
 | `xt3d_raylib_manifest.json` | Generated: every raylib function with its `xt3d_` name, parameters, return shape and description, the reason for each skipped one, plus raylib's enums and colours |

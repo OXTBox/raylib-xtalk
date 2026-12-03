@@ -4,7 +4,7 @@
   "raylib_functions": 686,
   "wrapped": 558,
   "skipped": 128,
-  "helpers": 127
+  "helpers": 139
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -1147,7 +1147,7 @@
    "description": "Begin stereo rendering (requires VR simulator)",
    "c_prototype": "void BeginVrStereoMode(VrStereoConfig config)",
    "status": "skipped",
-   "reason": "parameter type VrStereoConfig"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "EndVrStereoMode",
@@ -1168,7 +1168,7 @@
    "description": "Load VR stereo config for VR simulator device parameters",
    "c_prototype": "VrStereoConfig LoadVrStereoConfig(VrDeviceInfo device)",
    "status": "skipped",
-   "reason": "parameter type VrDeviceInfo"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "UnloadVrStereoConfig",
@@ -1176,7 +1176,7 @@
    "description": "Unload VR stereo config",
    "c_prototype": "void UnloadVrStereoConfig(VrStereoConfig config)",
    "status": "skipped",
-   "reason": "parameter type VrStereoConfig"
+   "reason": "replaced by the xt3d helper of the same name"
   },
   {
    "raylib": "LoadShader",
@@ -22924,6 +22924,250 @@
    "returns": "s",
    "params": [],
    "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Start or stop collecting raylib's log lines for xt3d_TraceLogLines (works before the window opens; stopping empties them); shares raylib's one log callback with SetTraceLogFile",
+   "status": "helper",
+   "xt3d": "xt3d_TraceLogCapture",
+   "signature": "b",
+   "returns": "",
+   "params": [
+    {
+     "name": "enabled",
+     "type": "Boolean",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "raylib's log lines collected since the last call, oldest first, one per line as level TAB text (levels: 1 trace, 2 debug, 3 info, 4 warning, 5 error, 6 fatal; -1 = lines dropped, more than 200 between calls)",
+   "status": "helper",
+   "xt3d": "xt3d_TraceLogLines",
+   "signature": "",
+   "returns": "s",
+   "params": [],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Start recording the window to a GIF at its render size (msf_gif, in C); false with no window or already recording",
+   "status": "helper",
+   "xt3d": "xt3d_GifBegin",
+   "signature": "",
+   "returns": "b",
+   "params": [],
+   "returns_type": "boolean"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Add the screen as one GIF frame shown for centiseconds; call it at the end of the drawing, before EndDrawing; false (skipped) when not recording or the window size changed since GifBegin",
+   "status": "helper",
+   "xt3d": "xt3d_GifFrame",
+   "signature": "i",
+   "returns": "b",
+   "params": [
+    {
+     "name": "centiseconds",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "boolean"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Finish the GIF recording and write it to fileName (empty: throw it away); answers the bytes written, -1 on failure",
+   "status": "helper",
+   "xt3d": "xt3d_GifEnd",
+   "signature": "s",
+   "returns": "i",
+   "params": [
+    {
+     "name": "fileName",
+     "type": "String",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "A VR stereo config from a VR device given as numbers (k0..k3 lens distortion, ca0..ca3 chromatic aberration); answers a config handle (0: 8 loaded already)",
+   "status": "helper",
+   "xt3d": "xt3d_LoadVrStereoConfig",
+   "signature": "2i13f",
+   "returns": "i",
+   "params": [
+    {
+     "name": "hResolution",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "vResolution",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "hScreenSize",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "vScreenSize",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "eyeToScreenDistance",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "lensSeparationDistance",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "interpupillaryDistance",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "k0",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "k1",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "k2",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "k3",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "ca0",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "ca1",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "ca2",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "ca3",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "handle"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "leftLensCenter, rightLensCenter, leftScreenCenter, rightScreenCenter, scale, scaleIn of a VR config as 12 numbers (for the distortion shader)",
+   "status": "helper",
+   "xt3d": "xt3d_VrStereoConfigInfo",
+   "signature": "i",
+   "returns": "s",
+   "params": [
+    {
+     "name": "config",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Begin stereo rendering with a VR config (EndVrStereoMode ends it)",
+   "status": "helper",
+   "xt3d": "xt3d_BeginVrStereoMode",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "config",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Unload a VR config",
+   "status": "helper",
+   "xt3d": "xt3d_UnloadVrStereoConfig",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "config",
+     "type": "Number",
+     "handle": true
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Begin a shape clip: what is drawn next only marks the shape (the window's stencil buffer), nothing shows",
+   "status": "helper",
+   "xt3d": "xt3d_BeginStencilMask",
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "After BeginStencilMask and the mask drawing: what is drawn next shows only inside the shape",
+   "status": "helper",
+   "xt3d": "xt3d_BeginStencilClip",
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "End the shape clip (window only: drawing into a render texture is not clipped)",
+   "status": "helper",
+   "xt3d": "xt3d_EndStencilClip",
+   "signature": "",
+   "returns": "",
+   "params": [],
+   "returns_type": "nothing"
   },
   {
    "raylib": null,

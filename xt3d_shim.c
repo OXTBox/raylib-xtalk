@@ -888,9 +888,33 @@ XT3D_API void xt3d_SetLineWidth(float width)
 
 static FILE *xt_log = NULL;
 
+/* --- raylib log collected for the script (round 12 of x1-16, core_custom_logging)
+ * raylib has ONE log callback slot, so one callback feeds both the file above and this collector.
+ * Its own ring of lines, never xt_result: TraceLog fires inside other xt3d calls that may be filling
+ * xt_result. A line is "level<TAB>text"; the oldest go when the ring is full (counted). */
+#define XT_LOGCAP_LINES 200
+#define XT_LOGCAP_LEN 256
+static char xt_logcap[XT_LOGCAP_LINES][XT_LOGCAP_LEN];
+static int xt_logcap_first = 0, xt_logcap_count = 0, xt_logcap_on = 0, xt_logcap_dropped = 0;
+
 static void xt_log_line(int level, const char *text, va_list args)
 {
     static const char *names[] = {"ALL", "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "FATAL", "NONE"};
+    if (xt_logcap_on) {
+        va_list copy;
+        int slot;
+        va_copy(copy, args);                      /* the arguments are read twice: here and for the file */
+        if (xt_logcap_count == XT_LOGCAP_LINES) {
+            xt_logcap_first = (xt_logcap_first + 1) % XT_LOGCAP_LINES; xt_logcap_count--; xt_logcap_dropped++;
+        }
+        slot = (xt_logcap_first + xt_logcap_count) % XT_LOGCAP_LINES;
+        int n = snprintf(xt_logcap[slot], XT_LOGCAP_LEN, "%d\t", level);
+        if (n < 0 || n >= XT_LOGCAP_LEN) n = 0;
+        vsnprintf(xt_logcap[slot] + n, (size_t)(XT_LOGCAP_LEN - n), text ? text : "", copy);
+        va_end(copy);
+        for (char *c = xt_logcap[slot] + n; *c; c++) if (*c == '\n' || *c == '\r') *c = ' ';
+        xt_logcap_count++;
+    }
     if (!xt_log) return;
     fprintf(xt_log, "%s: ", (level >= 0 && level <= 7) ? names[level] : "?");
     vfprintf(xt_log, text, args);
@@ -898,13 +922,49 @@ static void xt_log_line(int level, const char *text, va_list args)
     fflush(xt_log);
 }
 
+static void xt_log_install(void)
+{
+    SetTraceLogCallback((xt_log || xt_logcap_on) ? xt_log_line : NULL);
+}
+
 XT3D_API bool xt3d_SetTraceLogFile(const char *fileName)
 {
     if (xt_log) { fclose(xt_log); xt_log = NULL; }
-    if (!fileName || !fileName[0]) { SetTraceLogCallback(NULL); return true; }
-    xt_log = fopen(fileName, "w");
-    SetTraceLogCallback(xt_log ? xt_log_line : NULL);
-    return xt_log != NULL;
+    if (fileName && fileName[0]) xt_log = fopen(fileName, "w");
+    xt_log_install();
+    return (!fileName || !fileName[0]) ? true : xt_log != NULL;
+}
+
+/* Start or stop collecting raylib's log lines (works before the window opens). Stopping empties the ring. */
+XT3D_API void xt3d_TraceLogCapture(bool enabled)
+{
+    xt_logcap_on = enabled ? 1 : 0;
+    if (!enabled) { xt_logcap_first = 0; xt_logcap_count = 0; xt_logcap_dropped = 0; }
+    xt_log_install();
+}
+
+/* The lines collected since the last call, oldest first, "level<TAB>text" each; they leave the ring.
+ * As many as fit in one result (the rest wait for the next call). When lines were dropped (more than 200
+ * between two calls) the first line says "-1<TAB>N lines dropped". */
+XT3D_API int xt3d_TraceLogLines(void)
+{
+    char *p = xt_result;
+    int left = XT_RESULT_MAX, n = 0;
+    if (xt_logcap_dropped) {
+        int w = snprintf(p, (size_t)left, "-1\t%d lines dropped\n", xt_logcap_dropped);
+        if (w > 0 && w < left) { n += w; left -= w; }
+        xt_logcap_dropped = 0;
+    }
+    while (xt_logcap_count > 0) {
+        const char *line = xt_logcap[xt_logcap_first];
+        int len = (int)strlen(line);
+        if (len + 2 > left) break;
+        memcpy(p + n, line, (size_t)len); n += len; p[n++] = '\n'; left -= len + 1;
+        xt_logcap_first = (xt_logcap_first + 1) % XT_LOGCAP_LINES; xt_logcap_count--;
+    }
+    if (n > 0 && p[n - 1] == '\n') n--;          /* no empty last line */
+    xt_result_len = n;
+    return n;
 }
 
 XT3D_API int xt3d_HandleCount(const char *typeName)
@@ -2002,4 +2062,179 @@ XT3D_API int xt3d_AudioMixedVolume(void)
     }
     xt_result_len = n;
     return n;
+}
+
+/* ============================================================================================
+ * Round 12 of x1-16 (2 Dec): screen recording to GIF, the VR simulator, shapes cut with the stencil buffer.
+ * (The log collector of round 12 is beside the log file above: one raylib callback for both.) */
+
+/* --- GIF recording (core_screen_recording): msf_gif.h by Miles Fogle (MIT or public domain, beside this file).
+ * The screen is read and encoded here: the pixels never pass through the script. */
+#define MSF_GIF_IMPL
+#include "msf_gif.h"
+
+static MsfGifState xt_gif;
+static int xt_gif_on = 0, xt_gif_w = 0, xt_gif_h = 0;
+
+/* Start recording at the render size (what LoadImageFromScreen reads). False with no window or already recording. */
+XT3D_API bool xt3d_GifBegin(void)
+{
+    if (!IsWindowReady() || xt_gif_on) return false;
+    xt_gif_w = GetRenderWidth(); xt_gif_h = GetRenderHeight();
+    if (xt_gif_w <= 0 || xt_gif_h <= 0) return false;
+    memset(&xt_gif, 0, sizeof(xt_gif));
+    if (!msf_gif_begin(&xt_gif, xt_gif_w, xt_gif_h)) return false;
+    xt_gif_on = 1;
+    return true;
+}
+
+/* Add the screen as one frame shown for centiseconds (1..655). Call it at the END of the drawing, before
+ * EndDrawing (as raylib's own recorder does, inside EndDrawing): it first draws what raylib still has queued.
+ * After EndDrawing the buffer it reads has been swapped and holds an undefined older frame (measured 2 Dec).
+ * Skipped (false) when the render size changed since GifBegin: msf_gif trusts the size it began with. */
+XT3D_API bool xt3d_GifFrame(int centiseconds)
+{
+    if (!xt_gif_on || !IsWindowReady()) return false;
+    if (GetRenderWidth() != xt_gif_w || GetRenderHeight() != xt_gif_h) return false;
+    if (centiseconds < 1) centiseconds = 1;
+    if (centiseconds > 655) centiseconds = 655;
+    rlDrawRenderBatchActive();
+    Image im = LoadImageFromScreen();
+    if (!im.data) return false;
+    int ok = (im.width == xt_gif_w && im.height == xt_gif_h) &&
+             msf_gif_frame(&xt_gif, (uint8_t *)im.data, centiseconds, 16, im.width * 4);
+    UnloadImage(im);
+    return ok != 0;
+}
+
+/* Finish: write the GIF to fileName (empty: throw it away). Answers the bytes written, -1 on failure or when
+ * not recording. */
+XT3D_API int xt3d_GifEnd(const char *fileName)
+{
+    if (!xt_gif_on) return -1;
+    xt_gif_on = 0;
+    MsfGifResult r = msf_gif_end(&xt_gif);
+    const char *f = xt_str(fileName);
+    int written = -1;
+    if (!f[0]) written = 0;
+    else if (r.data) {
+        FILE *out = fopen(f, "wb");
+        if (out) {
+            if (fwrite(r.data, 1, r.dataSize, out) == r.dataSize) written = (int)r.dataSize;
+            if (fclose(out) != 0) written = -1;
+        }
+    }
+    msf_gif_free(r);
+    return written;
+}
+
+/* --- VR simulator (core_vr_simulator): the stereo configs live here (handles 1..8). */
+#define XT_MAX_VR 8
+static VrStereoConfig xt_vr[XT_MAX_VR + 1];
+static int xt_vr_used[XT_MAX_VR + 1];
+
+XT3D_API int xt3d_LoadVrStereoConfig(int hResolution, int vResolution, float hScreenSize, float vScreenSize,
+    float eyeToScreenDistance, float lensSeparationDistance, float interpupillaryDistance,
+    float k0, float k1, float k2, float k3, float ca0, float ca1, float ca2, float ca3)
+{
+    int h = 0;
+    for (int i = 1; i <= XT_MAX_VR; i++) if (!xt_vr_used[i]) { h = i; break; }
+    if (!h) return 0;
+    VrDeviceInfo d = { 0 };
+    d.hResolution = hResolution; d.vResolution = vResolution;
+    d.hScreenSize = hScreenSize; d.vScreenSize = vScreenSize;
+    d.eyeToScreenDistance = eyeToScreenDistance; d.lensSeparationDistance = lensSeparationDistance;
+    d.interpupillaryDistance = interpupillaryDistance;
+    d.lensDistortionValues[0] = k0; d.lensDistortionValues[1] = k1;
+    d.lensDistortionValues[2] = k2; d.lensDistortionValues[3] = k3;
+    d.chromaAbCorrection[0] = ca0; d.chromaAbCorrection[1] = ca1;
+    d.chromaAbCorrection[2] = ca2; d.chromaAbCorrection[3] = ca3;
+    xt_vr[h] = LoadVrStereoConfig(d);
+    xt_vr_used[h] = 1;
+    return h;
+}
+
+/* leftLensCenter, rightLensCenter, leftScreenCenter, rightScreenCenter, scale, scaleIn: 12 numbers */
+XT3D_API int xt3d_VrStereoConfigInfo(int config)
+{
+    if (config <= 0 || config > XT_MAX_VR || !xt_vr_used[config]) return xt_set("%s", "");
+    VrStereoConfig *c = &xt_vr[config];
+    char buf[512];
+    snprintf(buf, sizeof(buf), "%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g",
+        (double)c->leftLensCenter[0], (double)c->leftLensCenter[1], (double)c->rightLensCenter[0], (double)c->rightLensCenter[1],
+        (double)c->leftScreenCenter[0], (double)c->leftScreenCenter[1], (double)c->rightScreenCenter[0], (double)c->rightScreenCenter[1],
+        (double)c->scale[0], (double)c->scale[1], (double)c->scaleIn[0], (double)c->scaleIn[1]);
+    return xt_set("%s", buf);
+}
+
+XT3D_API void xt3d_BeginVrStereoMode(int config)
+{
+    if (!IsWindowReady() || config <= 0 || config > XT_MAX_VR || !xt_vr_used[config]) return;
+    BeginVrStereoMode(xt_vr[config]);
+}
+
+XT3D_API void xt3d_UnloadVrStereoConfig(int config)
+{
+    if (config <= 0 || config > XT_MAX_VR || !xt_vr_used[config]) return;
+    UnloadVrStereoConfig(xt_vr[config]);
+    memset(&xt_vr[config], 0, sizeof(xt_vr[config]));
+    xt_vr_used[config] = 0;
+}
+
+/* --- shapes cut with the stencil buffer (others/gl_scissor_shapes). Five OpenGL 1.1 calls, declared here
+ * (windows.h clashes with raylib); opengl32.lib is linked already. The stencil buffer belongs to the window's own
+ * framebuffer: drawing into a render texture (an image) is not clipped. */
+#if defined(_WIN32)
+  #define XT_GLAPI __declspec(dllimport)
+  #define XT_GLCALL __stdcall
+#else
+  #define XT_GLAPI extern
+  #define XT_GLCALL
+#endif
+XT_GLAPI void XT_GLCALL glClear(unsigned int mask);
+XT_GLAPI void XT_GLCALL glEnable(unsigned int cap);
+XT_GLAPI void XT_GLCALL glDisable(unsigned int cap);
+XT_GLAPI void XT_GLCALL glStencilMask(unsigned int mask);
+XT_GLAPI void XT_GLCALL glStencilFunc(unsigned int func, int ref, unsigned int mask);
+XT_GLAPI void XT_GLCALL glStencilOp(unsigned int fail, unsigned int zfail, unsigned int zpass);
+#define XT_GL_STENCIL_BUFFER_BIT 0x0400
+#define XT_GL_STENCIL_TEST 0x0B90
+#define XT_GL_ALWAYS 0x0207
+#define XT_GL_EQUAL 0x0202
+#define XT_GL_KEEP 0x1E00
+#define XT_GL_REPLACE 0x1E01
+
+static int xt_stencil_on = 0;
+
+/* Draw the mask after this: every pixel drawn marks the shape, nothing shows. */
+XT3D_API void xt3d_BeginStencilMask(void)
+{
+    if (!IsWindowReady()) return;
+    rlDrawRenderBatchActive();
+    glClear(XT_GL_STENCIL_BUFFER_BIT);
+    glEnable(XT_GL_STENCIL_TEST);
+    glStencilMask(0xFF);
+    rlColorMask(false, false, false, false);
+    glStencilFunc(XT_GL_ALWAYS, 1, 0xFF);
+    glStencilOp(XT_GL_REPLACE, XT_GL_REPLACE, XT_GL_REPLACE);
+    xt_stencil_on = 1;
+}
+
+/* Draw after this shows only inside the mask. */
+XT3D_API void xt3d_BeginStencilClip(void)
+{
+    if (!IsWindowReady() || !xt_stencil_on) return;
+    rlDrawRenderBatchActive();
+    rlColorMask(true, true, true, true);
+    glStencilFunc(XT_GL_EQUAL, 1, 0xFF);
+    glStencilOp(XT_GL_KEEP, XT_GL_KEEP, XT_GL_KEEP);
+}
+
+XT3D_API void xt3d_EndStencilClip(void)
+{
+    if (!IsWindowReady() || !xt_stencil_on) return;
+    rlDrawRenderBatchActive();
+    rlColorMask(true, true, true, true);    /* in case the clip step was skipped */
+    glDisable(XT_GL_STENCIL_TEST);
+    xt_stencil_on = 0;
 }

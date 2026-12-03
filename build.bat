@@ -51,7 +51,7 @@ if errorlevel 1 (
   echo ERROR: could not copy xt3d.lcb from "%XT3D_SRC%".
   goto :fail
 )
-for %%f in (xt3d_shim.c xt3d_generated.inc) do (
+for %%f in (xt3d_shim.c xt3d_generated.inc msf_gif.h) do (
   copy /Y "%XT3D_SRC%%%f" "%XT3D_WORK%\%%f" >nul
   if errorlevel 1 (
     echo ERROR: could not copy %%f from "%XT3D_SRC%". Set XT3D_SRC to the folder that holds it.

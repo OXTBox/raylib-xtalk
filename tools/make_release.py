@@ -10,7 +10,7 @@ What goes in (nothing else: the repository also holds the owner's bench stacks a
   examples_xt/raylib_examples/PUT_RAYLIB_EXAMPLES_HERE.txt
   reference/raylib_examples/PLAN_OUR_EXAMPLES.md   (the browser reads it)
   xt3d_raylib_manifest.json   every handler, its raylib name and parameters
-  README.txt, LICENSE (GPL-3.0), LICENSE_raylib.txt (zlib)
+  README.txt, LICENSE (GPL-3.0), LICENSE_raylib.txt (zlib), LICENSE_msf_gif.txt (the GIF writer in the DLL: MIT or public domain)
 
 Checks before writing (the build stops on any):
   - the .lce's DLL is byte-for-byte C:\\xt3d\\xt3d.dll and its .lcb is this repository's xt3d.lcb
@@ -138,6 +138,11 @@ def main():
     files["extension/code/x86_64-win32/xt3d.dll"] = lce_dll
     files["LICENSE"] = (ROOT / "LICENSE").read_bytes()
     files["LICENSE_raylib.txt"] = RAYLIB_LICENSE.read_bytes()
+    # msf_gif.h (round 12) is compiled into xt3d.dll: its licence text travels with the DLL
+    gif = (ROOT / "msf_gif.h").read_text(encoding="utf-8")
+    files["LICENSE_msf_gif.txt"] = ("msf_gif 2.2 by Miles Fogle, compiled into xt3d.dll (xt3d_GifBegin/Frame/End).\n\n"
+                                    + gif[gif.index("This software is available under 2 licenses"):gif.rindex("*/")].rstrip()
+                                    + "\n").encode("utf-8")
     readme = (ROOT / "docs/RELEASE_README.txt").read_text(encoding="utf-8")
     problems += leaks("README.txt", readme)
     files["README.txt"] = readme.replace("\r\n", "\n").replace("\n", "\r\n").encode("utf-8")
