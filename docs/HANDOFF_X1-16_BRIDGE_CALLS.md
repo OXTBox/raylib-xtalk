@@ -3,7 +3,10 @@
 Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec.  START HERE section added 2 Dec evening (round 11 merged + pushed). Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
 
-## Round 12: BUILT (2 Dec, his word: "go, build round 12"); branch `bridge-calls-12` here AND in `xtalk_py`; waits for his rebuild
+## Round 12: DONE (2 Dec): he rebuilt and tested all four ("all tested perfectly"); MERGED here (master) and in `xtalk_py` (main), PUSHED.
+Left: the 3 examples raylib's own build can't give us (shaders_rlgl_compute, raylib_opengl_interop, rlgl_standalone), only on his word.
+
+### Round 12 as built (history)
 
 **His steps:** quit LiveCode AND OXT-Beyond, double-click THIS folder's build.bat,
 `\\wsl$\Ubuntu\home\igame3d\projects\xt3D_Raylib_Livecode_Bridge\build.bat` (should say **exports 697**; the older copy in
