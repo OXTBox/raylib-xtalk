@@ -1198,7 +1198,8 @@ static void *xt_list_out(const void *data, int count, int kind)
         int n;
         if (kind == 0) n = snprintf(num, sizeof(num), i ? ",%.9g" : "%.9g", (double)((const float *)data)[i]);
         else if (kind == 1) n = snprintf(num, sizeof(num), i ? ",%u" : "%u", (unsigned)((const unsigned char *)data)[i]);
-        else n = snprintf(num, sizeof(num), i ? ",%u" : "%u", (unsigned)((const unsigned short *)data)[i]);
+        else if (kind == 2) n = snprintf(num, sizeof(num), i ? ",%u" : "%u", (unsigned)((const unsigned short *)data)[i]);
+        else n = snprintf(num, sizeof(num), i ? ",%u" : "%u", ((const unsigned int *)data)[i]);
         if (n < 0) n = 0;
         at = xt_list_put(at, num, n);
         if (at < 0) { xt_bytes_len = 0; return xt_no_bytes; }
@@ -2237,4 +2238,281 @@ XT3D_API void xt3d_EndStencilClip(void)
     rlColorMask(true, true, true, true);    /* in case the clip step was skipped */
     glDisable(XT_GL_STENCIL_TEST);
     xt_stencil_on = 0;
+}
+
+
+/* --- round 13 (x1-16, the last three examples) -------------------------------------------------------------
+ * others/raylib_opengl_interop: three plain OpenGL 1.1 calls (opengl32 exports them; glEnable/glDisable are
+ * declared above with the stencil calls).
+ * shaders/shaders_rlgl_compute: compute shaders and shader storage buffers (SSBO). The prebuilt raylib 6.2 is an
+ * OpenGL 3.3 build: its rlLoadShaderBuffer, rlComputeShaderDispatch... only log "SSBO not enabled". But the window
+ * raylib opens is usually newer than it asks for (NVIDIA, AMD, Intel and Mesa answer a 3.3 request with 4.x), so
+ * these calls are made here, on the GL functions fetched from the driver at run time, the same GL calls raylib's
+ * OpenGL 4.3 build makes. On a card below 4.3 they do nothing and answer 0 / false: xt3d_ComputeSupported() says. */
+#include <stddef.h>    /* ptrdiff_t */
+XT_GLAPI void XT_GLCALL glDrawArrays(unsigned int mode, int first, int count);
+XT_GLAPI const unsigned char * XT_GLCALL glGetString(unsigned int name);
+#if defined(_WIN32)
+XT_GLAPI void * XT_GLCALL wglGetProcAddress(const char *name);
+XT_GLAPI void * XT_GLCALL wglGetCurrentContext(void);
+static void *xt_gl_proc(const char *name)
+{
+    void *f = wglGetProcAddress(name);
+    /* wglGetProcAddress answers 0, 1, 2, 3 or -1 for a function it does not have */
+    if (f == (void *)0 || f == (void *)1 || f == (void *)2 || f == (void *)3 || f == (void *)-1) return NULL;
+    return f;
+}
+static void *xt_gl_context(void) { return wglGetCurrentContext(); }
+#else
+extern void *glXGetProcAddressARB(const unsigned char *name);
+extern void *glXGetCurrentContext(void);
+static void *xt_gl_proc(const char *name) { return glXGetProcAddressARB((const unsigned char *)name); }
+static void *xt_gl_context(void) { return glXGetCurrentContext(); }
+#endif
+#define XT_GL_VERSION 0x1F02
+#define XT_GL_RENDERER 0x1F01
+#define XT_GL_SHADING_LANGUAGE_VERSION 0x8B8C
+#define XT_GL_COMPUTE_SHADER 0x91B9
+#define XT_GL_COMPILE_STATUS 0x8B81
+#define XT_GL_LINK_STATUS 0x8B82
+#define XT_GL_SHADER_STORAGE_BUFFER 0x90D2
+#define XT_GL_DYNAMIC_COPY 0x88EA
+#define XT_GL_ALL_BARRIER_BITS 0xFFFFFFFFu
+
+typedef unsigned int (XT_GLCALL *xt_PFNCREATESHADER)(unsigned int type);
+typedef void (XT_GLCALL *xt_PFNSHADERSOURCE)(unsigned int shader, int count, const char *const *string, const int *length);
+typedef void (XT_GLCALL *xt_PFNUINT)(unsigned int id);
+typedef void (XT_GLCALL *xt_PFNGETIV)(unsigned int id, unsigned int pname, int *params);
+typedef void (XT_GLCALL *xt_PFNGETLOG)(unsigned int id, int bufSize, int *length, char *infoLog);
+typedef unsigned int (XT_GLCALL *xt_PFNCREATEPROGRAM)(void);
+typedef void (XT_GLCALL *xt_PFNATTACH)(unsigned int program, unsigned int shader);
+typedef void (XT_GLCALL *xt_PFNGENBUFFERS)(int n, unsigned int *buffers);
+typedef void (XT_GLCALL *xt_PFNBINDBUFFER)(unsigned int target, unsigned int buffer);
+typedef void (XT_GLCALL *xt_PFNBUFFERDATA)(unsigned int target, ptrdiff_t size, const void *data, unsigned int usage);
+typedef void (XT_GLCALL *xt_PFNBUFFERSUBDATA)(unsigned int target, ptrdiff_t offset, ptrdiff_t size, const void *data);
+typedef void (XT_GLCALL *xt_PFNGETBUFFERSUBDATA)(unsigned int target, ptrdiff_t offset, ptrdiff_t size, void *data);
+typedef void (XT_GLCALL *xt_PFNDELETEBUFFERS)(int n, const unsigned int *buffers);
+typedef void (XT_GLCALL *xt_PFNBINDBUFFERBASE)(unsigned int target, unsigned int index, unsigned int buffer);
+typedef void (XT_GLCALL *xt_PFNDISPATCH)(unsigned int x, unsigned int y, unsigned int z);
+typedef void (XT_GLCALL *xt_PFNBARRIER)(unsigned int barriers);
+typedef const unsigned char *(XT_GLCALL *xt_PFNGETSTRINGI)(unsigned int name, unsigned int index);
+XT_GLAPI void XT_GLCALL glGetIntegerv(unsigned int pname, int *data);
+#define XT_GL_EXTENSIONS 0x1F03
+#define XT_GL_NUM_EXTENSIONS 0x821D
+
+/* an extension of a core-profile context (glGetStringi, OpenGL 3.0) */
+static int xt_gl_has_extension(const char *name)
+{
+    xt_PFNGETSTRINGI getStringi;
+    *(void **)&getStringi = xt_gl_proc("glGetStringi");
+    if (!getStringi) return 0;
+    int n = 0;
+    glGetIntegerv(XT_GL_NUM_EXTENSIONS, &n);
+    for (int i = 0; i < n; i++) {
+        const char *e = (const char *)getStringi(XT_GL_EXTENSIONS, (unsigned int)i);
+        if (e && !strcmp(e, name)) return 1;
+    }
+    return 0;
+}
+
+static struct {
+    void *context;                         /* the GL context the functions were fetched for */
+    int version;                           /* major*10 + minor, e.g. 46 */
+    int ok;                                /* every function below found and version >= 4.3 */
+    xt_PFNCREATESHADER CreateShader; xt_PFNSHADERSOURCE ShaderSource; xt_PFNUINT CompileShader;
+    xt_PFNGETIV GetShaderiv; xt_PFNGETLOG GetShaderInfoLog; xt_PFNUINT DeleteShader;
+    xt_PFNCREATEPROGRAM CreateProgram; xt_PFNATTACH AttachShader; xt_PFNUINT LinkProgram;
+    xt_PFNGETIV GetProgramiv; xt_PFNGETLOG GetProgramInfoLog; xt_PFNUINT DeleteProgram;
+    xt_PFNGENBUFFERS GenBuffers; xt_PFNBINDBUFFER BindBuffer; xt_PFNBUFFERDATA BufferData;
+    xt_PFNBUFFERSUBDATA BufferSubData; xt_PFNGETBUFFERSUBDATA GetBufferSubData; xt_PFNDELETEBUFFERS DeleteBuffers;
+    xt_PFNBINDBUFFERBASE BindBufferBase; xt_PFNDISPATCH DispatchCompute; xt_PFNBARRIER Barrier;
+} xt_gl43;
+
+/* fetch the functions once per GL context (a new window = a new context); answers 1 when compute works */
+static int xt_gl43_ready(void)
+{
+    if (!IsWindowReady()) return 0;
+    void *ctx = xt_gl_context();
+    if (!ctx) return 0;
+    if (ctx == xt_gl43.context) return xt_gl43.ok;
+    memset(&xt_gl43, 0, sizeof(xt_gl43));
+    xt_gl43.context = ctx;
+    const char *v = (const char *)glGetString(XT_GL_VERSION);
+    int major = 0, minor = 0;
+    if (v) sscanf(v, "%d.%d", &major, &minor);
+    xt_gl43.version = major * 10 + minor;
+#define XT_GL_GET(field, name) *(void **)&xt_gl43.field = xt_gl_proc(name)
+    XT_GL_GET(CreateShader, "glCreateShader"); XT_GL_GET(ShaderSource, "glShaderSource");
+    XT_GL_GET(CompileShader, "glCompileShader"); XT_GL_GET(GetShaderiv, "glGetShaderiv");
+    XT_GL_GET(GetShaderInfoLog, "glGetShaderInfoLog"); XT_GL_GET(DeleteShader, "glDeleteShader");
+    XT_GL_GET(CreateProgram, "glCreateProgram"); XT_GL_GET(AttachShader, "glAttachShader");
+    XT_GL_GET(LinkProgram, "glLinkProgram"); XT_GL_GET(GetProgramiv, "glGetProgramiv");
+    XT_GL_GET(GetProgramInfoLog, "glGetProgramInfoLog"); XT_GL_GET(DeleteProgram, "glDeleteProgram");
+    XT_GL_GET(GenBuffers, "glGenBuffers"); XT_GL_GET(BindBuffer, "glBindBuffer");
+    XT_GL_GET(BufferData, "glBufferData"); XT_GL_GET(BufferSubData, "glBufferSubData");
+    XT_GL_GET(GetBufferSubData, "glGetBufferSubData"); XT_GL_GET(DeleteBuffers, "glDeleteBuffers");
+    XT_GL_GET(BindBufferBase, "glBindBufferBase"); XT_GL_GET(DispatchCompute, "glDispatchCompute");
+    XT_GL_GET(Barrier, "glMemoryBarrier");
+#undef XT_GL_GET
+    /* 4.3, or an older window whose driver has the two extensions (Intel answers a 3.3 request with exactly 3.3,
+     * yet its driver runs compute shaders through them) */
+    int compute = xt_gl43.version >= 43 ||
+        (xt_gl_has_extension("GL_ARB_compute_shader") && xt_gl_has_extension("GL_ARB_shader_storage_buffer_object"));
+    xt_gl43.ok = compute && xt_gl43.CreateShader && xt_gl43.ShaderSource && xt_gl43.CompileShader &&
+        xt_gl43.GetShaderiv && xt_gl43.GetShaderInfoLog && xt_gl43.DeleteShader && xt_gl43.CreateProgram &&
+        xt_gl43.AttachShader && xt_gl43.LinkProgram && xt_gl43.GetProgramiv && xt_gl43.GetProgramInfoLog &&
+        xt_gl43.DeleteProgram && xt_gl43.GenBuffers && xt_gl43.BindBuffer && xt_gl43.BufferData &&
+        xt_gl43.BufferSubData && xt_gl43.GetBufferSubData && xt_gl43.DeleteBuffers && xt_gl43.BindBufferBase &&
+        xt_gl43.DispatchCompute && xt_gl43.Barrier;
+    if (!xt_gl43.ok) TraceLog(LOG_WARNING, "XT3D: compute shaders need OpenGL 4.3 (or its compute extensions), this window has %s", v ? v : "no version");
+    else if (xt_gl43.version < 43) TraceLog(LOG_INFO, "XT3D: compute shaders through extensions (OpenGL %s)", v);
+    return xt_gl43.ok;
+}
+
+/* plain OpenGL (others/raylib_opengl_interop): flush raylib's batch first (rlDrawRenderBatchActive) */
+XT3D_API void xt3d_glEnable(unsigned int cap) { if (IsWindowReady()) glEnable(cap); }
+XT3D_API void xt3d_glDisable(unsigned int cap) { if (IsWindowReady()) glDisable(cap); }
+XT3D_API void xt3d_glDrawArrays(unsigned int mode, int first, int count)
+{
+    if (!IsWindowReady() || first < 0 || count <= 0) return;
+    glDrawArrays(mode, first, count);
+}
+
+/* the window's OpenGL: version, renderer and shading language version, one a line */
+XT3D_API int xt3d_GLVersion(void)
+{
+    if (!IsWindowReady()) return xt_set("%s", "");
+    const char *v = (const char *)glGetString(XT_GL_VERSION);
+    const char *r = (const char *)glGetString(XT_GL_RENDERER);
+    const char *g = (const char *)glGetString(XT_GL_SHADING_LANGUAGE_VERSION);
+    return xt_set("%s\n%s\n%s", v ? v : "", r ? r : "", g ? g : "");
+}
+
+XT3D_API bool xt3d_ComputeSupported(void) { return xt_gl43_ready() ? true : false; }
+
+/* rlLoadShader: compile one shader stage (type: RL_VERTEX_SHADER 0x8B31, RL_FRAGMENT_SHADER 0x8B30,
+ * RL_COMPUTE_SHADER 0x91B9); answers its id, 0 when it does not compile (the reason goes to raylib's log) */
+XT3D_API unsigned int xt3d_rlLoadShader(const char *code, int type)
+{
+    if (!xt_gl43_ready() || !code || !*code) return 0;
+    unsigned int id = xt_gl43.CreateShader((unsigned int)type);
+    if (!id) return 0;
+    xt_gl43.ShaderSource(id, 1, &code, NULL);
+    xt_gl43.CompileShader(id);
+    int ok = 0;
+    xt_gl43.GetShaderiv(id, XT_GL_COMPILE_STATUS, &ok);
+    if (!ok) {
+        char log[1024] = { 0 };
+        xt_gl43.GetShaderInfoLog(id, (int)sizeof(log) - 1, NULL, log);
+        TraceLog(LOG_WARNING, "SHADER: [ID %u] Failed to compile shader code: %s", id, log);
+        xt_gl43.DeleteShader(id);
+        return 0;
+    }
+    TraceLog(LOG_INFO, "SHADER: [ID %u] Shader compiled successfully", id);
+    return id;
+}
+
+/* rlLoadShaderProgramCompute: link a compiled compute shader into a program (for rlEnableShader); 0 on failure */
+XT3D_API unsigned int xt3d_rlLoadShaderProgramCompute(unsigned int csId)
+{
+    if (!xt_gl43_ready() || !csId) return 0;
+    unsigned int program = xt_gl43.CreateProgram();
+    if (!program) return 0;
+    xt_gl43.AttachShader(program, csId);
+    xt_gl43.LinkProgram(program);
+    int ok = 0;
+    xt_gl43.GetProgramiv(program, XT_GL_LINK_STATUS, &ok);
+    if (!ok) {
+        char log[1024] = { 0 };
+        xt_gl43.GetProgramInfoLog(program, (int)sizeof(log) - 1, NULL, log);
+        TraceLog(LOG_WARNING, "SHADER: [ID %u] Failed to link compute program: %s", program, log);
+        xt_gl43.DeleteProgram(program);
+        return 0;
+    }
+    TraceLog(LOG_INFO, "SHADER: [ID %u] Compute shader program loaded successfully", program);
+    return program;
+}
+
+XT3D_API void xt3d_rlUnloadShader(unsigned int id) { if (xt_gl43_ready() && id) xt_gl43.DeleteShader(id); }
+XT3D_API void xt3d_rlUnloadShaderProgram(unsigned int id) { if (xt_gl43_ready() && id) xt_gl43.DeleteProgram(id); }
+
+/* rlComputeShaderDispatch: run the enabled compute program on groupX x groupY x groupZ work groups. A memory
+ * barrier follows (raylib's 4.3 build leaves it out; without one the next pass may read old buffer contents). */
+XT3D_API void xt3d_rlComputeShaderDispatch(unsigned int groupX, unsigned int groupY, unsigned int groupZ)
+{
+    if (!xt_gl43_ready() || !groupX || !groupY || !groupZ) return;
+    xt_gl43.DispatchCompute(groupX, groupY, groupZ);
+    xt_gl43.Barrier(XT_GL_ALL_BARRIER_BITS);
+}
+
+/* rlLoadShaderBuffer: a shader storage buffer of size bytes, filled with zeros (usageHint 0 = RL_DYNAMIC_COPY);
+ * answers its GL id, 0 on failure. Up to 256 MB. */
+XT3D_API unsigned int xt3d_rlLoadShaderBuffer(unsigned int size, int usageHint)
+{
+    if (!xt_gl43_ready() || size == 0 || size > 256u * 1024u * 1024u) return 0;
+    void *zero = calloc(1, size);
+    if (!zero) return 0;
+    unsigned int ssbo = 0;
+    xt_gl43.GenBuffers(1, &ssbo);
+    xt_gl43.BindBuffer(XT_GL_SHADER_STORAGE_BUFFER, ssbo);
+    xt_gl43.BufferData(XT_GL_SHADER_STORAGE_BUFFER, (ptrdiff_t)size, zero, usageHint ? (unsigned int)usageHint : XT_GL_DYNAMIC_COPY);
+    xt_gl43.BindBuffer(XT_GL_SHADER_STORAGE_BUFFER, 0);
+    free(zero);
+    return ssbo;
+}
+
+XT3D_API void xt3d_rlUnloadShaderBuffer(unsigned int ssboId)
+{
+    if (xt_gl43_ready() && ssboId) xt_gl43.DeleteBuffers(1, &ssboId);
+}
+
+/* rlUpdateShaderBuffer with the data as a number list of 32-bit unsigned whole numbers (GLSL uint), written
+ * from byte offset on; a negative number wraps as it does in C (-4 = 4294967292). Answers how many were written. */
+XT3D_API int xt3d_rlUpdateShaderBufferUInts(unsigned int id, const char *numbers, unsigned int offset)
+{
+    if (!xt_gl43_ready() || !id) return 0;
+    int n = 0, cap = 256;
+    unsigned int *v = (unsigned int *)malloc(sizeof(unsigned int) * (size_t)cap);
+    const char *p = numbers ? numbers : "";
+    while (v && *p) {
+        char *end;
+        double d = strtod(p, &end);
+        if (end == p) { p++; continue; }
+        if (n == cap) {
+            unsigned int *w = (unsigned int *)realloc(v, sizeof(unsigned int) * (size_t)cap * 2);
+            if (!w) break;
+            v = w; cap *= 2;
+        }
+        long long whole = (long long)d;
+        v[n++] = (unsigned int)(whole & 0xFFFFFFFFLL);
+        p = end;
+    }
+    if (v && n > 0) {
+        xt_gl43.BindBuffer(XT_GL_SHADER_STORAGE_BUFFER, id);
+        xt_gl43.BufferSubData(XT_GL_SHADER_STORAGE_BUFFER, (ptrdiff_t)offset, (ptrdiff_t)n * 4, v);
+        xt_gl43.BindBuffer(XT_GL_SHADER_STORAGE_BUFFER, 0);
+    }
+    free(v);
+    return n;
+}
+
+/* rlReadShaderBuffer as a number list: count 32-bit unsigned whole numbers from byte offset (1..4194304) */
+XT3D_API void *xt3d_rlReadShaderBufferUInts(unsigned int id, int count, unsigned int offset)
+{
+    xt_bytes_len = 0;
+    if (!xt_gl43_ready() || !id || count <= 0 || count > 4194304) return xt_no_bytes;
+    unsigned int *v = (unsigned int *)calloc((size_t)count, sizeof(unsigned int));
+    if (!v) return xt_no_bytes;
+    xt_gl43.BindBuffer(XT_GL_SHADER_STORAGE_BUFFER, id);
+    xt_gl43.GetBufferSubData(XT_GL_SHADER_STORAGE_BUFFER, (ptrdiff_t)offset, (ptrdiff_t)count * 4, v);
+    xt_gl43.BindBuffer(XT_GL_SHADER_STORAGE_BUFFER, 0);
+    void *r = xt_list_out(v, count, 3);
+    free(v);
+    return r;
+}
+
+/* rlBindShaderBuffer: bind an SSBO to binding point index (layout(std430, binding = index) in the shader) */
+XT3D_API void xt3d_rlBindShaderBuffer(unsigned int id, unsigned int index)
+{
+    if (xt_gl43_ready()) xt_gl43.BindBufferBase(XT_GL_SHADER_STORAGE_BUFFER, index, id);
 }

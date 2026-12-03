@@ -6,7 +6,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
 
 ## In plain words
 
-- **227 examples. 224 built (2 Dec, round 12: custom logging, screen recording, VR simulator, scissor shapes; waits for his rebuild) = all 224 that can be done** (59 xt3d only + 165 with xTalk; 220 after the hardware examples, 213 after round 10, 212 after round 9, 209 after round 8, 202 after round 7, 197 after round 6, 191 after round 5, 183 after round 4, 175 after round 3, 168 after round 2, 157 after round 1, 143 before it, 130 before raygui was drawn in xTalk, 28 Nov night). Before round 1:
+- **227 examples. ALL 227 built (2 Dec late, round 13: rlgl standalone, OpenGL interop, rlgl compute; waits for his rebuild)** (59 xt3d only + 168 with xTalk; 224 after round 12, 220 after the hardware examples, 213 after round 10, 212 after round 9, 209 after round 8, 202 after round 7, 197 after round 6, 191 after round 5, 183 after round 4, 175 after round 3, 168 after round 2, 157 after round 1, 143 before it, 130 before raygui was drawn in xTalk, 28 Nov night). Before round 1:
   - **51** use only calls xt3d already has;
   - **79** more need plain xTalk for the small things raylib does in C: `TextFormat` becomes `format()`
     or `&`, the raymath vector sums (`Vector3Add` ...) become arithmetic, easing curves and the
@@ -126,7 +126,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
   shaders_depth_writing, shaders_depth_rendering, shaders_hybrid_rendering, shaders_shadowmap_rendering,
   shaders_deferred_rendering, shaders_lightmap_rendering, models_skybox_rendering (its H key replaces the dropped file;
   the HDR panorama is a PNG, `tools/hdr_to_png.py`, as raylib 6.2 is built without HDR). **Not done:**
-  shaders_rlgl_compute (compute shaders need OpenGL 4.3, the raylib 6.2 build is 3.3), models_point_rendering
+  shaders_rlgl_compute (compute shaders need OpenGL 4.3, the raylib 6.2 build is 3.3; done in round 13 on the driver's own GL functions), models_point_rendering
   (needs mesh colour arrays: round 6). **Not yet run on Windows: his rebuild.**
 - **Round 2 (30 Nov night, branch `bridge-calls-2`): rlgl immediate mode, built 11 more, 157 in all.** 25 rl calls are
   generated from `rlgl.h` (whitelist `RLGL_WRAP` in `gen_xt3d.py`: matrix stack, rlBegin/rlEnd, vertices, texture
@@ -160,12 +160,12 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
 | models | 10 | 22 | 0 | 32 |
 | textures | 16 | 17 | 0 | 33 |
 | text | 2 | 15 | 0 | 17 |
-| others | 0 | 2 | 2 | 4 |
-| shaders | 0 | 35 | 1 | 36 |
+| others | 0 | 4 | 0 | 4 |
+| shaders | 0 | 36 | 0 | 36 |
 | audio | 3 | 8 | 0 | 11 |
-| **all** | **59** | **165** | **3** | **227** |
+| **all** | **59** | **168** | **0** | **227** |
 
-(Counts recounted from the rows above after round 11, 2 Dec (they had not followed rounds 9-10); round 8, 1 Dec: 59 / 150 / 18; after round 2 of new bridge calls, 30 Nov night: 59 / 109 / 59; after round 1: 54 / 103 / 70; before it: 51 / 92 / 84.)
+(After round 13, 2 Dec late: 59 / 168 / 0, every example. Counts recounted from the rows above after round 11, 2 Dec (they had not followed rounds 9-10); round 8, 1 Dec: 59 / 150 / 18; after round 2 of new bridge calls, 30 Nov night: 59 / 109 / 59; after round 1: 54 / 103 / 70; before it: 51 / 92 / 84.)
 
 ### Which missing calls unlock the most
 
@@ -178,7 +178,7 @@ and `SetShaderValueV`. Next: rlgl (round 2 in `docs/HANDOFF_X1-16_BRIDGE_CALLS.m
 
 | missing | alone | uses | what it would take |
 |---|---|---|---|
-| rlgl calls (raylib's low-level GL layer) | 17 | 27 | 9 examples need only the immediate-mode set (`rlBegin/rlEnd`, `rlVertex2f/3f`, `rlTexCoord2f`, `rlColor4ub`, `rlNormal3f`, `rlSetTexture`, `rlPush/PopMatrix`, `rlTranslatef/Rotatef/Scalef`): about 14 flat wrappers. The other 18 need framebuffers, depth textures, compute shaders: leave for later. |
+| rlgl calls (raylib's low-level GL layer) | 17 | 27 | 9 examples need only the immediate-mode set (`rlBegin/rlEnd`, `rlVertex2f/3f`, `rlTexCoord2f`, `rlColor4ub`, `rlNormal3f`, `rlSetTexture`, `rlPush/PopMatrix`, `rlTranslatef/Rotatef/Scalef`): about 14 flat wrappers. The other 18 need framebuffers, depth textures, compute shaders: done in rounds 2, 3 and 13 (compute: the bridge makes the GL 4.3 calls itself). |
 | raygui (the GUI library) | done | - | drawn in xTalk since 28 Nov night (`examples_xt/_parts/_gui.xtinc`): no bridge change. The 13 rows that needed only raygui are built; 10 more use it plus a call below. |
 | setting `shader.locs[...]` | 6 | 12 | one helper, e.g. `xt3d_ShaderSetLocation shader, locIndex, location` (the cheapest win). |
 | font fields (`font.baseSize`, glyphs, recs) | 6 | 14 | one helper `xt3d_FontInfo(font)` answering baseSize,glyphCount,padding; glyph recs later. |
@@ -190,7 +190,7 @@ and `SetShaderValueV`. Next: rlgl (round 2 in `docs/HANDOFF_X1-16_BRIDGE_CALLS.m
 | dropped files (`LoadDroppedFiles`) | done | - | round 7 (1 Dec): `xt3d_LoadDroppedFiles()` answers the paths as lines; core_automation_events still needs the automation calls. |
 | audio streams and callbacks | 3 | 8 | `UpdateAudioStream` with a sample buffer; callbacks cannot cross into xTalk. |
 | splines, strips, hashes, music.looping, DrawMeshInstanced, material map value | done | - | round 8 (1 Dec): point lists as number lists, hashes of bytes, a transform set for instancing. |
-| others (VR, automation events, custom logging, compute shaders, GIF writer) | 1 each | - | done but compute shaders: automation events round 10; VR, custom logging (lines collected in C), GIF writer (msf_gif in C) round 12 (2 Dec). |
+| others (VR, automation events, custom logging, compute shaders, GIF writer) | 1 each | - | all done: automation events round 10; VR, custom logging (lines collected in C), GIF writer (msf_gif in C) round 12 (2 Dec); compute shaders round 13 (2 Dec late). |
 
 Adding them in this order makes these many of the 84 doable (counted with the survey tool, 28 Nov night):
 shader locations 6, + FontInfo 12, + SetShaderValueV 14, + every rlgl call (immediate mode and framebuffers) 33,
@@ -506,10 +506,10 @@ Regenerate: `python3 -I tools/raylib_examples_survey.py <raylib examples folder>
 | 215 | models | models_bone_socket | 4 | 96 M | yes + xTalk | - | LoadModelAnimations, MatrixMultiply, MatrixTranslate, QuaternionFromAxisAngle, QuaternionInvert, QuaternionMultiply, QuaternionToMatrix, TextIsEqual, UnloadModelAnimations | 4 files | BeginDrawing BeginMode3D ClearBackground CloseWindow DisableCursor DrawGrid DrawMesh DrawText EndDrawing EndMode3D InitWindow IsKeyDown IsKeyPressed LoadModel SetTargetFPS UnloadModel UpdateCamera UpdateModelAnimation WindowShouldClose | built |
 | 216 | models | models_animation_blend_custom | 4 | 185 L | yes + xTalk | - | LoadModelAnimations, MatrixInvert, MatrixMultiply, MatrixScale, MatrixTranslate, MatrixTranspose, QuaternionSlerp, QuaternionToMatrix, TextFormat, TextIsEqual, UnloadModelAnimations, Vector3Lerp, Vector3Transform | 3 files | BeginDrawing BeginMode3D ClearBackground CloseWindow DrawGrid DrawModel DrawText EndDrawing EndMode3D GetScreenHeight InitWindow IsKeyPressed LoadModel LoadShader SetTargetFPS UnloadModel UnloadShader UpdateCamera WindowShouldClose | built |
 | 217 | others | gl_scissor_shapes | 0 | 80 M | yes + xTalk | GLFW / OpenGL direct, rlgl: rlColorMask | - | - | BeginDrawing ClearBackground CloseWindow DrawCircleV DrawPoly DrawRectangle DrawText EndDrawing GetTime InitWindow SetTargetFPS WindowShouldClose rlDrawRenderBatchActive | built |
-| 218 | others | rlgl_standalone | 0 | 242 L | missing | GLFW / OpenGL direct, rlgl: rlColor3f rlLoadExtensions rlOrtho rlSetMatrixModelview rlglClose rlglInit | MatrixIdentity, MatrixLookAt, MatrixOrtho, MatrixPerspective | - | rlBegin rlClearColor rlClearScreenBuffers rlColor4ub rlDrawRenderBatchActive rlEnableDepthTest rlEnd rlLoadIdentity rlMatrixMode rlPopMatrix rlPushMatrix rlSetMatrixProjection rlTranslatef rlVertex2f rlVertex3f rlViewport |  |
+| 218 | others | rlgl_standalone | 0 | 242 L | yes + xTalk | raylib opens the window (its rlglInit), rlgl only after it: rlColor3f rlOrtho rlSetMatrixModelview (round 13); SwapScreenBuffer + PollInputEvents for glfwSwapBuffers | MatrixIdentity, MatrixLookAt, MatrixOrtho, MatrixPerspective | - | rlBegin rlClearColor rlClearScreenBuffers rlColor4ub rlDrawRenderBatchActive rlEnableDepthTest rlEnd rlLoadIdentity rlMatrixMode rlPopMatrix rlPushMatrix rlSetMatrixProjection rlTranslatef rlVertex2f rlVertex3f rlViewport | built |
 | 219 | others | embedded_files_loading | 0 | 42 S | yes + xTalk | - | - | 2 files | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawText DrawTexture EndDrawing InitAudioDevice InitWindow IsKeyPressed LoadSoundFromWave LoadTextureFromImage PlaySound SetTargetFPS UnloadSound UnloadTexture WindowShouldClose | built |
-| 220 | others | raylib_opengl_interop | 0 | 86 M | missing | GLFW / OpenGL direct | MatrixMultiply, TextFormat | 2 files | BeginDrawing ClearBackground CloseWindow ColorNormalize DrawFPS DrawRectangle DrawText EndDrawing GetRandomValue GetShaderLocation GetTime InitWindow LoadShader SetTargetFPS UnloadShader WindowShouldClose rlDrawRenderBatchActive rlGetMatrixModelview rlGetMatrixProjection |  |
-| 221 | shaders | shaders_rlgl_compute | 4 | 97 M | missing | rlgl: rlBindShaderBuffer rlComputeShaderDispatch rlLoadShader rlLoadShaderBuffer rlLoadShaderProgramCompute rlUnloadShader rlUnloadShaderBuffer rlUnloadShaderProgram rlUpdateShaderBuffer | LoadFileText, SetShaderValue, UnloadFileText | 3 files | BeginDrawing BeginShaderMode ClearBackground CloseWindow DrawFPS DrawRectangleLines DrawText DrawTexture EndDrawing EndShaderMode GenImageColor GetMouseWheelMove GetMouseX GetMouseY GetScreenWidth GetShaderLocation InitWindow IsMouseButtonDown LoadShader LoadTextureFromImage SetTargetFPS UnloadImage UnloadShader UnloadTexture WindowShouldClose rlDisableShader rlEnableShader |  |
+| 220 | others | raylib_opengl_interop | 0 | 86 M | yes + xTalk | GL through the bridge: rlLoadVertexArray rlUnloadVertexArray rlUnloadVertexBuffer, glEnable glDisable glDrawArrays (round 13) | MatrixMultiply, TextFormat | 2 files | BeginDrawing ClearBackground CloseWindow ColorNormalize DrawFPS DrawRectangle DrawText EndDrawing GetRandomValue GetShaderLocation GetTime InitWindow LoadShader SetTargetFPS UnloadShader WindowShouldClose rlDrawRenderBatchActive rlGetMatrixModelview rlGetMatrixProjection | built |
+| 221 | shaders | shaders_rlgl_compute | 4 | 97 M | yes + xTalk | compute + SSBO done in the bridge on the driver's GL (round 13; raylib 6.2 is a 3.3 build): rlLoadShader rlLoadShaderProgramCompute rlComputeShaderDispatch rlLoadShaderBuffer rlUpdateShaderBufferUInts rlBindShaderBuffer + unloads, ComputeSupported | LoadFileText, SetShaderValue, UnloadFileText | 3 files | BeginDrawing BeginShaderMode ClearBackground CloseWindow DrawFPS DrawRectangleLines DrawText DrawTexture EndDrawing EndShaderMode GenImageColor GetMouseWheelMove GetMouseX GetMouseY GetScreenWidth GetShaderLocation InitWindow IsMouseButtonDown LoadShader LoadTextureFromImage SetTargetFPS UnloadImage UnloadShader UnloadTexture WindowShouldClose rlDisableShader rlEnableShader | built |
 | 222 | audio | audio_amp_envelope | 1 | 146 M | yes + xTalk | - | TextFormat, raygui (examples_xt/_parts/_gui.xtinc) | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawCircleV DrawLineV DrawRectangleLinesEx DrawRectangleRec DrawText EndDrawing Fade InitAudioDevice InitWindow IsAudioStreamPlaying IsAudioStreamProcessed IsKeyPressed IsKeyReleased LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetTargetFPS UnloadAudioStream WindowShouldClose | built |
 | 223 | audio | audio_raw_stream | 3 | 85 M | yes + xTalk | - | TextFormat | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawLineV DrawText EndDrawing GetTime InitAudioDevice InitWindow IsAudioStreamProcessed IsKeyDown LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetAudioStreamPan SetTargetFPS UnloadAudioStream WindowShouldClose | built |
 | 224 | audio | audio_stream_callback | 3 | 144 M | yes + xTalk | - | TextFormat | - | BeginDrawing ClearBackground CloseAudioDevice CloseWindow DrawLineV DrawText EndDrawing InitAudioDevice InitWindow IsKeyDown IsKeyPressed LoadAudioStream PlayAudioStream SetAudioStreamBufferSizeDefault SetTargetFPS UnloadAudioStream WindowShouldClose | built |

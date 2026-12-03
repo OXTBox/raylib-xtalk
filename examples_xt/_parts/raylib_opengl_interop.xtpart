@@ -1,0 +1,84 @@
+name: raylib_opengl_interop
+category: others
+shows: raylib and plain OpenGL in one frame: 1000 red particles live in ONE vertex buffer and are drawn by a single glDrawArrays(GL_POINTS) call with raylib's camera matrix; each point swings left and right and changes size in its own shader.
+keys: none.
+---
+-- The C mixes raylib with plain OpenGL calls (glGenVertexArrays, glBufferData, glUseProgram, glUniform...,
+-- glDrawArrays). A script cannot call OpenGL itself, so it goes through the bridge:
+--   * rlgl's thin wrappers for the same GL calls: xt3d_rlLoadVertexArray / rlLoadVertexBuffer / rlSetVertexAttribute
+--     (glGenVertexArrays, glBufferData, glVertexAttribPointer), xt3d_rlEnableShader (glUseProgram),
+--     xt3d_rlSetUniform / rlSetUniformMatrix (glUniform1f, glUniform4fv, glUniformMatrix4fv)
+--   * three plain OpenGL calls of the bridge (round 13): xt3d_glEnable / xt3d_glDisable / xt3d_glDrawArrays
+-- As in the C: raylib's batch is flushed first (xt3d_rlDrawRenderBatchActive), then the GL work, then raylib again.
+-- One difference: the C turns on attribute 0 (glEnableVertexAttribArray(0)), which works because vertexPosition
+-- is usually attribute 0; here the shader's own location of vertexPosition is turned on.
+constant kMaxParticles = 1000
+constant kGlPoints = 0
+constant kGlProgramPointSize = 34370   -- GL_PROGRAM_POINT_SIZE: the vertex shader sets each point's size
+constant kRlFloat = 5126               -- RL_FLOAT (GL_FLOAT)
+constant kUniformFloat = 0             -- SHADER_UNIFORM_FLOAT
+constant kUniformVec4 = 3              -- SHADER_UNIFORM_VEC4
+
+local sShader, sShaderId, sTimeLoc, sColorLoc, sMvpLoc, sPosLoc, sVao, sVbo, sColor
+
+on xtExSetup
+   local i, tData
+   xt3d_InitWindow 800, 450, "raylib [others] example - OpenGL interoperatibility (xTalk)"
+   xt3d_ClearWindowState 128
+   put xt3d_LoadShader(xtExResource("shaders/glsl330/point_particle.vs"), xtExResource("shaders/glsl330/point_particle.fs")) into sShader
+   put xt3d_ShaderGetId(sShader) into sShaderId
+   put xt3d_GetShaderLocation(sShader, "currentTime") into sTimeLoc
+   put xt3d_GetShaderLocation(sShader, "color") into sColorLoc
+   put xt3d_GetShaderLocation(sShader, "mvp") into sMvpLoc   -- what LoadShader keeps in shader.locs[SHADER_LOC_MATRIX_MVP]
+   put xt3d_GetShaderLocationAttrib(sShader, "vertexPosition") into sPosLoc
+   -- every particle: x, y and its own period (packed into the 3 numbers of vertexPosition, as the C does)
+   repeat with i = 1 to kMaxParticles
+      put xt3d_GetRandomValue(20, 800 - 20) & "," & xt3d_GetRandomValue(50, 450 - 20) & "," & \
+            xt3d_GetRandomValue(10, 30) / 10 & "," after tData
+   end repeat
+   delete char -1 of tData
+   -- the vertex array: one buffer, one attribute of 3 floats
+   put xt3d_rlLoadVertexArray() into sVao
+   get xt3d_rlEnableVertexArray(sVao)
+   put xt3d_rlLoadVertexBuffer(tData, false) into sVbo   -- static: the particles never change on the CPU
+   xt3d_rlSetVertexAttribute sPosLoc, 3, kRlFloat, false, 0, 0
+   xt3d_rlEnableVertexAttribute sPosLoc
+   xt3d_rlDisableVertexArray
+   put xt3d_ColorNormalize(255, 0, 0, 128) into sColor   -- red, half see-through, as 4 numbers 0..1
+   xt3d_glEnable kGlProgramPointSize
+   xt3d_SetTargetFPS 60
+end xtExSetup
+
+on xtExUpdate
+end xtExUpdate
+
+on xtExDraw
+   local tMvp
+   xt3d_ClearBackground 255,255,255,255   -- WHITE
+   xt3d_DrawRectangle 10, 10, 210, 30, 190,33,55,255   -- MAROON
+   xt3d_DrawText kMaxParticles && "particles in one vertex buffer", 20, 20, 10, 245,245,245,255   -- RAYWHITE
+   xt3d_rlDrawRenderBatchActive   -- raylib draws what it has queued, so the GL work below comes after it
+
+   -- plain OpenGL (through the bridge)
+   xt3d_rlEnableShader sShaderId
+   xt3d_rlSetUniform sTimeLoc, xt3d_GetTime(), kUniformFloat
+   xt3d_rlSetUniform sColorLoc, sColor, kUniformVec4
+   -- raylib's current modelview x projection, so raylib's cameras would move the particles too
+   put xtMathMatrixMultiply(xt3d_rlGetMatrixModelview(), xt3d_rlGetMatrixProjection()) into tMvp
+   xt3d_rlSetUniformMatrix sMvpLoc, item 1 of tMvp, item 2 of tMvp, item 3 of tMvp, item 4 of tMvp, \
+         item 5 of tMvp, item 6 of tMvp, item 7 of tMvp, item 8 of tMvp, item 9 of tMvp, item 10 of tMvp, \
+         item 11 of tMvp, item 12 of tMvp, item 13 of tMvp, item 14 of tMvp, item 15 of tMvp, item 16 of tMvp
+   get xt3d_rlEnableVertexArray(sVao)
+   xt3d_glDrawArrays kGlPoints, 0, kMaxParticles
+   xt3d_rlDisableVertexArray
+   xt3d_rlDisableShader
+
+   xt3d_DrawFPS 800 - 100, 10
+end xtExDraw
+
+on xtExFree
+   xt3d_glDisable kGlProgramPointSize
+   xt3d_rlUnloadVertexBuffer sVbo
+   xt3d_rlUnloadVertexArray sVao
+   xt3d_UnloadShader sShader
+end xtExFree

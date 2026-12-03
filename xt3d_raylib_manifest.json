@@ -1,10 +1,10 @@
 {
  "raylib_version": "6.2",
  "counts": {
-  "raylib_functions": 686,
-  "wrapped": 558,
+  "raylib_functions": 692,
+  "wrapped": 564,
   "skipped": 128,
-  "helpers": 139
+  "helpers": 154
  },
  "conventions": {
   "handles": "Images, textures, models, sounds, cameras etc. are positive integers; 0 means invalid",
@@ -18225,6 +18225,50 @@
    "returns_type": "nothing"
   },
   {
+   "raylib": "rlOrtho",
+   "module": "rlgl",
+   "description": "",
+   "c_prototype": "void rlOrtho(double left, double right, double bottom, double top, double znear, double zfar)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlOrtho",
+   "needs_window": true,
+   "signature": "6f",
+   "returns": "",
+   "params": [
+    {
+     "name": "left",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "right",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "bottom",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "top",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "znear",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "zfar",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
    "raylib": "rlViewport",
    "module": "rlgl",
    "description": "Set the viewport area",
@@ -18450,6 +18494,35 @@
     },
     {
      "name": "a",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlColor3f",
+   "module": "rlgl",
+   "description": "Define one vertex (color) - 3 float",
+   "c_prototype": "void rlColor3f(float x, float y, float z)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlColor3f",
+   "needs_window": true,
+   "signature": "3f",
+   "returns": "",
+   "params": [
+    {
+     "name": "x",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "y",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "z",
      "type": "Number",
      "handle": false
     }
@@ -19118,6 +19191,57 @@
    "returns_type": "nothing"
   },
   {
+   "raylib": "rlLoadVertexArray",
+   "module": "rlgl",
+   "description": "Load vertex array (vao) if supported",
+   "c_prototype": "unsigned int rlLoadVertexArray(void)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlLoadVertexArray",
+   "needs_window": true,
+   "signature": "",
+   "returns": "i",
+   "params": [],
+   "returns_type": "number"
+  },
+  {
+   "raylib": "rlUnloadVertexArray",
+   "module": "rlgl",
+   "description": "Unload vertex array (vao)",
+   "c_prototype": "void rlUnloadVertexArray(unsigned int vaoId)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlUnloadVertexArray",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "vaoId",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlUnloadVertexBuffer",
+   "module": "rlgl",
+   "description": "Unload vertex buffer object",
+   "c_prototype": "void rlUnloadVertexBuffer(unsigned int vboId)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlUnloadVertexBuffer",
+   "needs_window": true,
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "vboId",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
    "raylib": "rlSetVertexAttribute",
    "module": "rlgl",
    "description": "Set vertex attribute data configuration",
@@ -19560,6 +19684,100 @@
     },
     {
      "name": "proj_m15",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": "rlSetMatrixModelview",
+   "module": "rlgl",
+   "description": "Set a custom modelview matrix (replaces internal modelview matrix)",
+   "c_prototype": "void rlSetMatrixModelview(Matrix view)",
+   "status": "wrapped",
+   "xt3d": "xt3d_rlSetMatrixModelview",
+   "needs_window": true,
+   "signature": "16f",
+   "returns": "",
+   "params": [
+    {
+     "name": "view_m0",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m1",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m2",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m3",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m4",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m5",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m6",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m7",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m8",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m9",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m10",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m11",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m12",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m13",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m14",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "view_m15",
      "type": "Number",
      "handle": false
     }
@@ -23167,6 +23385,304 @@
    "signature": "",
    "returns": "",
    "params": [],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Plain OpenGL glEnable (e.g. 34370 = GL_PROGRAM_POINT_SIZE); call rlDrawRenderBatchActive first",
+   "status": "helper",
+   "xt3d": "xt3d_glEnable",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "cap",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Plain OpenGL glDisable",
+   "status": "helper",
+   "xt3d": "xt3d_glDisable",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "cap",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "Plain OpenGL glDrawArrays from the bound vertex array (mode 0 = GL_POINTS, 1 lines, 4 triangles); count must not pass the end of its buffers",
+   "status": "helper",
+   "xt3d": "xt3d_glDrawArrays",
+   "signature": "3i",
+   "returns": "",
+   "params": [
+    {
+     "name": "mode",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "first",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "count",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "The window's OpenGL version, renderer and shading language version, one a line",
+   "status": "helper",
+   "xt3d": "xt3d_GLVersion",
+   "signature": "",
+   "returns": "s",
+   "params": [],
+   "returns_type": "string"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "True when the window's OpenGL (4.3 or newer) runs compute shaders and shader storage buffers (the rl compute calls; done in the bridge, the raylib 6.2 build is OpenGL 3.3)",
+   "status": "helper",
+   "xt3d": "xt3d_ComputeSupported",
+   "signature": "",
+   "returns": "b",
+   "params": [],
+   "returns_type": "boolean"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: compile one shader stage from code (type 35633 vertex, 35632 fragment, 37305 = RL_COMPUTE_SHADER); its id, 0 when it does not compile (reason in raylib's log); needs OpenGL 4.3",
+   "status": "helper",
+   "xt3d": "xt3d_rlLoadShader",
+   "signature": "si",
+   "returns": "i",
+   "params": [
+    {
+     "name": "code",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "type",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: link a compiled compute shader into a program for rlEnableShader; 0 on failure",
+   "status": "helper",
+   "xt3d": "xt3d_rlLoadShaderProgramCompute",
+   "signature": "i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "csId",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: unload a shader stage made with xt3d_rlLoadShader",
+   "status": "helper",
+   "xt3d": "xt3d_rlUnloadShader",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: unload a program made with xt3d_rlLoadShaderProgramCompute",
+   "status": "helper",
+   "xt3d": "xt3d_rlUnloadShaderProgram",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: run the enabled compute program on groupX x groupY x groupZ work groups (a memory barrier follows)",
+   "status": "helper",
+   "xt3d": "xt3d_rlComputeShaderDispatch",
+   "signature": "3i",
+   "returns": "",
+   "params": [
+    {
+     "name": "groupX",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "groupY",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "groupZ",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: a shader storage buffer (SSBO) of size bytes filled with zeros (usageHint 0 = RL_DYNAMIC_COPY); its GL id, 0 on failure",
+   "status": "helper",
+   "xt3d": "xt3d_rlLoadShaderBuffer",
+   "signature": "2i",
+   "returns": "i",
+   "params": [
+    {
+     "name": "size",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "usageHint",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: unload a shader storage buffer",
+   "status": "helper",
+   "xt3d": "xt3d_rlUnloadShaderBuffer",
+   "signature": "i",
+   "returns": "",
+   "params": [
+    {
+     "name": "ssboId",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "nothing"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: rlUpdateShaderBuffer with a number list of 32-bit unsigned whole numbers (GLSL uint; negatives wrap as in C) from byte offset; answers how many were written",
+   "status": "helper",
+   "xt3d": "xt3d_rlUpdateShaderBufferUInts",
+   "signature": "isi",
+   "returns": "i",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "numbers",
+     "type": "String",
+     "handle": false
+    },
+    {
+     "name": "offset",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "number"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: rlReadShaderBuffer as a number list: count 32-bit unsigned whole numbers from byte offset",
+   "status": "helper",
+   "xt3d": "xt3d_rlReadShaderBufferUInts",
+   "signature": "3i",
+   "returns": "D",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "count",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "offset",
+     "type": "Number",
+     "handle": false
+    }
+   ],
+   "returns_type": "data"
+  },
+  {
+   "raylib": null,
+   "module": "xt3d",
+   "description": "rlgl: bind a shader storage buffer to binding point index (layout(std430, binding = index))",
+   "status": "helper",
+   "xt3d": "xt3d_rlBindShaderBuffer",
+   "signature": "2i",
+   "returns": "",
+   "params": [
+    {
+     "name": "id",
+     "type": "Number",
+     "handle": false
+    },
+    {
+     "name": "index",
+     "type": "Number",
+     "handle": false
+    }
+   ],
    "returns_type": "nothing"
   },
   {
