@@ -1,7 +1,61 @@
 # Handoff: the raylib examples, next phase (new bridge calls)
 
-Monday, November 30, 2026, late afternoon; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec.  START HERE section added 2 Dec evening (round 11 merged + pushed). Written by Claude (Opus 5.5) for the next session.
+Monday, November 30, 2026, late afternoon; round 13 (the last three, 227 of 227) built Wednesday 2 Dec late; round 3 added Monday late night; rounds 6 to 10 Tuesday 1 Dec; round 11 (audio streams) built Wednesday 2 Dec.  START HERE section added 2 Dec evening (round 11 merged + pushed). Written by Claude (Opus 5.5) for the next session.
 Tube bubble **x1-16** ("the whole raylib Examples folder demonstrated"), now at the top of the Priority Tube.
+
+## Round 13: BUILT (2 Dec, late): the last three = **227 of 227**; branch `bridge-calls-13` here AND in `xtalk_py`, waits for his rebuild + look
+
+His word (2 Dec late): "last 3 raylib examples go!". This folder is left on `bridge-calls-13` (build.bat builds it).
+
+**His steps:** quit LiveCode AND OXT-Beyond, double-click THIS folder's build.bat,
+`\\wsl$\Ubuntu\home\igame3d\projects\xt3D_Raylib_Livecode_Bridge\build.bat` (should say **exports 718** = 697 + 21),
+Extension Builder Test, then in the Examples browser:
+- others / raylib_opengl_interop: 1000 see-through red dots on white, each swinging left and right and growing /
+  shrinking; the maroon box says "1000 particles in one vertex buffer".
+- shaders / shaders_rlgl_compute: black window. Hold the LEFT mouse and draw: white cells appear when you let go,
+  then grow and change by the Game of Life rules; RIGHT mouse clears; the wheel changes the red brush square.
+  If the window shows red text "Compute shaders need OpenGL 4.3" instead, the text names his card's OpenGL: tell me.
+- others / rlgl_standalone: a red cube with white edges on a grey grid, a dark bar at the top. Esc ends it.
+Then the golden run (new lines in xtalk_py tests/xt3d_cases.txt) from his DLL.
+
+**What was built (21 calls):**
+- 6 generated rl calls: rlLoadVertexArray, rlUnloadVertexArray, rlUnloadVertexBuffer, rlColor3f, rlOrtho,
+  rlSetMatrixModelview.
+- 3 plain OpenGL 1.1 calls: `xt3d_glEnable cap`, `xt3d_glDisable cap`, `xt3d_glDrawArrays mode, first, count`.
+- `xt3d_GLVersion()` (version / renderer / GLSL, one a line), `xt3d_ComputeSupported()`.
+- Compute, written in the shim on GL functions fetched from the driver (`wglGetProcAddress`, once per GL context),
+  because raylib 6.2's build is OpenGL 3.3 and its own rlLoadShaderBuffer / rlComputeShaderDispatch... only log
+  "SSBO not enabled": `xt3d_rlLoadShader(code, type)`, `rlLoadShaderProgramCompute`, `rlUnloadShader`,
+  `rlUnloadShaderProgram`, `rlComputeShaderDispatch` (+ a memory barrier after it, which raylib leaves out),
+  `rlLoadShaderBuffer(size, usage)` (zero-filled), `rlUnloadShaderBuffer`, `rlBindShaderBuffer`,
+  `rlUpdateShaderBufferUInts(id, numbers, offset)` / `rlReadShaderBufferUInts(id, count, offset)` (32-bit unsigned
+  number lists; negatives wrap as in C). They work on a 4.3 window OR one with GL_ARB_compute_shader +
+  GL_ARB_shader_storage_buffer_object; otherwise every call answers 0 / false / empty, nothing crashes.
+- Python twins of all of it (`xtalk/xt3d/helpers.py`, GL functions through `glfwGetProcAddress`), generated.py
+  regenerated; `tools/run_example_xt.py` also takes pictures at SwapScreenBuffer (rlgl_standalone has no EndDrawing).
+- raylib's shaders copied (zlib): `examples_xt/shaders/resources/shaders/glsl430/gol*.glsl`,
+  `examples_xt/others/resources/shaders/glsl330/point_particle.vs/.fs`.
+
+**Honest notes on the three (in each header too):**
+- rlgl_standalone: the C opens its own GLFW window and calls rlglInit; raylib has ONE rlgl state, so here raylib's
+  InitWindow opens the window (rlglInit inside it) and from then on the frame is rlgl only (no BeginDrawing,
+  DrawCube or Camera3D; matrices from raymath's formulas in xTalk), shown with SwapScreenBuffer + PollInputEvents.
+- raylib_opengl_interop: the C's own glGenVertexArrays / glBufferData / glUniform... go through rlgl's thin
+  wrappers of the same GL calls; glEnable / glDrawArrays are real plain GL calls of the bridge.
+- shaders_rlgl_compute: about 60 generations a second (LiveCode's timer) instead of the C's uncapped run; the brush
+  stays 1 or more (the C's unsigned size would wrap to 4 billion and hang the card).
+
+**Checked here:** MSVC test build `C:\xt3d\msvc_test_r13`: 718 exports, no warnings. lc-run of the .lcb against it
+(`C:\xt3d\r13test\t.lcb`), which ran on the laptop's **Intel UHD** (lc-run gets the Intel card; it answers a 3.3
+request with exactly 3.3): first try said "not supported" and every call answered 0 safely; with the extension
+check added: compute supported, a blinker stepped right on the card (0,1,1,1,0), the transfer shader drew a 4x4
+square, -4 read back as 4294967292, a broken shader answered 0, the render shader showed live cells white and dead
+black, VAO / glEnable / glDrawArrays / rlOrtho / rlColor3f / rlSetMatrixModelview ran; after CloseWindow the calls
+answer 0. Python twins: the same answers on Mesa llvmpipe (4.5) and d3d12 on his RTX 3060 (4.6). The 3 examples:
+LiveCode 9.6.3 compile + call check OK; hidden Python runs 0 errors, pictures looked at (dots; cube + grid + bar;
+drawn squares growing by the rules).
+**Not checked:** his rebuild, LiveCode's own window, compute on his NVIDIA under LiveCode on Windows (LiveCode may
+run on the Intel or the NVIDIA card: both should work), the look of the 1000 dots at his scaling.
 
 ## Round 12: DONE (2 Dec): he rebuilt and tested all four ("all tested perfectly"); MERGED here (master) and in `xtalk_py` (main), PUSHED.
 Left: the 3 examples raylib's own build can't give us (shaders_rlgl_compute, raylib_opengl_interop, rlgl_standalone), only on his word.
