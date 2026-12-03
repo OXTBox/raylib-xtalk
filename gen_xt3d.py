@@ -173,6 +173,7 @@ RLGL_WRAP = set('''
  rlGetCullDistanceNear rlGetCullDistanceFar rlLoadDrawQuad rlLoadDrawCube
  rlEnableVertexArray rlDisableVertexArray rlSetVertexAttribute rlEnableVertexAttribute
  rlSetBlendFactors rlSetBlendMode rlEnablePointMode rlDisablePointMode
+ rlLoadVertexArray rlUnloadVertexArray rlUnloadVertexBuffer rlColor3f rlOrtho rlSetMatrixModelview
 '''.split())
 
 # hand-written helpers in xt3d_shim.c: (name, return code, [(param,code)], description)
@@ -314,6 +315,21 @@ EXTRA=[
  ('BeginStencilMask','v','','Begin a shape clip: what is drawn next only marks the shape (the window\'s stencil buffer), nothing shows'),
  ('BeginStencilClip','v','','After BeginStencilMask and the mask drawing: what is drawn next shows only inside the shape'),
  ('EndStencilClip','v','','End the shape clip (window only: drawing into a render texture is not clipped)'),
+ ('glEnable','v','cap:u','Plain OpenGL glEnable (e.g. 34370 = GL_PROGRAM_POINT_SIZE); call rlDrawRenderBatchActive first'),
+ ('glDisable','v','cap:u','Plain OpenGL glDisable'),
+ ('glDrawArrays','v','mode:u first:i count:i','Plain OpenGL glDrawArrays from the bound vertex array (mode 0 = GL_POINTS, 1 lines, 4 triangles); count must not pass the end of its buffers'),
+ ('GLVersion','s','','The window\'s OpenGL version, renderer and shading language version, one a line'),
+ ('ComputeSupported','b','','True when the window\'s OpenGL (4.3 or newer) runs compute shaders and shader storage buffers (the rl compute calls; done in the bridge, the raylib 6.2 build is OpenGL 3.3)'),
+ ('rlLoadShader','u','code:s type:i','rlgl: compile one shader stage from code (type 35633 vertex, 35632 fragment, 37305 = RL_COMPUTE_SHADER); its id, 0 when it does not compile (reason in raylib\'s log); needs OpenGL 4.3'),
+ ('rlLoadShaderProgramCompute','u','csId:u','rlgl: link a compiled compute shader into a program for rlEnableShader; 0 on failure'),
+ ('rlUnloadShader','v','id:u','rlgl: unload a shader stage made with xt3d_rlLoadShader'),
+ ('rlUnloadShaderProgram','v','id:u','rlgl: unload a program made with xt3d_rlLoadShaderProgramCompute'),
+ ('rlComputeShaderDispatch','v','groupX:u groupY:u groupZ:u','rlgl: run the enabled compute program on groupX x groupY x groupZ work groups (a memory barrier follows)'),
+ ('rlLoadShaderBuffer','u','size:u usageHint:i','rlgl: a shader storage buffer (SSBO) of size bytes filled with zeros (usageHint 0 = RL_DYNAMIC_COPY); its GL id, 0 on failure'),
+ ('rlUnloadShaderBuffer','v','ssboId:u','rlgl: unload a shader storage buffer'),
+ ('rlUpdateShaderBufferUInts','i','id:u numbers:s offset:u','rlgl: rlUpdateShaderBuffer with a number list of 32-bit unsigned whole numbers (GLSL uint; negatives wrap as in C) from byte offset; answers how many were written'),
+ ('rlReadShaderBufferUInts','D','id:u count:i offset:u','rlgl: rlReadShaderBuffer as a number list: count 32-bit unsigned whole numbers from byte offset'),
+ ('rlBindShaderBuffer','v','id:u index:u','rlgl: bind a shader storage buffer to binding point index (layout(std430, binding = index))'),
  ('ResultLength','i','','Length in bytes of the most recent text result (diagnostic)'),
  ('ResultByte','i','index:i','One byte of the most recent text result, 0-based (diagnostic)'),
  ('SetTraceLogFile','b','fileName:s','Send raylib\'s log messages to a text file (empty name: back to the console); works before the window opens'),

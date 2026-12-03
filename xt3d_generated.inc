@@ -497,6 +497,7 @@ XT3D_API void xt3d_rlLoadIdentity(void) { if (!IsWindowReady()) { return; } rlLo
 XT3D_API void xt3d_rlTranslatef(float x, float y, float z) { if (!IsWindowReady()) { return; } rlTranslatef(x, y, z); }
 XT3D_API void xt3d_rlRotatef(float angle, float x, float y, float z) { if (!IsWindowReady()) { return; } rlRotatef(angle, x, y, z); }
 XT3D_API void xt3d_rlScalef(float x, float y, float z) { if (!IsWindowReady()) { return; } rlScalef(x, y, z); }
+XT3D_API void xt3d_rlOrtho(double left, double right, double bottom, double top, double znear, double zfar) { if (!IsWindowReady()) { return; } rlOrtho(left, right, bottom, top, znear, zfar); }
 XT3D_API void xt3d_rlViewport(int x, int y, int width, int height) { if (!IsWindowReady()) { return; } rlViewport(x, y, width, height); }
 XT3D_API double xt3d_rlGetCullDistanceNear(void) { if (!IsWindowReady()) { return 0; } return rlGetCullDistanceNear(); }
 XT3D_API double xt3d_rlGetCullDistanceFar(void) { if (!IsWindowReady()) { return 0; } return rlGetCullDistanceFar(); }
@@ -507,6 +508,7 @@ XT3D_API void xt3d_rlVertex3f(float x, float y, float z) { if (!IsWindowReady())
 XT3D_API void xt3d_rlTexCoord2f(float x, float y) { if (!IsWindowReady()) { return; } rlTexCoord2f(x, y); }
 XT3D_API void xt3d_rlNormal3f(float x, float y, float z) { if (!IsWindowReady()) { return; } rlNormal3f(x, y, z); }
 XT3D_API void xt3d_rlColor4ub(int r, int g, int b, int a) { if (!IsWindowReady()) { return; } rlColor4ub(r, g, b, a); }
+XT3D_API void xt3d_rlColor3f(float x, float y, float z) { if (!IsWindowReady()) { return; } rlColor3f(x, y, z); }
 XT3D_API void xt3d_rlColor4f(float x, float y, float z, float w) { if (!IsWindowReady()) { return; } rlColor4f(x, y, z, w); }
 XT3D_API bool xt3d_rlEnableVertexArray(unsigned int vaoId) { if (!IsWindowReady()) { return false; } return rlEnableVertexArray(vaoId); }
 XT3D_API void xt3d_rlDisableVertexArray(void) { if (!IsWindowReady()) { return; } rlDisableVertexArray(); }
@@ -542,6 +544,9 @@ XT3D_API unsigned int xt3d_rlGetShaderIdDefault(void) { if (!IsWindowReady()) { 
 XT3D_API void xt3d_rlDrawRenderBatchActive(void) { if (!IsWindowReady()) { return; } rlDrawRenderBatchActive(); }
 XT3D_API bool xt3d_rlCheckRenderBatchLimit(int vCount) { if (!IsWindowReady()) { return false; } return rlCheckRenderBatchLimit(vCount); }
 XT3D_API void xt3d_rlSetTexture(unsigned int id) { if (!IsWindowReady()) { return; } rlSetTexture(id); }
+XT3D_API unsigned int xt3d_rlLoadVertexArray(void) { if (!IsWindowReady()) { return 0; } return rlLoadVertexArray(); }
+XT3D_API void xt3d_rlUnloadVertexArray(unsigned int vaoId) { if (!IsWindowReady()) { return; } rlUnloadVertexArray(vaoId); }
+XT3D_API void xt3d_rlUnloadVertexBuffer(unsigned int vboId) { if (!IsWindowReady()) { return; } rlUnloadVertexBuffer(vboId); }
 XT3D_API void xt3d_rlSetVertexAttribute(unsigned int index, int compSize, int type, bool normalized, int stride, int offset) { if (!IsWindowReady()) { return; } rlSetVertexAttribute(index, compSize, type, normalized, stride, offset); }
 XT3D_API unsigned int xt3d_rlLoadTextureDepth(int width, int height, bool useRenderBuffer) { if (!IsWindowReady()) { return 0; } return rlLoadTextureDepth(width, height, useRenderBuffer); }
 XT3D_API void xt3d_rlUnloadTexture(unsigned int id) { if (!IsWindowReady()) { return; } rlUnloadTexture(id); }
@@ -555,5 +560,6 @@ XT3D_API void xt3d_rlSetUniformSampler(int locIndex, unsigned int textureId) { i
 XT3D_API int xt3d_rlGetMatrixModelview(void) { if (!IsWindowReady()) { return xt_set("%s", ""); } Matrix r = rlGetMatrixModelview(); return xt_set("%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g", (double)r.m0, (double)r.m1, (double)r.m2, (double)r.m3, (double)r.m4, (double)r.m5, (double)r.m6, (double)r.m7, (double)r.m8, (double)r.m9, (double)r.m10, (double)r.m11, (double)r.m12, (double)r.m13, (double)r.m14, (double)r.m15); }
 XT3D_API int xt3d_rlGetMatrixProjection(void) { if (!IsWindowReady()) { return xt_set("%s", ""); } Matrix r = rlGetMatrixProjection(); return xt_set("%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g", (double)r.m0, (double)r.m1, (double)r.m2, (double)r.m3, (double)r.m4, (double)r.m5, (double)r.m6, (double)r.m7, (double)r.m8, (double)r.m9, (double)r.m10, (double)r.m11, (double)r.m12, (double)r.m13, (double)r.m14, (double)r.m15); }
 XT3D_API void xt3d_rlSetMatrixProjection(float proj_m0, float proj_m1, float proj_m2, float proj_m3, float proj_m4, float proj_m5, float proj_m6, float proj_m7, float proj_m8, float proj_m9, float proj_m10, float proj_m11, float proj_m12, float proj_m13, float proj_m14, float proj_m15) { if (!IsWindowReady()) { return; } rlSetMatrixProjection(xt_matrix(proj_m0,proj_m1,proj_m2,proj_m3,proj_m4,proj_m5,proj_m6,proj_m7,proj_m8,proj_m9,proj_m10,proj_m11,proj_m12,proj_m13,proj_m14,proj_m15)); }
+XT3D_API void xt3d_rlSetMatrixModelview(float view_m0, float view_m1, float view_m2, float view_m3, float view_m4, float view_m5, float view_m6, float view_m7, float view_m8, float view_m9, float view_m10, float view_m11, float view_m12, float view_m13, float view_m14, float view_m15) { if (!IsWindowReady()) { return; } rlSetMatrixModelview(xt_matrix(view_m0,view_m1,view_m2,view_m3,view_m4,view_m5,view_m6,view_m7,view_m8,view_m9,view_m10,view_m11,view_m12,view_m13,view_m14,view_m15)); }
 XT3D_API void xt3d_rlLoadDrawCube(void) { if (!IsWindowReady()) { return; } rlLoadDrawCube(); }
 XT3D_API void xt3d_rlLoadDrawQuad(void) { if (!IsWindowReady()) { return; } rlLoadDrawQuad(); }
