@@ -246,6 +246,9 @@ keys, the others what they still need. **Run in xt3d** opens the example here (l
 | core/core_screen_recording | the window recorded as a GIF (made in C), saved in Documents | Ctrl+R start/stop |
 | core/core_vr_simulator | a VR headset simulated: two eyes, lens distortion shader | mouse, W A S D |
 | others/gl_scissor_shapes | drawing clipped to a circle and a hexagon (stencil buffer) | none |
+| others/raylib_opengl_interop | 1000 particles in one vertex buffer, drawn with plain OpenGL (glDrawArrays) | none |
+| shaders/shaders_rlgl_compute | Game of Life on the graphics card (compute shaders; needs OpenGL 4.3 or its extensions) | left / right mouse, wheel |
+| others/rlgl_standalone | a cube and grid drawn with rlgl alone (raylib only opens the window) | none |
 
 ## Files (pictures, models, shaders)
 
