@@ -16,7 +16,13 @@ Extension Builder Test, then in the Examples browser:
   then grow and change by the Game of Life rules; RIGHT mouse clears; the wheel changes the red brush square.
   If the window shows red text "Compute shaders need OpenGL 4.3" instead, the text names his card's OpenGL: tell me.
 - others / rlgl_standalone: a red cube with white edges on a grey grid, a dark bar at the top. Esc ends it.
-Then the golden run (new lines in xtalk_py tests/xt3d_cases.txt) from his DLL.
+Then the golden run from his DLL: new lines in xtalk_py tests/xt3d_cases.txt (NOT written yet: they are added
+and answered after his build, as in round 12).
+
+**Also checked in the real DLL (lc-run, runTest2):** one particle drawn with glDrawArrays + the particle shader: red
+over white at its centre (255,146,146), white 20 pixels away; an rl-only frame (no BeginDrawing): the grey bar 127,
+the background 245; SwapScreenBuffer + PollInputEvents ran. The compute example's "no compute" text was seen in a
+hidden Python run with compute switched off.
 
 **What was built (21 calls):**
 - 6 generated rl calls: rlLoadVertexArray, rlUnloadVertexArray, rlUnloadVertexBuffer, rlColor3f, rlOrtho,

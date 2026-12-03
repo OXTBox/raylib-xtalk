@@ -126,7 +126,7 @@ Source: the owner's inbox `~/projects/LIB_BIN/raylib/6.5-dev-master/examples (mo
   shaders_depth_writing, shaders_depth_rendering, shaders_hybrid_rendering, shaders_shadowmap_rendering,
   shaders_deferred_rendering, shaders_lightmap_rendering, models_skybox_rendering (its H key replaces the dropped file;
   the HDR panorama is a PNG, `tools/hdr_to_png.py`, as raylib 6.2 is built without HDR). **Not done:**
-  shaders_rlgl_compute (compute shaders need OpenGL 4.3, the raylib 6.2 build is 3.3), models_point_rendering
+  shaders_rlgl_compute (compute shaders need OpenGL 4.3, the raylib 6.2 build is 3.3; done in round 13 on the driver's own GL functions), models_point_rendering
   (needs mesh colour arrays: round 6). **Not yet run on Windows: his rebuild.**
 - **Round 2 (30 Nov night, branch `bridge-calls-2`): rlgl immediate mode, built 11 more, 157 in all.** 25 rl calls are
   generated from `rlgl.h` (whitelist `RLGL_WRAP` in `gen_xt3d.py`: matrix stack, rlBegin/rlEnd, vertices, texture
@@ -178,7 +178,7 @@ and `SetShaderValueV`. Next: rlgl (round 2 in `docs/HANDOFF_X1-16_BRIDGE_CALLS.m
 
 | missing | alone | uses | what it would take |
 |---|---|---|---|
-| rlgl calls (raylib's low-level GL layer) | 17 | 27 | 9 examples need only the immediate-mode set (`rlBegin/rlEnd`, `rlVertex2f/3f`, `rlTexCoord2f`, `rlColor4ub`, `rlNormal3f`, `rlSetTexture`, `rlPush/PopMatrix`, `rlTranslatef/Rotatef/Scalef`): about 14 flat wrappers. The other 18 need framebuffers, depth textures, compute shaders: leave for later. |
+| rlgl calls (raylib's low-level GL layer) | 17 | 27 | 9 examples need only the immediate-mode set (`rlBegin/rlEnd`, `rlVertex2f/3f`, `rlTexCoord2f`, `rlColor4ub`, `rlNormal3f`, `rlSetTexture`, `rlPush/PopMatrix`, `rlTranslatef/Rotatef/Scalef`): about 14 flat wrappers. The other 18 need framebuffers, depth textures, compute shaders: done in rounds 2, 3 and 13 (compute: the bridge makes the GL 4.3 calls itself). |
 | raygui (the GUI library) | done | - | drawn in xTalk since 28 Nov night (`examples_xt/_parts/_gui.xtinc`): no bridge change. The 13 rows that needed only raygui are built; 10 more use it plus a call below. |
 | setting `shader.locs[...]` | 6 | 12 | one helper, e.g. `xt3d_ShaderSetLocation shader, locIndex, location` (the cheapest win). |
 | font fields (`font.baseSize`, glyphs, recs) | 6 | 14 | one helper `xt3d_FontInfo(font)` answering baseSize,glyphCount,padding; glyph recs later. |
@@ -190,7 +190,7 @@ and `SetShaderValueV`. Next: rlgl (round 2 in `docs/HANDOFF_X1-16_BRIDGE_CALLS.m
 | dropped files (`LoadDroppedFiles`) | done | - | round 7 (1 Dec): `xt3d_LoadDroppedFiles()` answers the paths as lines; core_automation_events still needs the automation calls. |
 | audio streams and callbacks | 3 | 8 | `UpdateAudioStream` with a sample buffer; callbacks cannot cross into xTalk. |
 | splines, strips, hashes, music.looping, DrawMeshInstanced, material map value | done | - | round 8 (1 Dec): point lists as number lists, hashes of bytes, a transform set for instancing. |
-| others (VR, automation events, custom logging, compute shaders, GIF writer) | 1 each | - | done but compute shaders: automation events round 10; VR, custom logging (lines collected in C), GIF writer (msf_gif in C) round 12 (2 Dec). |
+| others (VR, automation events, custom logging, compute shaders, GIF writer) | 1 each | - | all done: automation events round 10; VR, custom logging (lines collected in C), GIF writer (msf_gif in C) round 12 (2 Dec); compute shaders round 13 (2 Dec late). |
 
 Adding them in this order makes these many of the 84 doable (counted with the survey tool, 28 Nov night):
 shader locations 6, + FontInfo 12, + SetShaderValueV 14, + every rlgl call (immediate mode and framebuffers) 33,
