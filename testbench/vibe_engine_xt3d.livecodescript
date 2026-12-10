@@ -5214,6 +5214,43 @@ function View.Get pKey
    return sView[pKey]
 end View.Get
 
+######################################################################################
+## THE NEON GLOW ON A LEVEL CHANGE (tube f1-06, LIB_SHADERS/NEON_REVEAL_PLAN.md)
+## LIB_LOADING_SCREEN's reveal sends Neon.Reveal pProgress (0..1), pWipe, pKey to the game's card every frame.
+## xRay (the xt3d bench) answers it with a shader wipe. Here (no shaders) a simple stand-in, the owner's choice
+## (9 Dec 2026): the glow switches on with the reveal and its opacity climbs in 4 steps (re-styling every graphic
+## is slow, so only 4 times a reveal). It stays on after. pWipe and pKey: not used here.
+##   Neon.Glow false     the game keeps its own glow setting (no stand-in); Neon.Glow true: the stand-in again
+######################################################################################
+local sNeonStep, sNeonOpacity, sNeonOff
+on Neon.Reveal pProgress, pWipe, pKey
+   local tStep
+   if sNeonOff is true or pProgress is not a number then exit Neon.Reveal
+   put max(0, min(4, trunc(4 * pProgress + 0.0001))) into tStep
+   if sNeonStep is not empty and tStep = sNeonStep then exit Neon.Reveal   -- (empty = 0 in xTalk: test it first)
+   if sNeonOpacity is not a number then
+      put sView["glowOpacity"] into sNeonOpacity
+      if sNeonOpacity is not a number or sNeonOpacity <= 0 then put 160 into sNeonOpacity
+   end if
+   put tStep into sNeonStep
+   if tStep = 0 then
+      put false into sView["glow"]
+   else
+      put true into sView["glow"]
+      put round(sNeonOpacity * tStep / 4) into sView["glowOpacity"]
+   end if
+   View.Apply
+end Neon.Reveal
+
+on Neon.Glow pOn, pStrength
+   put (pOn is false) into sNeonOff
+end Neon.Glow
+
+-- tests: the stand-in's step (0..4), the glow on or off, its opacity now
+function Neon.StandIn
+   return sNeonStep & comma & sView["glow"] & comma & sView["glowOpacity"]
+end Neon.StandIn
+
 on View.Set pKey,pValue
    put pValue into sView[pKey]
    View.Apply
