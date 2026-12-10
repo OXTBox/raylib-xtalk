@@ -2025,9 +2025,9 @@ command xbNeonLoad
    delete item -1 of tDir
    set the itemDel to comma
    if there is not a file (tDir & "/neon_bright.fs") or there is not a file (tDir & "/blur.fs") then exit xbNeonLoad
-   put xt3d_LoadShader("", tDir & "/neon_bright.fs") into sNeonBright
-   put xt3d_LoadShader("", tDir & "/blur.fs") into sNeonBlur
-   put xt3d_LoadShader("", tDir & "/neon_reveal.fs") into sNeonShader
+   put xt3d_LoadShader("", xbNeonFile(tDir, "neon_bright.fs")) into sNeonBright
+   put xt3d_LoadShader("", xbNeonFile(tDir, "blur.fs")) into sNeonBlur
+   put xt3d_LoadShader("", xbNeonFile(tDir, "neon_reveal.fs")) into sNeonShader
    put empty into sNeonLocs
    put xt3d_GetShaderLocation(sNeonBright, "background") into sNeonLocs["background"]
    repeat for each item tU in "texel,dir,sigma"
@@ -2038,6 +2038,8 @@ command xbNeonLoad
    end repeat
    -- a shader that did not compile is raylib's default one: it has none of these
    if sNeonLocs["background"] < 0 or sNeonLocs["sigma"] < 0 or sNeonLocs["glow"] < 0 or sNeonLocs["progress"] < 0 then
+      -- found but not loaded: say so (raylib's own reason is in its log, kRaylibLog)
+      if there is a field "log" then put "neon glow: the shaders in" && tDir && "did not load (see" && kRaylibLog & ")" & return after field "log"
       xt3d_UnloadShader sNeonBright
       xt3d_UnloadShader sNeonBlur
       xt3d_UnloadShader sNeonShader
@@ -2051,6 +2053,17 @@ command xbNeonLoad
    xt3d_SetTextureFilter sGlowBTex, 1
    put true into sNeonReady
 end xbNeonLoad
+
+-- a shader file as a path raylib can open: on Windows a \\wsl$\... (or any \\server) path is copied into
+-- LiveCode's temporary folder first, as the raylib examples do (xtExResource): LiveCode reads such paths, the DLL may not
+function xbNeonFile pDir, pName
+   local tLocal
+   if the platform is not "Win32" or not (pDir begins with "//") then return pDir & "/" & pName
+   put specialFolderPath("temporary") & "/lib_shaders" into tLocal
+   if there is not a folder tLocal then create folder tLocal
+   put url ("binfile:" & pDir & "/" & pName) into url ("binfile:" & tLocal & "/" & pName)
+   return tLocal & "/" & pName
+end xbNeonFile
 
 command xbNeonFree
    if sNeonReady is not true then exit xbNeonFree

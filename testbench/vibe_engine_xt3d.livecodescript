@@ -5228,7 +5228,9 @@ on Neon.Reveal pProgress, pWipe, pKey
    if sNeonOff is true or pProgress is not a number then exit Neon.Reveal
    put max(0, min(4, trunc(4 * pProgress + 0.0001))) into tStep
    if sNeonStep is not empty and tStep = sNeonStep then exit Neon.Reveal   -- (empty = 0 in xTalk: test it first)
-   if sNeonOpacity is not a number then
+   -- the full opacity: read again at each reveal's start (a preset chosen since counts; at the end of a reveal
+   -- sView holds the full value again)
+   if tStep = 0 or sNeonOpacity is not a number then
       put sView["glowOpacity"] into sNeonOpacity
       if sNeonOpacity is not a number or sNeonOpacity <= 0 then put 160 into sNeonOpacity
    end if
