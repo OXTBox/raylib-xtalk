@@ -51,6 +51,11 @@ constant kSpin = 30        -- degrees a second when Spin is on
 constant kFrameMS = 16     -- milliseconds between frames while something moves
 constant kGameMS = 16      -- a game's frame timer (the engine simulates at its own 33 ms steps)
 constant kGameScale = 0.01 -- engine units to raylib units: keeps big scenes inside raylib's far plane
+-- the neon glow (tube f1-06, LIB_SHADERS/NEON_REVEAL_PLAN.md): soft, like the Vectrex preset (his word 9 Dec 2026)
+constant kNeonSigma = 2.0     -- the glow's blur, in view pixels
+constant kNeonStrength = 1.6  -- how much of the blurred lines is added
+constant kNeonSoft = 0.15     -- how wide the wipe's edge is (0..1 of the way)
+constant kNeonWipes = "radial,clock,diamonds,noise,bars"
 constant kGamesRel = "LIB_GAMES/Vibecode3D_Games"
 constant kExamplesRel = "LIB_EDITOR/examples"
 constant kEngineFile = "vibe_engine_xt3d.livecodescript"
@@ -88,6 +93,12 @@ local sViewOnly
 local sLoadOn      -- true when LIB_LOADING_SCREEN's lib_loading is in use (xbLoadingStart)
 local sScreensOn   -- true when LIB_SCREENS' lib_screens is in use (xbScreensLoad): Escape shows the pause screen
 local sGameFile    -- the game script file playing (the ... menu's Restart)
+-- the neon glow (xbNeonLoad): its shaders and two view-sized render textures; the reveal's state
+-- sNeonReady: all loaded. sNeonProgress 0..1 (1 = the glow on everywhere: it stays on after a reveal),
+-- sNeonWipe 0..4 (kNeonWipes), sNeonSpot "u,v" (0..1 from the top left), sNeonOn false = the game turned it off
+local sNeonReady, sNeonBright, sNeonBlur, sNeonShader, sGlowA, sGlowB, sGlowATex, sGlowBTex, sNeonLocs
+local sNeonProgress, sNeonWipe, sNeonSpot, sNeonKey, sNeonOn, sNeonStrength
+global gNeonOff    -- true: no glow pass at all (tests and GIF logs pin the old picture; gif_log's neon: off)
 
 -------------------------------------------------------------------- open / close
 
@@ -689,6 +700,7 @@ command xbStartView
    put xt3d_LoadRenderTexture(sViewW * kSample, sViewH * kSample) into sBig
    put xt3d_RenderTextureGetTexture(sBig) into sBigTexture
    xt3d_SetTextureFilter sBigTexture, 1     -- 1 = bilinear, for the shrink
+   xbNeonLoad
    put xt3d_CameraCreate(6,5,6, 0,0.5,0, 0,1,0, 45, 0) into sCamera
    xt3d_SetTraceLogLevel 4
    put 0 into sModel
@@ -732,6 +744,7 @@ command xbStopView
    if sFrameMsg is not empty then cancel sFrameMsg
    put empty into sFrameMsg
    xbUnloadModel
+   xbNeonFree
    xt3d_UnloadRenderTexture sTarget
    xt3d_UnloadRenderTexture sBig
    xt3d_CameraFree sCamera
@@ -1286,6 +1299,10 @@ command xbPlayFile pFile, pName
    global gV3DEdition, gV3DHas
    put "xRay" into gV3DEdition
    put empty into gV3DHas
+   -- the neon glow: on everywhere unless the game turns it off; a reveal (LIB_LOADING_SCREEN) wipes it in
+   put empty into sNeonOn
+   put kNeonStrength into sNeonStrength
+   put 1 into sNeonProgress
    xbAudioStart pName, pFile
    set the defaultStack to the short name of me
    try
@@ -1928,8 +1945,164 @@ command xbDrawGame @pFrame
    end repeat
    if sViewOnly is not true then xt3d_DrawText sGameFPS & " fps   hiding" && xbCullMode() & "   " & sGameStats, 10 * kSample, (sViewH - 28) * kSample, 16 * kSample, 120,120,120,255
    xt3d_EndTextureMode
-   xt3d_BeginTextureMode sTarget
-   xt3d_DrawTexturePro sBigTexture, 0,0,sViewW * kSample,-(sViewH * kSample), 0,0,sViewW,sViewH, 0,0, 0, 255,255,255,255
-   xt3d_EndTextureMode
+   get xbShrink(tBack)
    set the imageData of image "view" to xt3d_RenderTextureImageData(sTarget)
 end xbDrawGame
+
+-------------------------------------------------------------------- the neon glow (tube f1-06)
+-- One extra pass where the frame is shrunk (sBig -> sTarget): the lines blurred and added back, turned on
+-- along a wipe while a level is revealed (LIB_LOADING_SCREEN calls Neon.Reveal), on for good after.
+-- Shaders: LIB_SHADERS/shaders neon_bright.fs, blur.fs, neon_reveal.fs. Not found, or gNeonOff: the old picture.
+
+-- the frame shrunk into sTarget; pBack "r,g,b" the game's background. Returns neon or plain.
+-- (The Python engine's own xbDrawGame calls this too.)
+function xbShrink pBack
+   local tW, tH, tK, tSig
+   put kSample into tK
+   if sNeonReady is not true or gNeonOff is true or sNeonOn is false then
+      xt3d_BeginTextureMode sTarget
+      xt3d_DrawTexturePro sBigTexture, 0,0,sViewW * kSample,-(sViewH * kSample), 0,0,sViewW,sViewH, 0,0, 0, 255,255,255,255
+      xt3d_EndTextureMode
+      return "plain"
+   end if
+   put sViewW into tW
+   put sViewH into tH
+   set the itemDel to comma
+   if the number of items of pBack < 3 then put "0,0,0" into pBack
+   -- 1. the lit part (background taken away), at the view's size
+   xt3d_BeginTextureMode sGlowA
+   xt3d_BeginShaderMode sNeonBright
+   xt3d_SetShaderValueFloats sNeonBright, sNeonLocs["background"], 3, item 1 of pBack / 255, item 2 of pBack / 255, item 3 of pBack / 255, 0
+   xt3d_DrawTexturePro sBigTexture, 0,0,tW * tK,-(tH * tK), 0,0,tW,tH, 0,0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_EndTextureMode
+   -- 2. blurred across, then down
+   put kNeonSigma * tW / kViewW into tSig
+   xt3d_BeginTextureMode sGlowB
+   xt3d_BeginShaderMode sNeonBlur
+   xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["texel"], 2, 1 / tW, 1 / tH, 0, 0
+   xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["dir"], 2, 1, 0, 0, 0
+   xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["sigma"], 1, tSig, 0, 0, 0
+   xt3d_DrawTexturePro sGlowATex, 0,0,tW,-tH, 0,0,tW,tH, 0,0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_EndTextureMode
+   xt3d_BeginTextureMode sGlowA
+   xt3d_BeginShaderMode sNeonBlur
+   xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["dir"], 2, 0, 1, 0, 0
+   xt3d_DrawTexturePro sGlowBTex, 0,0,tW,-tH, 0,0,tW,tH, 0,0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_EndTextureMode
+   -- 3. the frame shrunk as before, the glow added where the wipe has been
+   xt3d_BeginTextureMode sTarget
+   xt3d_BeginShaderMode sNeonShader
+   xt3d_SetShaderValueTexture sNeonShader, sNeonLocs["glow"], sGlowATex
+   xt3d_SetShaderValueFloats sNeonShader, sNeonLocs["size"], 2, tW, tH, 0, 0
+   xt3d_SetShaderValueFloats sNeonShader, sNeonLocs["spot"], 2, item 1 of sNeonSpot, item 2 of sNeonSpot, 0, 0
+   xt3d_SetShaderValueFloats sNeonShader, sNeonLocs["progress"], 1, sNeonProgress, 0, 0, 0
+   xt3d_SetShaderValueFloats sNeonShader, sNeonLocs["soft"], 1, kNeonSoft, 0, 0, 0
+   xt3d_SetShaderValueFloats sNeonShader, sNeonLocs["strength"], 1, sNeonStrength, 0, 0, 0
+   xt3d_SetShaderValueInt sNeonShader, sNeonLocs["wipe"], sNeonWipe
+   xt3d_DrawTexturePro sBigTexture, 0,0,tW * tK,-(tH * tK), 0,0,tW,tH, 0,0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_EndTextureMode
+   return "neon"
+end xbShrink
+
+-- with the view (xbStartView): the shaders and the glow's render textures. Quietly nothing when the shader
+-- files are not there (an installed copy without LIB_SHADERS) or gNeonOff is true.
+command xbNeonLoad
+   local tDir, tU
+   put false into sNeonReady
+   put 1 into sNeonProgress
+   put 0 into sNeonWipe
+   put "0.5,0.5" into sNeonSpot
+   put empty into sNeonKey
+   if sNeonStrength is not a number then put kNeonStrength into sNeonStrength
+   if gNeonOff is true then exit xbNeonLoad
+   put xbFindAbove("LIB_SHADERS/shaders/neon_reveal.fs") into tDir
+   if tDir is empty then exit xbNeonLoad
+   set the itemDel to "/"
+   delete item -1 of tDir
+   set the itemDel to comma
+   if there is not a file (tDir & "/neon_bright.fs") or there is not a file (tDir & "/blur.fs") then exit xbNeonLoad
+   put xt3d_LoadShader("", tDir & "/neon_bright.fs") into sNeonBright
+   put xt3d_LoadShader("", tDir & "/blur.fs") into sNeonBlur
+   put xt3d_LoadShader("", tDir & "/neon_reveal.fs") into sNeonShader
+   put empty into sNeonLocs
+   put xt3d_GetShaderLocation(sNeonBright, "background") into sNeonLocs["background"]
+   repeat for each item tU in "texel,dir,sigma"
+      put xt3d_GetShaderLocation(sNeonBlur, tU) into sNeonLocs[tU]
+   end repeat
+   repeat for each item tU in "glow,size,spot,progress,soft,strength,wipe"
+      put xt3d_GetShaderLocation(sNeonShader, tU) into sNeonLocs[tU]
+   end repeat
+   -- a shader that did not compile is raylib's default one: it has none of these
+   if sNeonLocs["background"] < 0 or sNeonLocs["sigma"] < 0 or sNeonLocs["glow"] < 0 or sNeonLocs["progress"] < 0 then
+      xt3d_UnloadShader sNeonBright
+      xt3d_UnloadShader sNeonBlur
+      xt3d_UnloadShader sNeonShader
+      exit xbNeonLoad
+   end if
+   put xt3d_LoadRenderTexture(sViewW, sViewH) into sGlowA
+   put xt3d_LoadRenderTexture(sViewW, sViewH) into sGlowB
+   put xt3d_RenderTextureGetTexture(sGlowA) into sGlowATex
+   put xt3d_RenderTextureGetTexture(sGlowB) into sGlowBTex
+   xt3d_SetTextureFilter sGlowATex, 1
+   xt3d_SetTextureFilter sGlowBTex, 1
+   put true into sNeonReady
+end xbNeonLoad
+
+command xbNeonFree
+   if sNeonReady is not true then exit xbNeonFree
+   put false into sNeonReady
+   xt3d_UnloadShader sNeonBright
+   xt3d_UnloadShader sNeonBlur
+   xt3d_UnloadShader sNeonShader
+   xt3d_UnloadRenderTexture sGlowA
+   xt3d_UnloadRenderTexture sGlowB
+end xbNeonFree
+
+-- LIB_LOADING_SCREEN, every frame of a reveal (dispatched to the game's card, so it comes here): pProgress 0..1,
+-- pWipe one of kNeonWipes (empty: as it was), pKey the player's object (the radial and clock wipes start there)
+on Neon.Reveal pProgress, pWipe, pKey
+   if pProgress is a number then put max(0, min(1, pProgress)) into sNeonProgress
+   if pWipe is among the items of kNeonWipes then put itemOffset(pWipe, kNeonWipes) - 1 into sNeonWipe
+   if pKey is not sNeonKey or pProgress <= 0 then
+      put pKey into sNeonKey
+      put xbNeonSpot(pKey) into sNeonSpot
+   end if
+end Neon.Reveal
+
+-- a game's own choice: pOn false = no glow (true again = on), pStrength (empty = the standard)
+on Neon.Glow pOn, pStrength
+   put (pOn is not false) into sNeonOn
+   if pStrength is a number then
+      put pStrength into sNeonStrength
+   else
+      put kNeonStrength into sNeonStrength
+   end if
+end Neon.Glow
+
+-- for tests: ready (shaders loaded) on (pass in use), progress, wipe name, spot u v
+function Neon.State
+   return (sNeonReady is true) & comma & (sNeonReady is true and gNeonOff is not true and sNeonOn is not false) & comma & \
+         sNeonProgress & comma & item (sNeonWipe + 1) of kNeonWipes & comma & sNeonSpot
+end Neon.State
+
+-- where the player is on the view, "u,v" 0..1 from the top left; the middle when not known or at the camera
+-- (first person: the player is the camera)
+function xbNeonSpot pKey
+   local tXf, tS, tErr
+   if pKey is empty or sCamera is empty then return "0.5,0.5"
+   try
+      put Xform.Object(pKey) into tXf
+   catch tErr
+      return "0.5,0.5"
+   end try
+   set the itemDel to comma
+   if the number of items of tXf < 12 or item 12 of tXf is not a number or item 12 of tXf <= 1 then return "0.5,0.5"
+   put xt3d_GetWorldToScreenEx(item 10 of tXf * kGameScale, item 11 of tXf * kGameScale, item 12 of tXf * kGameScale, \
+         sCamera, sViewW, sViewH) into tS
+   if item 1 of tS is not a number or item 2 of tS is not a number then return "0.5,0.5"
+   return max(0, min(1, item 1 of tS / sViewW)) & comma & max(0, min(1, item 2 of tS / sViewH))
+end xbNeonSpot
