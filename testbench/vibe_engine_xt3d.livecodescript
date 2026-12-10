@@ -5221,11 +5221,14 @@ end View.Get
 ## (9 Dec 2026): the glow switches on with the reveal and its opacity climbs in 4 steps (re-styling every graphic
 ## is slow, so only 4 times a reveal). It stays on after. pWipe and pKey: not used here.
 ##   Neon.Glow false     the game keeps its own glow setting (no stand-in); Neon.Glow true: the stand-in again
+##   Neon.User pOn, pAmount, pSize   the user's own (the Game Player's ... > Options > Glow..., LIB_SCREENS):
+##                       pOn false = no glow at all, whatever the game or a reveal says; pAmount percent of the
+##                       style's glow opacity; pSize the blur (2 = the style's own glow size)
 ######################################################################################
-local sNeonStep, sNeonOpacity, sNeonOff
+local sNeonStep, sNeonOpacity, sNeonOff, sNeonUserOff, sNeonBase
 on Neon.Reveal pProgress, pWipe, pKey
    local tStep
-   if sNeonOff is true or pProgress is not a number then exit Neon.Reveal
+   if sNeonOff is true or sNeonUserOff is true or pProgress is not a number then exit Neon.Reveal
    put max(0, min(4, trunc(4 * pProgress + 0.0001))) into tStep
    if sNeonStep is not empty and tStep = sNeonStep then exit Neon.Reveal   -- (empty = 0 in xTalk: test it first)
    -- the full opacity: read again at each reveal's start (a preset chosen since counts; at the end of a reveal
@@ -5248,9 +5251,30 @@ on Neon.Glow pOn, pStrength
    put (pOn is false) into sNeonOff
 end Neon.Glow
 
+on Neon.User pOn, pAmount, pSize
+   -- the style's own glow, kept the first time and again when another style is chosen (so steps never pile up)
+   if sNeonBase["name"] is not sView["name"] or sNeonBase["opacity"] is not a number then
+      put sView["name"] into sNeonBase["name"]
+      put sView["glowOpacity"] into sNeonBase["opacity"]
+      if sNeonBase["opacity"] is not a number or sNeonBase["opacity"] <= 0 then put 160 into sNeonBase["opacity"]
+      put sView["glowSize"] into sNeonBase["size"]
+   end if
+   put (pOn is false) into sNeonUserOff
+   if sNeonUserOff then
+      put false into sView["glow"]
+   else
+      put true into sView["glow"]
+      if pAmount is not a number or pAmount < 0 then put 100 into pAmount
+      put max(1, min(255, round(sNeonBase["opacity"] * pAmount / 100))) into sView["glowOpacity"]
+      put sView["glowOpacity"] into sNeonOpacity
+      if sNeonBase["size"] is a number and pSize is a number and pSize > 0 then put max(1, round(sNeonBase["size"] * pSize / 2)) into sView["glowSize"]
+   end if
+   View.Apply
+end Neon.User
+
 -- tests: the stand-in's step (0..4), the glow on or off, its opacity now
 function Neon.StandIn
-   return sNeonStep & comma & sView["glow"] & comma & sView["glowOpacity"]
+   return sNeonStep & comma & sView["glow"] & comma & sView["glowOpacity"] & comma & sView["glowSize"]
 end Neon.StandIn
 
 on View.Set pKey,pValue
