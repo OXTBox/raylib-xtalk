@@ -5114,6 +5114,7 @@ on View.Init
    VectorText.Init
    put 0 into sScore
    View.UsePreset tName
+   Neon.Reset
 end View.Init
 
 ## Write the built-in presets into the stack, only where missing.
@@ -5221,6 +5222,8 @@ end View.Get
 ## (9 Dec 2026): the glow switches on with the reveal and its opacity climbs in 4 steps (re-styling every graphic
 ## is slow, so only 4 times a reveal). It stays on after. pWipe and pKey: not used here.
 ##   Neon.Glow false     the game keeps its own glow setting (no stand-in); Neon.Glow true: the stand-in again
+##   Neon.Reset          a game starts (View.Init, the style fresh): nothing of the game before is kept, not even
+##                       the user's own (the host tells it again, and it may be for that one game only)
 ##   Neon.User pOn, pAmount, pSize   the user's own (the Game Player's ... > Options > Glow..., LIB_SCREENS):
 ##                       pOn false = no glow at all, whatever the game or a reveal says; pAmount percent of the
 ##                       style's glow opacity; pSize the blur (2 = the style's own glow size)
@@ -5246,6 +5249,14 @@ on Neon.Reveal pProgress, pWipe, pKey
    end if
    View.Apply
 end Neon.Reveal
+
+on Neon.Reset
+   put empty into sNeonStep
+   put empty into sNeonOpacity
+   put empty into sNeonOff
+   put empty into sNeonUserOff
+   put empty into sNeonBase
+end Neon.Reset
 
 on Neon.Glow pOn, pStrength
    put (pOn is false) into sNeonOff

@@ -2153,6 +2153,11 @@ end Screens.Glow
 -- ... > Options > Glow...: the panel over the 3D view (every row: this is xRay)
 on Screens.GlowOpen
    if sScreensOn is not true then pass Screens.GlowOpen
+   if sGameOn is true then
+      Screens.GlowGame sGameName
+   else
+      Screens.GlowGame empty
+   end if
    Screens.ShowGlow the long id of this card, the long id of me, the rect of image "view", "all"
 end Screens.GlowOpen
 
@@ -2184,6 +2189,7 @@ command xbApplyGlow
    put empty into sNeonUserWipe
    if sScreensOn is not true then exit xbApplyGlow
    try
+      Screens.GlowGame sGameName
       Screens.ApplyGlow the long id of me
    catch tErr
    end try
