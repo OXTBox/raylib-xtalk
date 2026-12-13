@@ -1566,7 +1566,7 @@ end xbScreenPick
 -------------------------------------------------------------------- the ... menu over the view (29 Nov 2026)
 -- As the Game Player's (the owner's rule): the "..." is a see-through graphic in a colour that stands out from
 -- the game (xbMenuDots, uPopupMenu = its menu); the real menu is a hidden button in the theme's look with black
--- words (xbMenu). Pause / Resume, Restart, Options (volumes only: window size and full screen would change the
+-- words (xbMenu; white words in OXT-Beyond: xbMenuInk). Pause / Resume, Restart, Options (volumes only: window size and full screen would change the
 -- whole bench), Stop game. Made when a game starts, gone when it stops.
 
 command xbMenuBuild
@@ -1575,7 +1575,7 @@ command xbMenuBuild
    lock messages
    if there is not a button "xbMenu" then
       reset the templateButton
-      set the foregroundColor of the templateButton to "0,0,0"
+      set the foregroundColor of the templateButton to xbMenuInk()
       create button "xbMenu"
       set the style of button "xbMenu" to "menu"
       set the menuMode of button "xbMenu" to "popup"
@@ -1639,11 +1639,24 @@ function xbMenuLabelAt pPoint
    return empty
 end xbMenuLabelAt
 
+-- a popup menu's text: white in OXT-Beyond, black in LiveCode (owner, 12 Dec 2026; its background is not ours).
+-- Asked just before every popup command, so a built app gets the colour of the engine it runs in.
+function xbMenuInk
+   local tErr
+   try
+      if the version contains "Beyond" then return "255,255,255"
+   catch tErr
+      -- the Python window has no "the version"
+   end try
+   return "0,0,0"
+end xbMenuInk
+
 command xbMenuOpen pLabel
    local tMenu
    put the uPopupMenu of pLabel into tMenu
    if tMenu is "xbMenu" then xbMenuText
    if there is not a button tMenu then exit xbMenuOpen
+   set the foregroundColor of button tMenu to xbMenuInk()
    popup button tMenu at the left of pLabel, the bottom of pLabel
 end xbMenuOpen
 

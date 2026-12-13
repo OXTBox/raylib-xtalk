@@ -5782,6 +5782,18 @@ end HUD.MakeDefault
 
 ## ---------------------------------------------------------------- MENU
 
+-- a popup menu's text: white in OXT-Beyond, black in LiveCode (owner, 12 Dec 2026; its background is not ours).
+-- Asked just before every popup command, so a built app gets the colour of the engine it runs in.
+function HUD.MenuInk
+   local tErr
+   try
+      if the version contains "Beyond" then return "255,255,255"
+   catch tErr
+      -- the Python window has no "the version"
+   end try
+   return "0,0,0"
+end HUD.MenuInk
+
 on HUD.Layout.Menu
    if there is not a button "HUD_Menu" then exit HUD.Layout.Menu
    put Game.List() into tGames
@@ -5807,6 +5819,7 @@ on HUD.Layout.Menu
    end repeat
    put "-" & cr & "Done" after tMenu
    set the text of button "HUD_Menu" to tMenu
+   set the foregroundColor of button "HUD_Menu" to HUD.MenuInk()
    popup button "HUD_Menu"
 end HUD.Layout.Menu
 
