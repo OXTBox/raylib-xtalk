@@ -10,6 +10,9 @@ script "xt3dTestBenchLibMCP"
 --                           click one to play it the same way (E13 Walk The Map: walk a
 --                           cellmap level with Amazing Couple's hero)
 --   Stop game ............. ends it (Escape does too); Folder... goes back to models
+--   Game list ............. LIB_SCREENS' GAMES list (tube s1-12), drawn by raylib: the menu screen's lines, the
+--                           pictures as textures, the lit line's GIF frame by frame. A pick plays the game here;
+--                           when it ends (or EXIT on the pause screen) the list is back, lit on that game
 --   Console ............... always under the view (LIB_ig3d lib_console): type engine calls,
 --                           Tab = a menu of the words, Return runs; a game waits while you type
 -- LIB_MCP: the dev server starts with the bench (port 8766 in the IDE); in the standalone
@@ -93,6 +96,12 @@ local sViewOnly
 local sLoadOn      -- true when LIB_LOADING_SCREEN's lib_loading is in use (xbLoadingStart)
 local sScreensOn   -- true when LIB_SCREENS' lib_screens is in use (xbScreensLoad): Escape shows the pause screen
 local sGameFile    -- the game script file playing (the ... menu's Restart)
+-- the GAMES list in xRay (LIB_SCREENS tube s1-12): sListFile its card script; sListBack true while a game picked from it
+-- plays (it ends: the list again). sMenuTex[file] a still's texture; sMenuGif the lit line's GIF: ["file"] ["image"]
+-- ["tex"] ["frames"] ["frame"] ["at"] (ms of the last frame step)
+local sListFile, sListBack, sMenuTex, sMenuGif
+constant kGamesListRel = "LIB_SCREENS/games/Vibecode3D_Play_GameList.livecodescript"
+constant kGifFrameMS = 100   -- a picture's time when the GIF does not say (each picture keeps its own: xbGifDelays)
 -- the neon glow (xbNeonLoad): its shaders and two view-sized render textures; the reveal's state
 -- sNeonReady: all loaded. sNeonProgress 0..1 (1 = the glow on everywhere: it stays on after a reveal),
 -- sNeonWipe 0..4 (kNeonWipes), sNeonSpot "u,v" (0..1 from the top left), sNeonOn false = the game turned it off
@@ -220,6 +229,7 @@ on openStack
 end openStack
 
 on closeStack
+   put false into sListBack
    xbStopGame
    xbStopView
    xbCancelPending
@@ -321,6 +331,8 @@ command xbBuildControls
    xbMake "button", "examplesBtn", tX + 86, tY, 78, 24, "Editor"
    xbMake "button", "stopGameBtn", tX + 172, tY, 78, 24, "Stop game"
    add 30 to tY
+   xbMake "button", "gameListBtn", tX, tY, 120, 24, "Game list"
+   add 30 to tY
    xbMake "checkbox", "devChk", tX, tY, kPanelW, 20, "Dev server (lets Claude drive this bench)"
    set the hilite of button "devChk" to xbDevRunning()
    add 26 to tY
@@ -420,7 +432,11 @@ on mouseUp pButton
             xbListFolder
          end if
          break
+      case "gameListBtn"
+         xbListStart
+         break
       case "fileList"
+         put false into sListBack
          if the selectedText of field "fileList" is empty then break
          if sListMode is "games" then
             xbPlayGame the selectedText of field "fileList"
@@ -437,6 +453,7 @@ on mouseUp pButton
          xbListExamples
          break
       case "stopGameBtn"
+         put false into sListBack
          xbStopGame
          put "Game stopped." into field "info"
          break
@@ -1270,6 +1287,7 @@ end xbPlayExample
 command xbPlayGame pName
    if sGamesFolder is empty then put xbFindAbove(kGamesRel) into sGamesFolder
    xbPlayFile sGamesFolder & "/Vibecode3D_Play_" & pName & ".livecodescript", pName
+   return the result
 end xbPlayGame
 
 -- any game card script file (a LIB_HOWTO step, a game in the making) played like a game;
@@ -1298,6 +1316,11 @@ command xbPlayFile pFile, pName
    end if
    put pName into sGameName
    put pFile into sGameFile
+   -- any new game is not one picked from the list (xbListPlay says so after this)
+   put false into sListBack
+   -- as the Game Player does: a game finds its own folder (and the ones above it) from the stack's uScriptFile
+   set the uScriptFile of me to pFile
+   set the uGame of me to pName
    xbGameNotes
    -- the engine contract: Engine.Info("edition") and Engine.Has() answer from these
    global gV3DEdition, gV3DHas
@@ -1309,6 +1332,8 @@ command xbPlayFile pFile, pName
    put 1 into sNeonProgress
    xbAudioStart pName, pFile
    set the defaultStack to the short name of me
+   -- before Game.OnStart: a game may build a menu screen there (the GAMES list does)
+   xbScreensLoad
    try
       Vibe.Begin the rect of image "view"
       dispatch "Game.OnStart" to this card
@@ -1559,9 +1584,297 @@ on xbScreenPick pItem
          xbScreensDown
          xbStopGame
          put sGameName && "stopped." & return & "Pick it again to restart." into field "info"
+         xbListBackSoon
          break
    end switch
 end xbScreenPick
+
+-------------------------------------------------------------------- the GAMES list in xRay (LIB_SCREENS tube s1-12, 15 Dec 2026)
+-- The Game Player's GAMES list (LIB_SCREENS/games), played here as a game: its card script finds edition "xRay" and asks
+-- lib_screens to keep its menu hidden; each frame xbPaintMenu draws Screens.MenuScene() with raylib into the view's picture.
+-- A pick sends xbListPlay; the game plays here; when it ends, stops with an error or is left by EXIT, the list comes back.
+
+command xbListStart
+   put xbFindAbove(kGamesListRel) into sListFile
+   if sListFile is empty then
+      put "Game list: no" && kGamesListRel && "found above" && the effective filename of me into field "info"
+      exit xbListStart
+   end if
+   put false into sListBack
+   xbPlayFile sListFile, "GameList"
+end xbListStart
+
+-- from the list's pick (a moment later: the list's own script is replaced by the game's)
+command xbListPlay pKey
+   local tWhy
+   xbPlayGame pKey
+   put the result into tWhy
+   put true into sListBack
+   if tWhy is not empty then
+      xbListBackSoon
+      put "Game list:" && pKey && "did not start:" && tWhy into field "info"
+   end if
+end xbListPlay
+
+command xbListBackSoon
+   if sListBack is not true or sListFile is empty then exit xbListBackSoon
+   put false into sListBack
+   send "xbListBack" to me in 100 milliseconds
+end xbListBackSoon
+
+command xbListBack
+   local tSaid
+   put field "info" into tSaid
+   xbPlayFile sListFile, "GameList"
+   -- what the game's end said stays readable under the list's own words
+   put return & return & tSaid after field "info"
+end xbListBack
+
+-- the bench as a player for a game that asks (the GAMES list)
+command Player.Message pText, pMS
+   put pText into field "info"
+end Player.Message
+
+function Player.ConsoleTyping
+   return xbConsoleTyping()
+end Player.ConsoleTyping
+
+-- the menu screen, painted inside the render pass (BeginTextureMode on sBig, before the shrink); card points to texture pixels:
+-- (x - pL) * pK. Draws nothing when no menu is up or the game draws its own (Screens.MenuIsPainted false)
+command xbPaintMenu pL, pT, pK
+   local tScene, tLine, tKind, tR, tCol, tErr
+   if sScreensOn is not true then exit xbPaintMenu
+   try
+      if not Screens.MenuIsPainted() or not Screens.MenuShown() then exit xbPaintMenu
+      put Screens.MenuScene() into tScene
+   catch tErr
+      exit xbPaintMenu
+   end try
+   set the itemDel to tab
+   repeat for each line tLine in tScene
+      put item 1 of tLine into tKind
+      switch tKind
+         case "rect"
+            put item 2 of tLine into tR
+            put item 3 of tLine into tCol
+            set the itemDel to comma
+            xt3d_DrawRectangle round((item 1 of tR - pL) * pK), round((item 2 of tR - pT) * pK), \
+                  round((item 3 of tR - item 1 of tR) * pK), round((item 4 of tR - item 2 of tR) * pK), \
+                  item 1 of tCol, item 2 of tCol, item 3 of tCol, item 4 of tCol
+            break
+         case "lines"
+            xbPaintLines tLine, pL, pT, pK
+            break
+         case "text"
+            xbPaintText tLine, pL, pT, pK
+            break
+         case "picture"
+            xbPaintPicture tLine, pL, pT, pK
+            break
+      end switch
+      set the itemDel to tab
+   end repeat
+   set the itemDel to comma
+end xbPaintMenu
+
+-- "lines<tab>width<tab>r,g,b,a<tab>shadow<tab>glow<tab>points": the shadow a step down and right, the glow as two wider
+-- see-through strokes under the lines (raylib has no blur here; the neon pass softens it all after)
+command xbPaintLines pLine, pL, pT, pK
+   local tW, tCol, tShadow, tGlow, tPts, tN
+   set the itemDel to tab
+   put item 2 of pLine into tW
+   put item 3 of pLine into tCol
+   put item 4 of pLine into tShadow
+   put item 5 of pLine into tGlow
+   put item 6 of pLine into tPts
+   set the itemDel to comma
+   if tShadow is not empty then
+      put word 2 of tShadow into tN
+      xbStrokes tPts, pL - tN * 0.7, pT - tN * 0.7, pK, tW * pK, word 1 of tShadow & ",170"
+   end if
+   if tGlow is not empty then
+      put word 2 of tGlow into tN
+      xbStrokes tPts, pL, pT, pK, (tW + tN) * pK, word 1 of tGlow & ",60"
+      xbStrokes tPts, pL, pT, pK, (tW + tN / 2) * pK, word 1 of tGlow & ",110"
+   end if
+   xbStrokes tPts, pL, pT, pK, tW * pK, tCol
+end xbPaintLines
+
+-- one pass over the points ("x,y x,y - x,y": "-" lifts the pen), thick pThick, colour "r,g,b,a"
+command xbStrokes pPts, pL, pT, pK, pThick, pCol
+   local tPrev, tPt, tR, tG, tB, tA
+   put item 1 of pCol into tR
+   put item 2 of pCol into tG
+   put item 3 of pCol into tB
+   put item 4 of pCol into tA
+   repeat for each word tPt in pPts
+      if tPt is "-" then
+         put empty into tPrev
+         next repeat
+      end if
+      if tPrev is not empty then
+         xt3d_DrawLineEx (item 1 of tPrev - pL) * pK, (item 2 of tPrev - pT) * pK, \
+               (item 1 of tPt - pL) * pK, (item 2 of tPt - pT) * pK, pThick, tR, tG, tB, tA
+      end if
+      put tPt into tPrev
+   end repeat
+end xbStrokes
+
+-- "text<tab>l,t,r,b<tab>r,g,b,a<tab>shadow<tab>glow<tab>size<tab>align<tab>words": raylib's own letters (a menu of a font)
+command xbPaintText pLine, pL, pT, pK
+   local tR, tCol, tShadow, tSize, tAlign, tWords, tX, tY, tW, tN, tSc
+   set the itemDel to tab
+   put item 2 of pLine into tR
+   put item 3 of pLine into tCol
+   put item 4 of pLine into tShadow
+   put item 6 of pLine into tSize
+   put item 7 of pLine into tAlign
+   put item 8 to -1 of pLine into tWords
+   set the itemDel to comma
+   if tSize is not a number then put 16 into tSize
+   put round(tSize * pK) into tSize
+   put xt3d_MeasureText(tWords, tSize) into tW
+   put (item 1 of tR - pL) * pK into tX
+   if tAlign is "center" then put tX + ((item 3 of tR - item 1 of tR) * pK - tW) / 2 into tX
+   if tAlign is "right" then put (item 3 of tR - pL) * pK - tW into tX
+   put (item 2 of tR - pT) * pK + ((item 4 of tR - item 2 of tR) * pK - tSize) / 2 into tY
+   if tShadow is not empty then
+      put word 2 of tShadow * pK * 0.7 into tN
+      put word 1 of tShadow into tSc
+      xt3d_DrawText tWords, round(tX + tN), round(tY + tN), tSize, item 1 of tSc, item 2 of tSc, item 3 of tSc, 170
+   end if
+   xt3d_DrawText tWords, round(tX), round(tY), tSize, item 1 of tCol, item 2 of tCol, item 3 of tCol, item 4 of tCol
+end xbPaintText
+
+-- "picture<tab>l,t,r,b<tab>file<tab>a<tab>shadow<tab>glow<tab>playing": a still's texture, or the lit line's GIF a frame at a time
+command xbPaintPicture pLine, pL, pT, pK
+   local tR, tFile, tA, tShadow, tGlow, tPlaying, tTex, tInfo, tX, tY, tW, tH, tN, tC, i
+   set the itemDel to tab
+   put item 2 of pLine into tR
+   put item 3 of pLine into tFile
+   put item 4 of pLine into tA
+   put item 5 of pLine into tShadow
+   put item 6 of pLine into tGlow
+   put item 7 of pLine into tPlaying
+   set the itemDel to comma
+   if tPlaying is true and tFile ends with ".gif" then
+      put xbMenuGifTex(xbSafeGif(tFile)) into tTex
+      -- a GIF raylib can't read: its still (beside it, .png) stays
+      if tTex is not a number or tTex <= 0 then
+         put xbMenuStillTex(char 1 to -5 of tFile & ".png") into tTex
+      end if
+   else
+      put xbMenuStillTex(tFile) into tTex
+   end if
+   if tTex is not a number or tTex <= 0 then exit xbPaintPicture
+   put xt3d_TextureInfo(tTex) into tInfo
+   if item 2 of tInfo < 1 or item 3 of tInfo < 1 then exit xbPaintPicture
+   put (item 1 of tR - pL) * pK into tX
+   put (item 2 of tR - pT) * pK into tY
+   put (item 3 of tR - item 1 of tR) * pK into tW
+   put (item 4 of tR - item 2 of tR) * pK into tH
+   if tShadow is not empty then
+      put word 2 of tShadow * pK * 0.7 into tN
+      put word 1 of tShadow into tC
+      xt3d_DrawRectangle round(tX + tN), round(tY + tN), round(tW), round(tH), item 1 of tC, item 2 of tC, item 3 of tC, 170
+   end if
+   if tGlow is not empty then
+      -- a frame round it, fading outwards
+      put word 2 of tGlow * pK into tN
+      put word 1 of tGlow into tC
+      repeat with i = 1 to 3
+         xt3d_DrawRectangleLinesEx tX - tN * i / 3, tY - tN * i / 3, tW + 2 * tN * i / 3, tH + 2 * tN * i / 3, max(1, tN / 3), \
+               item 1 of tC, item 2 of tC, item 3 of tC, 150 - i * 40
+      end repeat
+   end if
+   xt3d_DrawTexturePro tTex, 0, 0, item 2 of tInfo, item 3 of tInfo, tX, tY, tW, tH, 0, 0, 0, 255, 255, 255, tA
+end xbPaintPicture
+
+-- the copy of a GIF that raylib may read: <folder>_xray/<name>.gif beside the GIF's folder (LIB_GIF small_gifs.py --xray:
+-- every picture whole). raylib's GIF reader closes the whole program on some optimized GIFs (ISSUES 0061), so any other
+-- GIF is never given to it: empty, and the line keeps its still
+function xbSafeGif pFile
+   local tCopy
+   set the itemDel to "/"
+   put item 1 to -3 of pFile & "/" & item -2 of pFile & "_xray/" & item -1 of pFile into tCopy
+   set the itemDel to comma
+   if there is a file tCopy then return tCopy
+   return empty
+end xbSafeGif
+
+-- a still's texture, loaded once (until the game stops); 0: it could not be read
+function xbMenuStillTex pFile
+   if sMenuTex[pFile] is empty then
+      put xt3d_LoadTexture(pFile) into sMenuTex[pFile]
+      if sMenuTex[pFile] is not a number then put 0 into sMenuTex[pFile]
+   end if
+   return sMenuTex[pFile]
+end xbMenuStillTex
+
+-- the playing GIF: one at a time (a new one frees the old), its texture stepped on as each picture's own time passes
+-- (["delays"]: ms a picture, read from the file, as the XT list's image plays them)
+function xbMenuGifTex pFile
+   local tAnim, tNow, tWait
+   if pFile is empty then return 0
+   if sMenuGif["file"] is not pFile then
+      xbMenuGifFree
+      put pFile into sMenuGif["file"]
+      put xt3d_LoadImageAnim(pFile) into tAnim
+      if item 1 of tAnim is not a number or item 1 of tAnim <= 0 then
+         put 0 into sMenuGif["tex"]
+         return 0
+      end if
+      put item 1 of tAnim into sMenuGif["image"]
+      put max(1, item 2 of tAnim) into sMenuGif["frames"]
+      put xt3d_LoadTextureFromImage(sMenuGif["image"]) into sMenuGif["tex"]
+      put xbGifDelays(pFile) into sMenuGif["delays"]
+      put 0 into sMenuGif["frame"]
+      put the milliseconds into sMenuGif["at"]
+   end if
+   if sMenuGif["tex"] is not a number or sMenuGif["tex"] <= 0 then return 0
+   if sMenuGif["frames"] < 2 then return sMenuGif["tex"]
+   put the milliseconds into tNow
+   -- as many pictures on as their times have passed (a slow frame of the bench skips, never slows the GIF)
+   repeat 400 times
+      put line sMenuGif["frame"] + 1 of sMenuGif["delays"] into tWait
+      if tWait is not a number or tWait < 20 then put kGifFrameMS into tWait
+      if tNow - sMenuGif["at"] < tWait then exit repeat
+      add tWait to sMenuGif["at"]
+      put (sMenuGif["frame"] + 1) mod sMenuGif["frames"] into sMenuGif["frame"]
+      put true into sMenuGif["moved"]
+   end repeat
+   if tNow - sMenuGif["at"] > 1000 then put tNow into sMenuGif["at"]
+   if sMenuGif["moved"] is true then
+      put false into sMenuGif["moved"]
+      xt3d_UpdateTextureFromImage sMenuGif["tex"], sMenuGif["image"], sMenuGif["frame"]
+   end if
+   return sMenuGif["tex"]
+end xbMenuGifTex
+
+-- each picture's time in ms, a line each: <name>.txt beside the whole-picture copy (LIB_GIF small_gifs.py --xray writes it).
+-- None: every picture kGifFrameMS. (Reading the GIF's own bytes with byteOffset here closed the whole bench, 15 Dec 2026)
+function xbGifDelays pFile
+   local tTimes
+   put char 1 to -5 of pFile & ".txt" into tTimes
+   if there is not a file tTimes then return empty
+   return url ("file:" & tTimes)
+end xbGifDelays
+
+command xbMenuGifFree
+   if sMenuGif["tex"] is a number and sMenuGif["tex"] > 0 then xt3d_UnloadTexture sMenuGif["tex"]
+   if sMenuGif["image"] is a number and sMenuGif["image"] > 0 then xt3d_UnloadImage sMenuGif["image"]
+   put empty into sMenuGif
+end xbMenuGifFree
+
+-- every texture of the menu goes (the game stops, the bench closes)
+command xbMenuTexFree
+   local tFile
+   xbMenuGifFree
+   repeat for each key tFile in sMenuTex
+      if sMenuTex[tFile] is a number and sMenuTex[tFile] > 0 then xt3d_UnloadTexture sMenuTex[tFile]
+   end repeat
+   put empty into sMenuTex
+end xbMenuTexFree
 
 -------------------------------------------------------------------- the ... menu over the view (29 Nov 2026)
 -- As the Game Player's (the owner's rule): the "..." is a see-through graphic in a colour that stands out from
@@ -1662,6 +1975,7 @@ end xbMenuOpen
 
 on xbMenuPick pItem
    global bPaused
+   local tBack
    set the itemDelimiter to "|"
    switch item 1 of pItem
       case "Pause"
@@ -1671,7 +1985,10 @@ on xbMenuPick pItem
       case "Restart"
          put false into bPaused
          xbScreensDown
+         -- a game picked from the GAMES list still goes back to it after a restart
+         put sListBack into tBack
          if sGameFile is not empty then xbPlayFile sGameFile, sGameName
+         put tBack is true into sListBack
          break
       case "Options"
          if sScreensOn is true then Screens.OptionPick the long id of me, pItem
@@ -1680,6 +1997,7 @@ on xbMenuPick pItem
          put false into bPaused
          xbStopGame
          put sGameName && "stopped." & return & "Pick it again to restart." into field "info"
+         xbListBackSoon
          break
    end switch
    xbMenuText
@@ -1727,6 +2045,7 @@ command xbGameEnded
    xbLoadingEnd "end"
    put sGameName && "ended." & return & "Pick it again to restart, or Folder... for models." into field "info"
    xbStopGame
+   xbListBackSoon
 end xbGameEnded
 
 command xbGameError pErr, pWhen
@@ -1739,6 +2058,7 @@ command xbGameError pErr, pWhen
    end try
    put "Game" && sGameName && "stopped by an error while" && pWhen & ":" & return & tText into field "info"
    xbStopGame
+   xbListBackSoon
 end xbGameError
 
 -- end the game (if any): stop its timer, tell the engine, free its models, clear the card
@@ -1778,6 +2098,13 @@ command xbStopGame
    end repeat
    put empty into sGameFills
    put empty into sGameFillSig
+   xbMenuTexFree
+   try
+      if sScreensOn is true and Screens.MenuShown() then Screens.ClearMenu the long id of this card
+      -- the library is shared (the Menu Screen Maker in the same session): its next menu shows as usual
+      if sScreensOn is true then Screens.MenuPainted false
+   catch tErr
+   end try
    if the script of this card is not empty then set the script of this card to empty
 end xbStopGame
 
@@ -1967,6 +2294,8 @@ command xbDrawGame @pFrame
          put tPt into tPrev
       end repeat
    end repeat
+   -- a menu screen the game made (the GAMES list): painted here, over the game, in the same picture
+   xbPaintMenu tL, tT, tK
    if sViewOnly is not true then xt3d_DrawText sGameFPS & " fps   hiding" && xbCullMode() & "   " & sGameStats, 10 * kSample, (sViewH - 28) * kSample, 16 * kSample, 120,120,120,255
    xt3d_EndTextureMode
    get xbShrink(tBack)
