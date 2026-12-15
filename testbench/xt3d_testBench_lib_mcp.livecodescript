@@ -1316,6 +1316,8 @@ command xbPlayFile pFile, pName
    end if
    put pName into sGameName
    put pFile into sGameFile
+   -- any new game is not one picked from the list (xbListPlay says so after this)
+   put false into sListBack
    -- as the Game Player does: a game finds its own folder (and the ones above it) from the stack's uScriptFile
    set the uScriptFile of me to pFile
    set the uGame of me to pName
@@ -1605,9 +1607,9 @@ end xbListStart
 -- from the list's pick (a moment later: the list's own script is replaced by the game's)
 command xbListPlay pKey
    local tWhy
-   put true into sListBack
    xbPlayGame pKey
    put the result into tWhy
+   put true into sListBack
    if tWhy is not empty then
       xbListBackSoon
       put "Game list:" && pKey && "did not start:" && tWhy into field "info"
@@ -1756,7 +1758,7 @@ command xbPaintPicture pLine, pL, pT, pK
    put item 7 of pLine into tPlaying
    set the itemDel to comma
    if tPlaying is true and tFile ends with ".gif" then
-      put xbMenuGifTex(tFile) into tTex
+      put xbMenuGifTex(xbSafeGif(tFile)) into tTex
       -- a GIF raylib can't read: its still (beside it, .png) stays
       if tTex is not a number or tTex <= 0 then
          put xbMenuStillTex(char 1 to -5 of tFile & ".png") into tTex
@@ -1788,6 +1790,18 @@ command xbPaintPicture pLine, pL, pT, pK
    xt3d_DrawTexturePro tTex, 0, 0, item 2 of tInfo, item 3 of tInfo, tX, tY, tW, tH, 0, 0, 0, 255, 255, 255, tA
 end xbPaintPicture
 
+-- the copy of a GIF that raylib may read: <folder>_xray/<name>.gif beside the GIF's folder (LIB_GIF small_gifs.py --xray:
+-- every picture whole). raylib's GIF reader closes the whole program on some optimized GIFs (ISSUES 0061), so any other
+-- GIF is never given to it: empty, and the line keeps its still
+function xbSafeGif pFile
+   local tCopy
+   set the itemDel to "/"
+   put item 1 to -3 of pFile & "/" & item -2 of pFile & "_xray/" & item -1 of pFile into tCopy
+   set the itemDel to comma
+   if there is a file tCopy then return tCopy
+   return empty
+end xbSafeGif
+
 -- a still's texture, loaded once (until the game stops); 0: it could not be read
 function xbMenuStillTex pFile
    if sMenuTex[pFile] is empty then
@@ -1800,6 +1814,7 @@ end xbMenuStillTex
 -- the playing GIF: one at a time (a new one frees the old), its texture stepped to the next frame every kGifFrameMS
 function xbMenuGifTex pFile
    local tAnim, tNow
+   if pFile is empty then return 0
    if sMenuGif["file"] is not pFile then
       xbMenuGifFree
       put pFile into sMenuGif["file"]
@@ -2061,6 +2076,8 @@ command xbStopGame
    xbMenuTexFree
    try
       if sScreensOn is true and Screens.MenuShown() then Screens.ClearMenu the long id of this card
+      -- the library is shared (the Menu Screen Maker in the same session): its next menu shows as usual
+      if sScreensOn is true then Screens.MenuPainted false
    catch tErr
    end try
    if the script of this card is not empty then set the script of this card to empty
