@@ -101,7 +101,7 @@ local sGameFile    -- the game script file playing (the ... menu's Restart)
 -- ["tex"] ["frames"] ["frame"] ["at"] (ms of the last frame step)
 local sListFile, sListBack, sMenuTex, sMenuGif
 constant kGamesListRel = "LIB_SCREENS/games/Vibecode3D_Play_GameList.livecodescript"
-constant kGifFrameMS = 100   -- our small GIFs are 10 pictures a second (LIB_GIF small_gifs.py)
+constant kGifFrameMS = 100   -- a picture's time when the GIF does not say (each picture keeps its own: xbGifDelays)
 -- the neon glow (xbNeonLoad): its shaders and two view-sized render textures; the reveal's state
 -- sNeonReady: all loaded. sNeonProgress 0..1 (1 = the glow on everywhere: it stays on after a reveal),
 -- sNeonWipe 0..4 (kNeonWipes), sNeonSpot "u,v" (0..1 from the top left), sNeonOn false = the game turned it off
@@ -1811,9 +1811,10 @@ function xbMenuStillTex pFile
    return sMenuTex[pFile]
 end xbMenuStillTex
 
--- the playing GIF: one at a time (a new one frees the old), its texture stepped to the next frame every kGifFrameMS
+-- the playing GIF: one at a time (a new one frees the old), its texture stepped on as each picture's own time passes
+-- (["delays"]: ms a picture, read from the file, as the XT list's image plays them)
 function xbMenuGifTex pFile
-   local tAnim, tNow
+   local tAnim, tNow, tWait
    if pFile is empty then return 0
    if sMenuGif["file"] is not pFile then
       xbMenuGifFree
@@ -1826,18 +1827,38 @@ function xbMenuGifTex pFile
       put item 1 of tAnim into sMenuGif["image"]
       put max(1, item 2 of tAnim) into sMenuGif["frames"]
       put xt3d_LoadTextureFromImage(sMenuGif["image"]) into sMenuGif["tex"]
+      put xbGifDelays(pFile) into sMenuGif["delays"]
       put 0 into sMenuGif["frame"]
       put the milliseconds into sMenuGif["at"]
    end if
    if sMenuGif["tex"] is not a number or sMenuGif["tex"] <= 0 then return 0
+   if sMenuGif["frames"] < 2 then return sMenuGif["tex"]
    put the milliseconds into tNow
-   if tNow - sMenuGif["at"] >= kGifFrameMS and sMenuGif["frames"] > 1 then
-      put (sMenuGif["frame"] + (tNow - sMenuGif["at"]) div kGifFrameMS) mod sMenuGif["frames"] into sMenuGif["frame"]
-      put tNow - (tNow - sMenuGif["at"]) mod kGifFrameMS into sMenuGif["at"]
+   -- as many pictures on as their times have passed (a slow frame of the bench skips, never slows the GIF)
+   repeat 400 times
+      put line sMenuGif["frame"] + 1 of sMenuGif["delays"] into tWait
+      if tWait is not a number or tWait < 20 then put kGifFrameMS into tWait
+      if tNow - sMenuGif["at"] < tWait then exit repeat
+      add tWait to sMenuGif["at"]
+      put (sMenuGif["frame"] + 1) mod sMenuGif["frames"] into sMenuGif["frame"]
+      put true into sMenuGif["moved"]
+   end repeat
+   if tNow - sMenuGif["at"] > 1000 then put tNow into sMenuGif["at"]
+   if sMenuGif["moved"] is true then
+      put false into sMenuGif["moved"]
       xt3d_UpdateTextureFromImage sMenuGif["tex"], sMenuGif["image"], sMenuGif["frame"]
    end if
    return sMenuGif["tex"]
 end xbMenuGifTex
+
+-- each picture's time in ms, a line each: <name>.txt beside the whole-picture copy (LIB_GIF small_gifs.py --xray writes it).
+-- None: every picture kGifFrameMS. (Reading the GIF's own bytes with byteOffset here closed the whole bench, 15 Dec 2026)
+function xbGifDelays pFile
+   local tTimes
+   put char 1 to -5 of pFile & ".txt" into tTimes
+   if there is not a file tTimes then return empty
+   return url ("file:" & tTimes)
+end xbGifDelays
 
 command xbMenuGifFree
    if sMenuGif["tex"] is a number and sMenuGif["tex"] > 0 then xt3d_UnloadTexture sMenuGif["tex"]
@@ -1954,6 +1975,7 @@ end xbMenuOpen
 
 on xbMenuPick pItem
    global bPaused
+   local tBack
    set the itemDelimiter to "|"
    switch item 1 of pItem
       case "Pause"
@@ -1963,7 +1985,10 @@ on xbMenuPick pItem
       case "Restart"
          put false into bPaused
          xbScreensDown
+         -- a game picked from the GAMES list still goes back to it after a restart
+         put sListBack into tBack
          if sGameFile is not empty then xbPlayFile sGameFile, sGameName
+         put tBack is true into sListBack
          break
       case "Options"
          if sScreensOn is true then Screens.OptionPick the long id of me, pItem
