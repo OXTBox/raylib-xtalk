@@ -59,9 +59,9 @@ constant kNeonSigma = 2.0     -- the glow's blur, in view pixels
 constant kNeonStrength = 1.6  -- how much of the blurred lines is added
 -- a painted menu (the GAMES list, owner 15 Dec): its glow smaller so the names read. The lit line's own glow strokes at
 -- kMenuLitGlow of the menu file's size; the whole picture's neon blur at kMenuGlow of the usual (the only glow of the
--- other lines: 75% of the lit line's new size). The rest of the game keeps its glow.
-constant kMenuLitGlow = 0.5
-constant kMenuGlow = 0.375
+-- other lines; owner 15 Dec: 0.5 / 0.375 still thick on such small text, now 0.25 / 0.128). The rest of the game keeps its glow.
+constant kMenuLitGlow = 0.25
+constant kMenuGlow = 0.128
 constant kNeonSoft = 0.15     -- how wide the wipe's edge is (0..1 of the way)
 constant kNeonWipes = "radial,clock,diamonds,noise,bars"
 constant kGamesRel = "LIB_GAMES/Vibecode3D_Games"
@@ -382,6 +382,8 @@ command xbMake pType, pName, pLeft, pTop, pWidth, pHeight, pLabel
             set the menuMode of it to "option"
          end if
          if pLabel is not empty then set the label of it to pLabel
+         -- never the keyboard's: Space or Return would press it again during a game (owner 15 Dec)
+         set the traversalOn of it to false
    end switch
    set the rect of it to px(pLeft), px(pTop), px(pLeft + pWidth), px(pTop + pHeight)
 end xbMake
@@ -537,6 +539,14 @@ on rawKeyDown pKey
       end if
       if bPaused is true and sScreensOn is true then
          if Screens.Key(pKey) then exit rawKeyDown
+      end if
+      -- Return, Enter and Space never press a bench button while a game plays (owner 15 Dec: Return went back to the
+      -- GAMES list). They do nothing unless the game (its card, before this) or a menu that is up uses them.
+      if pKey is among the items of "65293,65421,32" and the focusedObject is not empty then
+         if word 1 of the name of the focusedObject is "button" then
+            focus on nothing
+            exit rawKeyDown
+         end if
       end if
    end if
    if (pKey is 65308 or pKey is 65309) and the mouseLoc is within the rect of image "view" then
