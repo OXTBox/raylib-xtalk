@@ -62,6 +62,8 @@ constant kNeonStrength = 1.6  -- how much of the blurred lines is added
 -- other lines; owner 15 Dec: 0.5 / 0.375 still thick on such small text, now 0.25 / 0.128). The rest of the game keeps its glow.
 constant kMenuLitGlow = 0.25
 constant kMenuGlow = 0.128
+-- the menu's letter lines at this part of the file's width (owner 15 Dec: 4, "style bold" doubles "line width 2"; now 2)
+constant kMenuLineK = 0.5
 constant kNeonSoft = 0.15     -- how wide the wipe's edge is (0..1 of the way)
 constant kNeonWipes = "radial,clock,diamonds,noise,bars"
 constant kGamesRel = "LIB_GAMES/Vibecode3D_Games"
@@ -1704,7 +1706,7 @@ end xbPaintMenu
 command xbPaintLines pLine, pL, pT, pK
    local tW, tCol, tShadow, tGlow, tPts, tN
    set the itemDel to tab
-   put item 2 of pLine into tW
+   put item 2 of pLine * kMenuLineK into tW
    put item 3 of pLine into tCol
    put item 4 of pLine into tShadow
    put item 5 of pLine into tGlow
