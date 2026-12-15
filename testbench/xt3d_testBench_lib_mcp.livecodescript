@@ -57,6 +57,11 @@ constant kGameScale = 0.01 -- engine units to raylib units: keeps big scenes ins
 -- the neon glow (tube f1-06, LIB_SHADERS/NEON_REVEAL_PLAN.md): soft, like the Vectrex preset (his word 9 Dec 2026)
 constant kNeonSigma = 2.0     -- the glow's blur, in view pixels
 constant kNeonStrength = 1.6  -- how much of the blurred lines is added
+-- a painted menu (the GAMES list, owner 15 Dec): its glow smaller so the names read. The lit line's own glow strokes at
+-- kMenuLitGlow of the menu file's size; the whole picture's neon blur at kMenuGlow of the usual (the only glow of the
+-- other lines: 75% of the lit line's new size). The rest of the game keeps its glow.
+constant kMenuLitGlow = 0.5
+constant kMenuGlow = 0.375
 constant kNeonSoft = 0.15     -- how wide the wipe's edge is (0..1 of the way)
 constant kNeonWipes = "radial,clock,diamonds,noise,bars"
 constant kGamesRel = "LIB_GAMES/Vibecode3D_Games"
@@ -111,6 +116,8 @@ local sNeonProgress, sNeonWipe, sNeonSpot, sNeonKey, sNeonOn, sNeonStrength
 -- no glow whatever the game says; sNeonAmount percent of the strength; sNeonSigma the blur; sNeonLines true =
 -- thin lines brighter; sNeonUserWipe a wipe name (else the game's: LIB_LOADING_SCREEN). sNeonTry: TRY A REVEAL.
 local sNeonUserOn, sNeonAmount, sNeonSigma, sNeonLines, sNeonUserWipe, sNeonTry
+-- true while this frame painted a menu (xbPaintMenu): xbShrink makes the blur smaller
+local sMenuPaintedNow
 global gNeonOff    -- true: no glow pass at all (tests and GIF logs pin the old picture; gif_log's neon: off)
 
 -------------------------------------------------------------------- open / close
@@ -1368,6 +1375,9 @@ command xbPlayFile pFile, pName
    xbMenuBuild
    xbApplyVolumes
    xbApplyGlow
+   -- the keyboard off the button that started this (Game list, Games...): Space or Return would press it again
+   -- (owner 15 Dec: Space in a game picked from the list played the list again). The console line keeps it.
+   if not xbConsoleTyping() then focus on nothing
    xbGameTick
    return empty
 end xbPlayFile
@@ -1643,6 +1653,7 @@ end Player.ConsoleTyping
 -- (x - pL) * pK. Draws nothing when no menu is up or the game draws its own (Screens.MenuIsPainted false)
 command xbPaintMenu pL, pT, pK
    local tScene, tLine, tKind, tR, tCol, tErr
+   put false into sMenuPaintedNow
    if sScreensOn is not true then exit xbPaintMenu
    try
       if not Screens.MenuIsPainted() or not Screens.MenuShown() then exit xbPaintMenu
@@ -1650,6 +1661,7 @@ command xbPaintMenu pL, pT, pK
    catch tErr
       exit xbPaintMenu
    end try
+   put true into sMenuPaintedNow
    set the itemDel to tab
    repeat for each line tLine in tScene
       put item 1 of tLine into tKind
@@ -1693,7 +1705,7 @@ command xbPaintLines pLine, pL, pT, pK
       xbStrokes tPts, pL - tN * 0.7, pT - tN * 0.7, pK, tW * pK, word 1 of tShadow & ",170"
    end if
    if tGlow is not empty then
-      put word 2 of tGlow into tN
+      put (word 2 of tGlow) * kMenuLitGlow into tN
       xbStrokes tPts, pL, pT, pK, (tW + tN) * pK, word 1 of tGlow & ",60"
       xbStrokes tPts, pL, pT, pK, (tW + tN / 2) * pK, word 1 of tGlow & ",110"
    end if
@@ -2343,6 +2355,7 @@ function xbShrink pBack
    else
       put kNeonSigma * tW / kViewW into tSig
    end if
+   if sMenuPaintedNow is true and sGameOn is true then multiply tSig by kMenuGlow
    xt3d_BeginTextureMode sGlowB
    xt3d_BeginShaderMode sNeonBlur
    xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["texel"], 2, 1 / tW, 1 / tH, 0, 0
