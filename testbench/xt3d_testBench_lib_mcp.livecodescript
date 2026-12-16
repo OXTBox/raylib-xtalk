@@ -1657,7 +1657,8 @@ function xbPauseFromFile
       Screens.MenuOwnMouse false
       Screens.MenuHost the long id of me, "xbPauseDo", "xbPauseHas"
       Screens.ClearMenu the long id of this card
-      Screens.BuildMenu tMenu, the long id of this card, the rect of image "view"
+      -- the veil is black, as our games' background (owner 15 Dec: the card's own colour made the view all white)
+      Screens.BuildMenu tMenu, the long id of this card, the rect of image "view", "0,0,0"
    catch tErr
       return false
    end try

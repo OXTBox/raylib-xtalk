@@ -12,6 +12,7 @@ put the long id of stack "BenchPause" into tB
 set the defaultStack to "BenchPause"
 set the width of stack "BenchPause" to 990
 set the height of stack "BenchPause" to 670
+set the backgroundColor of stack "BenchPause" to "240,240,240"
 try
    dispatch "xbBuildControls" to card 1 of stack "BenchPause"
    put the long id of card 1 of stack "BenchPause" into tC
@@ -24,6 +25,7 @@ try
    put the rect of image "view" of tC into tV
    put Screens.MenuScene() into tScene
    put ck("the scene: the box, the title, the lines", (tScene contains (tab & "PAUSED")) & (tScene contains (tab & "RESUME")) & (tScene contains (tab & "EXIT")) & (line 1 of tScene begins with "rect"), "truetruetruetrue") & return after tLog
+   put ck("the veil is black, whatever the card's colour", line 1 of tScene, "rect" & tab & the rect of group "ScreensMenu" of tC & tab & "0,0,0,140") & return after tLog
    put ck("inside the view", (item 1 of the rect of group "ScreensMenu" of tC is item 1 of tV) & (item 4 of the rect of group "ScreensMenu" of tC is item 4 of tV), "truetrue") & return after tLog
    dispatch function "xbPauseKey" to tB with 65364
    put ck("Down goes to it: EXIT lit", the result & "/" & Screens.MenuLitWords(), "true/EXIT") & return after tLog
