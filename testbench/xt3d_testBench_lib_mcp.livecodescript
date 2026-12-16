@@ -102,6 +102,7 @@ global gXbViewRect
 local sViewOnly
 local sLoadOn      -- true when LIB_LOADING_SCREEN's lib_loading is in use (xbLoadingStart)
 local sScreensOn   -- true when LIB_SCREENS' lib_screens is in use (xbScreensLoad): Escape shows the pause screen
+local sPauseFile, sPauseScene   -- s1-16: the pause screen is a menu file painted by raylib; the scene last painted
 local sGameFile    -- the game script file playing (the ... menu's Restart)
 -- the GAMES list in xRay (LIB_SCREENS tube s1-12): sListFile its card script; sListBack true while a game picked from it
 -- plays (it ends: the list again). sMenuTex[file] a still's texture; sMenuGif the lit line's GIF: ["file"] ["image"]
@@ -471,6 +472,11 @@ on mouseUp pButton
       case "view"
          -- a click in the view gives the keys back from the console line to the view (and the game)
          focus on nothing
+         -- s1-16: the painted pause screen takes the click
+         if sPauseFile is true and xbPaused() then
+            xbPauseClick the mouseH, the mouseV
+            break
+         end if
          -- a click in the view while a game runs is the game's click
          if sGameOn is true and not xbLoadingBusy() and not xbPaused() then dispatch "Game.OnClick" to this card with the mouseH, the mouseV, pButton
          break
@@ -516,6 +522,11 @@ on mouseDown
 end mouseDown
 
 on mouseMove pX, pY
+   -- s1-16: over the painted pause screen the mouse lights its lines
+   if sPauseFile is true and xbPaused() and sDragging is not true then
+      xbPauseHover pX, pY
+      pass mouseMove
+   end if
    if sDragging is not true then pass mouseMove
    if the mouse is up then
       put false into sDragging
@@ -536,11 +547,19 @@ on rawKeyDown pKey
    -- over the view; EXIT ends the game as Escape used to. Up / Down / Return pick while it is up.
    if sGameOn is true and not xbConsoleTyping() then
       if pKey is 65307 then
+         -- s1-16: the pause screen from a file: Escape first goes back a page or out of "Are you sure?"
+         if xbPauseKey(pKey) then exit rawKeyDown
          xbTogglePause
          exit rawKeyDown
       end if
       if bPaused is true and sScreensOn is true then
-         if Screens.Key(pKey) then exit rawKeyDown
+         if sPauseFile is true then
+            if xbPauseKey(pKey) then
+               exit rawKeyDown
+            end if
+         else if Screens.Key(pKey) then
+            exit rawKeyDown
+         end if
       end if
       -- Return, Enter and Space never press a bench button while a game plays (owner 15 Dec: Return went back to the
       -- GAMES list). They do nothing unless the game (its card, before this) or a menu that is up uses them.
@@ -1471,6 +1490,7 @@ command xbGameTickBody
    -- paused: nothing stepped or drawn (the last picture stays under the pause screen); the screen goes
    -- with the pause however the pause ended (bPaused is a global)
    if xbPaused() then
+      xbPauseDraw            -- s1-16: the painted pause screen again when it changed (a pick, a page, the mouse)
       send "xbGameTick" to me in 100 milliseconds
       put the result into sGameMsg
       exit xbGameTickBody
@@ -1573,7 +1593,9 @@ command xbTogglePause
       if sScreensOn is true then
          try
             Screens.Host the long id of this card, the long id of me, "xbScreenPick", the rect of image "view"
-            Screens.ShowPause "RESUME,EXIT"
+            -- s1-16: the pause screen's menu file, painted by raylib over the last picture; none (or an older lib_screens, or
+            -- a menu already up: the GAMES list): the one built as before
+            if not xbPauseFromFile() then Screens.ShowPause "RESUME,EXIT"
          catch tErr
             put "PAUSED (Escape goes on)" into field "info"
          end try
@@ -1590,6 +1612,12 @@ command xbScreensDown
    local tErr
    if sScreensOn is not true then exit xbScreensDown
    try
+      if sPauseFile is true then
+         put false into sPauseFile
+         put empty into sPauseScene
+         if Screens.MenuShown() then Screens.ClearMenu the long id of this card
+         Screens.MenuPainted false
+      end if
       if Screens.PauseShown() then Screens.HidePause
    catch tErr
    end try
@@ -1610,6 +1638,106 @@ on xbScreenPick pItem
          break
    end switch
 end xbScreenPick
+
+-------------------------------------------------------------------- the pause screen from a menu file (LIB_SCREENS s1-16, 15 Dec 2026)
+-- As in the Game Player: Screens.MenuFile("pause", the game) (the player's own Documents/Data/GUI/Menus first, then LIB_SCREENS/Data),
+-- but painted with raylib as the GAMES list is (Screens.MenuPainted): while paused nothing is stepped, and the last picture is drawn
+-- again with the menu over it only when the menu changed (keys, the mouse, a page).
+
+-- true: the pause screen from the file is up (painted)
+function xbPauseFromFile
+   local tFile, tMenu, tErr
+   try
+      if Screens.MenuShown() then return false
+      put Screens.MenuFile("pause", sGameName) into tFile
+      if tFile is empty then return false
+      put Screens.LoadMenu(tFile) into tMenu
+      if tMenu["error"] is not empty then return false
+      Screens.MenuPainted true
+      Screens.MenuOwnMouse false
+      Screens.MenuHost the long id of me, "xbPauseDo", "xbPauseHas"
+      Screens.ClearMenu the long id of this card
+      -- the veil is black, as our games' background (owner 15 Dec: the card's own colour made the view all white)
+      Screens.BuildMenu tMenu, the long id of this card, the rect of image "view", "0,0,0"
+   catch tErr
+      return false
+   end try
+   put true into sPauseFile
+   put empty into sPauseScene
+   xbPauseDraw
+   return true
+end xbPauseFromFile
+
+-- the last picture again with the menu over it, when the menu changed since it was last painted
+command xbPauseDraw
+   local tScene, tFrame, tErr
+   if sPauseFile is not true or sGameOn is not true then exit xbPauseDraw
+   try
+      if not Screens.MenuShown() then exit xbPauseDraw
+      put Screens.MenuScene() into tScene
+      if tScene is sPauseScene then exit xbPauseDraw
+      put tScene into sPauseScene
+      put Vibe.Frame() into tFrame
+      xbDrawGame tFrame
+   catch tErr
+   end try
+end xbPauseDraw
+
+-- a key on the painted pause screen: true when the menu took it
+function xbPauseKey pKey
+   local tTook, tErr
+   if sPauseFile is not true then return false
+   try
+      if not Screens.MenuShown() then return false
+      put Screens.MenuKey(pKey) into tTook
+   catch tErr
+      return false
+   end try
+   if tTook then xbPauseDraw
+   return tTook is true
+end xbPauseKey
+
+command xbPauseClick pX, pY
+   local tLine, tErr
+   try
+      put Screens.MenuMouseLine(Screens.MenuControlAt(pX, pY)) into tLine
+      if tLine > 0 then Screens.PickMenu tLine
+   catch tErr
+   end try
+end xbPauseClick
+
+command xbPauseHover pX, pY
+   local tErr
+   try
+      Screens.MenuHover Screens.MenuControlAt(pX, pY)
+   catch tErr
+   end try
+   xbPauseDraw
+end xbPauseHover
+
+-- a pick on it: the ready-made actions the bench has (as its ... menu); the rest it says it can't do
+on xbPauseDo pLine, pId, pDo, pName
+   global bPaused
+   switch pDo
+      case "continue"
+         if bPaused is true then xbTogglePause
+         break
+      case "exit"
+         xbScreenPick "EXIT"
+         break
+      case "restart"
+         xbMenuPick "Restart"
+         break
+      default
+         if pDo is empty then put pId into pDo
+         put "The bench has no answer to" && quote & pDo & quote & return & "(Escape goes on)" into field "info"
+         xbPauseDraw
+   end switch
+end xbPauseDo
+
+function xbPauseHas pNeed
+   return false
+end xbPauseHas
 
 -------------------------------------------------------------------- the GAMES list in xRay (LIB_SCREENS tube s1-12, 15 Dec 2026)
 -- The Game Player's GAMES list (LIB_SCREENS/games), played here as a game: its card script finds edition "xRay" and asks

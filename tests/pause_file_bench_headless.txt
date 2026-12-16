@@ -1,0 +1,51 @@
+-- LIB_SCREENS s1-16 in the Games bench (15 Dec 2026): the pause screen from its menu file, painted (raylib draws Screens.MenuScene;
+-- here there is no raylib, so only the plan is checked): built over the view, hidden group, the scene has the box and the title, keys
+-- go to it, a pick of RESUME / an unknown action answers. Run:
+--   cd ~/projects/OXT-BEYOND/tests && python3 -I oxt_headless.py --engine both ~/projects/xt3D_Raylib_Livecode_Bridge/tests/pause_file_bench_headless.txt
+local tT, tB, tC, tV, tOK, tScene
+put "/home/igame3d/projects/xt3D_Raylib_Livecode_Bridge/testbench/" into tT
+create invisible stack "BenchPause"
+set the fileName of stack "BenchPause" to tT & "x.livecode"
+set the script of stack "BenchPause" to textDecode(url ("binfile:" & tT & "xt3d_testBench_lib_mcp.livecodescript"), "UTF-8")
+put ck("the bench compiles", the result, empty) & return after tLog
+put the long id of stack "BenchPause" into tB
+set the defaultStack to "BenchPause"
+set the width of stack "BenchPause" to 990
+set the height of stack "BenchPause" to 670
+set the backgroundColor of stack "BenchPause" to "240,240,240"
+try
+   dispatch "xbBuildControls" to card 1 of stack "BenchPause"
+   put the long id of card 1 of stack "BenchPause" into tC
+   dispatch "xbScreensLoad" to tB
+   put ck("lib_screens found above the bench", "LIB_SCREENS" is among the lines of the stacksInUse, true) & return after tLog
+   Screens.MenuDataRoots "/home/igame3d/projects/LIB_SCREENS/Data"
+   dispatch function "xbPauseFromFile" to tB
+   put the result into tOK
+   put ck("the pause file is up, painted, over the view", tOK & "/" & Screens.MenuShown() & "/" & Screens.MenuIsPainted() & "/" & (the visible of group "ScreensMenu" of tC), "true/true/true/false") & return after tLog
+   put the rect of image "view" of tC into tV
+   put Screens.MenuScene() into tScene
+   put ck("the scene: the box, the title, the lines", (tScene contains (tab & "PAUSED")) & (tScene contains (tab & "RESUME")) & (tScene contains (tab & "EXIT")) & (line 1 of tScene begins with "rect"), "truetruetruetrue") & return after tLog
+   put ck("the veil is black, whatever the card's colour", line 1 of tScene, "rect" & tab & the rect of group "ScreensMenu" of tC & tab & "0,0,0,140") & return after tLog
+   put ck("inside the view", (item 1 of the rect of group "ScreensMenu" of tC is item 1 of tV) & (item 4 of the rect of group "ScreensMenu" of tC is item 4 of tV), "truetrue") & return after tLog
+   dispatch function "xbPauseKey" to tB with 65364
+   put ck("Down goes to it: EXIT lit", the result & "/" & Screens.MenuLitWords(), "true/EXIT") & return after tLog
+   put ck("the mouse over RESUME's box lights it", T.Hover(tB, tC) & "/" & Screens.MenuLitWords(), "/RESUME") & return after tLog
+   dispatch "xbPauseDo" to tB with 1, "odd", "load game", empty
+   put ck("an action the bench has not: said", field "info" of tC contains "no answer to" && quote & "load game" & quote, true) & return after tLog
+   dispatch "xbScreensDown" to tB
+   put ck("down: gone, painting off", Screens.MenuShown() & "/" & Screens.MenuIsPainted(), "false/false") & return after tLog
+   Screens.MenuDataRoots "/home/igame3d/projects/LIB_SCREENS/tests/_out_none"
+   dispatch function "xbPauseFromFile" to tB
+   put ck("no file: false (the old pause screen is used)", the result, false) & return after tLog
+catch tErr
+   put "FAIL threw: " & line 1 to 6 of tErr & return after tLog
+end try
+delete stack "BenchPause"
+return tLog
+--HANDLERS--
+function T.Hover pB, pC
+   local tR
+   put the rect of graphic "ScreensMenuBox_1" of group "ScreensMenu" of pC into tR
+   dispatch "xbPauseHover" to pB with (item 1 of tR + item 3 of tR) div 2, (item 2 of tR + item 4 of tR) div 2
+   return empty
+end T.Hover
