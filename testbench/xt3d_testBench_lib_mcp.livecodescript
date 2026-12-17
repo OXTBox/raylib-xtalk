@@ -1687,6 +1687,12 @@ end xbPauseDraw
 function xbPauseKey pKey
    local tTook, tErr
    if sPauseFile is not true then return false
+   -- the AI note box (GameNotes) is open: its keys, Return saves it (owner, 16 Dec 2026)
+   try
+      if the focusedObject is not empty and word 1 of the focusedObject is "field" and the short name of the focusedObject is "GameNote" then return false
+      if there is a field "GameNote" and the visible of field "GameNote" then return false
+   catch tErr
+   end try
    try
       if not Screens.MenuShown() then return false
       put Screens.MenuKey(pKey) into tTook
@@ -1701,7 +1707,7 @@ command xbPauseClick pX, pY
    local tLine, tErr
    try
       put Screens.MenuMouseLine(Screens.MenuControlAt(pX, pY)) into tLine
-      if tLine > 0 then Screens.PickMenu tLine
+      if tLine > 0 then Screens.PickMenu tLine, pX      -- s1-17: a click on "<" steps a setting down
    catch tErr
    end try
 end xbPauseClick
