@@ -1701,7 +1701,7 @@ command xbPauseClick pX, pY
    local tLine, tErr
    try
       put Screens.MenuMouseLine(Screens.MenuControlAt(pX, pY)) into tLine
-      if tLine > 0 then Screens.PickMenu tLine
+      if tLine > 0 then Screens.PickMenu tLine, pX      -- s1-17: a click on "<" steps a setting down
    catch tErr
    end try
 end xbPauseClick
