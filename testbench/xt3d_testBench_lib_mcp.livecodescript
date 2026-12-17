@@ -1372,6 +1372,7 @@ command xbPlayFile pFile, pName
    set the defaultStack to the short name of me
    -- before Game.OnStart: a game may build a menu screen there (the GAMES list does)
    xbScreensLoad
+   xbApplyHiding                 -- xr-01: the Screen page's Hiding, before init.globals copies it in
    try
       Vibe.Begin the rect of image "view"
       dispatch "Game.OnStart" to this card
@@ -1742,8 +1743,71 @@ on xbPauseDo pLine, pId, pDo, pName
 end xbPauseDo
 
 function xbPauseHas pNeed
+   -- xr-01 (owner, 16 Dec: "a house looks like a house and not a transparent box"): the Screen page's Hiding line is live here
+   if pNeed is "hiding" then return xbHasHiding()
    return false
 end xbPauseHas
+
+-------------------------------------------------------------------- Hiding on the Screen page (tube xr-01, 17 Dec 2026)
+-- As in the Game Player: the Screen page's "Hiding" line (LIB_SCREENS "set: hiding") is the engine's default cull mode
+-- (Cull.Default / Cull.SetDefault: Off, Back Faces, Whole Objects, Hidden Lines), kept by LIB_CONFIG (section "screens",
+-- key "hiding") and put back before the next game starts (xbApplyHiding). Here every mode but Off draws the same:
+-- closed solids filled in the background colour (xbGameFill), so lines behind them are hidden by the depth buffer.
+
+-- true when the engine has the hiding switches
+function xbHasHiding
+   local tErr
+   try
+      get Cull.ModeNames()
+      return true
+   catch tErr
+      return false
+   end try
+end xbHasHiding
+
+-- LIB_SCREENS asks for a setting's words (pStep 0) or steps it (-1 / 1); "hiding" is ours, the rest pass on
+on Screens.Setting pKey, pStep
+   local tErr, tMode
+   if pKey is not "hiding" then pass Screens.Setting
+   try
+      put Cull.Default() into tMode
+      if pStep is not 0 then
+         put max(0, min(3, tMode + pStep)) into tMode
+         Cull.SetDefault tMode
+         get xbConfigLoad()
+         if "LIB_CONFIG" is among the lines of the stacksInUse then Config.Set "screens", "hiding", tMode
+      end if
+      return Cull.ModeName(tMode)
+   catch tErr
+      pass Screens.Setting
+   end try
+end Screens.Setting
+
+-- LIB_CONFIG beside (true: in use)
+function xbConfigLoad
+   local tLib, tErr
+   if "LIB_CONFIG" is among the lines of the stacksInUse then return true
+   try
+      put xbFindAbove("LIB_CONFIG/livecode/lib_config.livecodescript") into tLib
+      if tLib is empty then return false
+      start using stack tLib
+   catch tErr
+      return false
+   end try
+   return "LIB_CONFIG" is among the lines of the stacksInUse
+end xbConfigLoad
+
+-- the hiding the player chose on the Screen page, as the engine's default BEFORE the game starts (Vibe.Begin's init.globals
+-- runs Cull.Reset, which copies it in); the game's own Game.OnStart may still choose its own (Cull.SetMode)
+command xbApplyHiding
+   local tErr, tMode
+   if not xbConfigLoad() then exit xbApplyHiding
+   try
+      put Config.Get("screens", "hiding") into tMode
+      if tMode is an integer and xbHasHiding() then Cull.SetDefault tMode
+   catch tErr
+   end try
+end xbApplyHiding
 
 -------------------------------------------------------------------- the GAMES list in xRay (LIB_SCREENS tube s1-12, 15 Dec 2026)
 -- The Game Player's GAMES list (LIB_SCREENS/games), played here as a game: its card script finds edition "xRay" and asks

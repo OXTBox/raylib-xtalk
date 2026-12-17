@@ -1,0 +1,75 @@
+-- Tube xr-01 (17 Dec 2026): Hiding on the xRay bench's Screen page. The owner: "a house looks like a house and not a transparent
+-- box". Until now the bench answered every "needs:" with false, so the Screen page's Hiding line was grey in xRay and the fill of
+-- closed solids (xbGameFill, gCullMode >= 1) could never be turned on by the player. Checked: the line is live, steps the engine's
+-- default and mode, is kept (LIB_CONFIG screens/hiding, a test folder) and is put back before the next game (xbApplyHiding).
+-- No raylib here: the drawing itself is not checked. Run:
+--   cd ~/projects/OXT-BEYOND/tests && python3 -I oxt_headless.py --engine both ~/projects/xt3D_Raylib_Livecode_Bridge/tests/hiding_menu_bench_headless.txt
+local tT, tP, tB, tC, tOut
+put "/home/igame3d/projects/" into tP
+put tP & "xt3D_Raylib_Livecode_Bridge/testbench/" into tT
+put tP & "xt3D_Raylib_Livecode_Bridge/tests/_out_hiding" into tOut
+start using stack (tT & "vibe_engine_xt3d.livecodescript")
+create invisible stack "BenchHiding"
+set the fileName of stack "BenchHiding" to tT & "x.livecode"
+set the script of stack "BenchHiding" to textDecode(url ("binfile:" & tT & "xt3d_testBench_lib_mcp.livecodescript"), "UTF-8")
+put ck("the bench compiles", the result, empty) & return after tLog
+put the long id of stack "BenchHiding" into tB
+set the defaultStack to "BenchHiding"
+set the width of stack "BenchHiding" to 990
+set the height of stack "BenchHiding" to 670
+try
+   if there is not a folder tOut then create folder tOut
+   start using stack (tP & "LIB_CONFIG/livecode/lib_config.livecodescript")
+   Config.UseFolder tOut & "/config"           -- never the user's own settings
+   Config.Set "screens", "hiding", 0
+   Cull.SetDefault 0
+   dispatch "xbBuildControls" to card 1 of stack "BenchHiding"
+   put the long id of card 1 of stack "BenchHiding" into tC
+   dispatch "xbScreensLoad" to tB
+   Screens.MenuDataRoots tP & "LIB_SCREENS/Data"
+   dispatch function "xbPauseHas" to tB with "hiding"
+   put ck("the bench has hiding (the engine's switches)", the result, true) & return after tLog
+   dispatch function "xbPauseHas" to tB with "antialias"
+   put ck("what it has not stays grey", the result, false) & return after tLog
+   ---------------------------------------------------------------- the pause file, SCREEN, the Hiding line
+   dispatch function "xbPauseFromFile" to tB
+   put ck("the pause file is up", the result, true) & return after tLog
+   dispatch function "xbPauseKey" to tB with 65364
+   dispatch function "xbPauseKey" to tB with 65293
+   wait 50 milliseconds with messages          -- the pick comes a moment later
+   put ck("SCREEN: its page", Screens.PageDepth(), 1) & return after tLog
+   put ck("Hiding is not grey here now, its words", Screens.MenuCanLight(7) & "/" & Screens.SettingWords("hiding"), "true/Off") & return after tLog
+   -- the window lines are grey here (the bench's window is not the game's): Down until Hiding is lit
+   repeat 9 times
+      if Screens.MenuLitWords() begins with "Hiding" then exit repeat
+      dispatch function "xbPauseKey" to tB with 65364
+   end repeat
+   put ck("Hiding lit", Screens.MenuLitWords(), "Hiding   < Off >") & return after tLog
+   dispatch function "xbPauseKey" to tB with 65363
+   put ck("Right: Back Faces, the engine's default and mode, kept", Screens.MenuLitWords() & "/" & Cull.Default() & "/" & Cull.Mode() & "/" & Config.Get("screens", "hiding"), "Hiding   < Back Faces >/1/1/1") & return after tLog
+   repeat 5 times
+      dispatch function "xbPauseKey" to tB with 65363
+   end repeat
+   put ck("Right stops at Hidden Lines", Screens.MenuLitWords() & "/" & Cull.Default() & "/" & Config.Get("screens", "hiding"), "Hiding   < Hidden Lines >/3/3") & return after tLog
+   repeat 3 times
+      dispatch function "xbPauseKey" to tB with 65361
+   end repeat
+   put ck("Left: back to Off", Cull.Default() & "/" & Cull.Mode() & "/" & Config.Get("screens", "hiding"), "0/0/0") & return after tLog
+   dispatch "xbScreensDown" to tB
+   ---------------------------------------------------------------- the saved hiding is the default before the next game
+   Config.Set "screens", "hiding", 2
+   Cull.SetDefault 0
+   dispatch "xbApplyHiding" to tB
+   Cull.Reset                                  -- as Vibe.Begin's init.globals does
+   put ck("the next start: the saved hiding is the engine's default and mode", Cull.Default() & "/" & Cull.Mode(), "2/2") & return after tLog
+   Config.Set "screens", "hiding", "nonsense"
+   Cull.SetDefault 1
+   dispatch "xbApplyHiding" to tB
+   put ck("a saved value that is not a mode changes nothing", Cull.Default(), 1) & return after tLog
+   Config.Set "screens", "hiding", 0
+   Cull.SetDefault 0
+catch tErr
+   put "FAIL threw: " & line 1 to 6 of tErr & return after tLog
+end try
+delete stack "BenchHiding"
+return tLog

@@ -27,3 +27,4 @@ examples_xt/raylib_examples/
 
 # release zips (tools/make_release.py)
 /dist/
+tests/_out_hiding/
