@@ -28,7 +28,7 @@ try
    put ck("the veil is black, whatever the card's colour", line 1 of tScene, "rect" & tab & the rect of group "ScreensMenu" of tC & tab & "0,0,0,140") & return after tLog
    put ck("inside the view", (item 1 of the rect of group "ScreensMenu" of tC is item 1 of tV) & (item 4 of the rect of group "ScreensMenu" of tC is item 4 of tV), "truetrue") & return after tLog
    dispatch function "xbPauseKey" to tB with 65364
-   put ck("Down goes to it: EXIT lit", the result & "/" & Screens.MenuLitWords(), "true/EXIT") & return after tLog
+   put ck("Down goes to it: SCREEN lit (the line under RESUME since 16 Dec)", the result & "/" & Screens.MenuLitWords(), "true/SCREEN") & return after tLog
    put ck("the mouse over RESUME's box lights it", T.Hover(tB, tC) & "/" & Screens.MenuLitWords(), "/RESUME") & return after tLog
    dispatch "xbPauseDo" to tB with 1, "odd", "load game", empty
    put ck("an action the bench has not: said", field "info" of tC contains "no answer to" && quote & "load game" & quote, true) & return after tLog
