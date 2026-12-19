@@ -10774,7 +10774,7 @@ end Shape.Begin
 ------------------------------------------------------------------------- drawing scripts (19 Dec 2026)
 -- A game's drawing apart from its logic: a small script a kind, in <game>/Data/Scripts/Wireframe/<Kind_Name>/<name>_001.txt, with
 --    function Shape.Make pKind, pWidth, pHeight, pDepth
--- that gives back a mesh. The host names the folder (the global gDrawFolder). The newest number is the one used, so an older one
+-- that gives back a mesh. The host may name the folder (the global gDrawFolder). The newest number is the one used, so an older one
 -- can stay beside it. The same form as the Shape tab's own script, which is how a user's script takes the place of the game's.
 
 ## The mesh of a kind, made by the game's drawing script for it:  Mesh.Define "Duel.Bat", Mesh.Drawn("Duel.Bat", 14, 120, 14)
@@ -10802,18 +10802,36 @@ end Mesh.Drawn
 
 -- the game's own drawing script for a kind, as text; empty: it has none
 function Shape.Drawing pKind
-   global gDrawFolder
-   local tFolder, tFile
+   local tAll, tFolder, tFile
    if pKind is empty then return empty
-   if sDrawing[pKind]["looked"] is gDrawFolder & "/" then return sDrawing[pKind]["text"]
-   put gDrawFolder & "/" into sDrawing[pKind]["looked"]
+   put Shape.DrawFolder() into tAll
+   if sDrawing[pKind]["looked"] is tAll & "/" then return sDrawing[pKind]["text"]
+   put tAll & "/" into sDrawing[pKind]["looked"]
    put empty into sDrawing[pKind]["text"]
-   if gDrawFolder is empty then return empty
-   put gDrawFolder & "/" & Shape.FolderName(pKind) into tFolder
+   if tAll is empty then return empty
+   put tAll & "/" & Shape.FolderName(pKind) into tFolder
    put Shape.Newest(tFolder) into tFile
    if tFile is not empty then put Shape.ReadScript(tFolder & "/" & tFile) into sDrawing[pKind]["text"]
    return sDrawing[pKind]["text"]
 end Shape.Drawing
+
+-- the folder of the game's drawing scripts: as the host says (gDrawFolder), else beside the game's file, which every host names
+-- for Game.FindFile too (the uScriptFile: ".../Vibecode3D_Play_RockField.livecodescript" -> ".../RockField/Data/Scripts/Wireframe")
+function Shape.DrawFolder
+   global gDrawFolder
+   local tFile, tErr
+   if gDrawFolder is not empty then return gDrawFolder
+   try
+      put the uScriptFile of this stack into tFile
+   catch tErr
+      return empty
+   end try
+   replace "\" with "/" in tFile
+   set the itemDelimiter to "/"
+   if not (item -1 of tFile begins with "Vibecode3D_Play_") or not (item -1 of tFile ends with ".livecodescript") then return empty
+   put char 17 to -16 of item -1 of tFile & "/Data/Scripts/Wireframe" into item -1 of tFile
+   return tFile
+end Shape.DrawFolder
 
 -- the drawing scripts that failed since the game started, one a line: "Duel.Bat: why"
 function Shape.Faults
