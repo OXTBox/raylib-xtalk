@@ -10685,6 +10685,8 @@ function Graphic.Sig pWho, pAlways
 end Graphic.Sig
 
 local sShapeOwn, sShapeModel      -- by kind: the game's own mesh (finished), the model as made
+local sShapeSize, sModelSize      -- by kind: the numbers the game gave Mesh.Drawn, those the model was made with
+local sDrawing, sDrawn, sDrawFaults   -- by kind: the game's drawing script ("looked","text"), its last mesh ("size","mesh"); what went wrong
 
 ------------------------------------------------------------------------- shapes (19 Dec 2026)
 -- What a kind of object is drawn with, instead of the mesh its game made: a made model, a simple shape or a script of one's own.
@@ -10724,6 +10726,7 @@ on Entity.SetShape pWho, pShape
    if gEntityShape[tKind] is empty and Mesh.Has(tKind) then put Mesh.Get(tKind) into sShapeOwn[tKind]
    put pShape into gEntityShape[tKind]
    put tModel into sShapeModel[tKind]
+   put sShapeSize[tKind] into sModelSize[tKind]
    if sShapeOwn[tKind] is an array then
       Vibe.Orig.Mesh.Define tKind, Shape.Dress(tKind, sShapeOwn[tKind])
       put sShapeOwn[tKind]["radius"] into gMeshCache[tKind]["radius"]
@@ -10761,7 +10764,101 @@ on Shape.Begin
    put empty into sShapeModel
    put empty into sShapeOwn
    put empty into gMeshSwaps
+   put empty into sShapeSize
+   put empty into sModelSize
+   put empty into sDrawing
+   put empty into sDrawn
+   put empty into sDrawFaults
 end Shape.Begin
+
+------------------------------------------------------------------------- drawing scripts (19 Dec 2026)
+-- A game's drawing apart from its logic: a small script a kind, in <game>/Data/Scripts/Wireframe/<Kind_Name>/<name>_001.txt, with
+--    function Shape.Make pKind, pWidth, pHeight, pDepth
+-- that gives back a mesh. The host names the folder (the global gDrawFolder). The newest number is the one used, so an older one
+-- can stay beside it. The same form as the Shape tab's own script, which is how a user's script takes the place of the game's.
+
+## The mesh of a kind, made by the game's drawing script for it:  Mesh.Define "Duel.Bat", Mesh.Drawn("Duel.Bat", 14, 120, 14)
+## The numbers are the size the game's rules reckon with; they reach the script, which may draw what it likes in them. No script
+## found, or one that fails: a box of that size, so the game still plays.
+function Mesh.Drawn pKind, pWidth, pHeight, pDepth
+   local tSize, tText, tM
+   if pWidth is not a number then put 1 into pWidth
+   if pHeight is not a number then put 1 into pHeight
+   if pDepth is not a number then put 1 into pDepth
+   put pWidth & comma & pHeight & comma & pDepth into tSize
+   put tSize into sShapeSize[pKind]
+   put Shape.Drawing(pKind) into tText
+   if tText is empty then return Mesh.Box(pWidth, pHeight, pDepth)
+   if sDrawn[pKind]["size"] is tSize then return sDrawn[pKind]["mesh"]
+   put Shape.FromScript(tText, pKind) into tM
+   if tM["why"] is not empty then
+      put pKind & ":" && tM["why"] & return after sDrawFaults
+      put Mesh.Box(pWidth, pHeight, pDepth) into tM
+   end if
+   put tSize into sDrawn[pKind]["size"]
+   put tM into sDrawn[pKind]["mesh"]
+   return tM
+end Mesh.Drawn
+
+-- the game's own drawing script for a kind, as text; empty: it has none
+function Shape.Drawing pKind
+   global gDrawFolder
+   local tFolder, tFile
+   if pKind is empty then return empty
+   if sDrawing[pKind]["looked"] is gDrawFolder & "/" then return sDrawing[pKind]["text"]
+   put gDrawFolder & "/" into sDrawing[pKind]["looked"]
+   put empty into sDrawing[pKind]["text"]
+   if gDrawFolder is empty then return empty
+   put gDrawFolder & "/" & Shape.FolderName(pKind) into tFolder
+   put Shape.Newest(tFolder) into tFile
+   if tFile is not empty then put Shape.ReadScript(tFolder & "/" & tFile) into sDrawing[pKind]["text"]
+   return sDrawing[pKind]["text"]
+end Shape.Drawing
+
+-- the drawing scripts that failed since the game started, one a line: "Duel.Bat: why"
+function Shape.Faults
+   return sDrawFaults
+end Shape.Faults
+
+-- a kind as a folder: Duel.Bat -> Duel_Bat
+function Shape.FolderName pKind
+   local tChar, tOut
+   repeat for each char tChar in pKind
+      if tChar is among the chars of "abcdefghijklmnopqrstuvwxyz0123456789-_" then
+         put tChar after tOut
+      else
+         put "_" after tOut
+      end if
+   end repeat
+   return tOut
+end Shape.FolderName
+
+-- the file with the highest number at its end (bat_002.txt) in a folder; empty: none
+function Shape.Newest pFolder
+   local tLine, tFiles, tN, tBest, tName
+   if there is not a folder pFolder then return empty
+   put files(pFolder) into tFiles
+   sort lines of tFiles
+   put -1 into tBest
+   repeat for each line tLine in tFiles
+      if not matchText(tLine, "(?i)_([0-9]+)[.]txt$", tN) then next repeat
+      if tN + 0 >= tBest then
+         put tN + 0 into tBest
+         put tLine into tName
+      end if
+   end repeat
+   return tName
+end Shape.Newest
+
+-- a drawing script's text: UTF-8, any line ends
+function Shape.ReadScript pFile
+   local tText
+   if there is not a file pFile then return empty
+   put textDecode(url ("binfile:" & pFile), "UTF-8") into tText
+   replace numToChar(13) & numToChar(10) with return in tText
+   replace numToChar(13) with return in tText
+   return word 1 to -1 of tText
+end Shape.ReadScript
 
 -- true when the game itself gave an object of this kind another mesh, or this one to another kind (Entity.SetMesh)
 function Shape.Swaps pKind
@@ -10771,7 +10868,18 @@ end Shape.Swaps
 
 -- Mesh.Define asks this for a kind with a shape: the game defines its mesh again
 command Shape.Redefine pKind, pMesh
-   global gMeshCache
+   global gMeshCache, gEntityShape
+   local tM
+   -- a script gets the game's numbers: made again when they are others now (a bat that is shorter at the next level)
+   if gEntityShape[pKind] contains return and sShapeSize[pKind] is not sModelSize[pKind] then
+      put sShapeSize[pKind] into sModelSize[pKind]
+      put Shape.Model(gEntityShape[pKind], pKind) into tM
+      if tM["why"] is empty then
+         put tM into sShapeModel[pKind]
+      else
+         put pKind & ":" && tM["why"] & return after sDrawFaults
+      end if
+   end if
    put Mesh.Finalize(pMesh) into sShapeOwn[pKind]
    Vibe.Orig.Mesh.Define pKind, Shape.Dress(pKind, sShapeOwn[pKind])
    put sShapeOwn[pKind]["radius"] into gMeshCache[pKind]["radius"]
@@ -10890,8 +10998,11 @@ end Shape.UseMakers
 -- a script of one's own, in a stack nobody sees that is gone again afterwards. It can do all that a script can: the host never
 -- runs one by itself
 function Shape.FromScript pText, pKind
-   local tWas, tM, tErr, tWhy, tName
+   local tWas, tM, tErr, tWhy, tName, tSize
    put "Shape_Script_" & the milliseconds into tName
+   put sShapeSize[pKind] into tSize
+   if tSize is empty then put "1,1,1" into tSize
+   set the itemDelimiter to comma
    put the defaultStack into tWas
    lock messages
    try
@@ -10903,7 +11014,7 @@ function Shape.FromScript pText, pKind
       else if not matchText(pText, "(?im)^\s*function\s+Shape\.Make\b") then
          put "the script has no function Shape.Make" into tWhy
       else
-         dispatch function "Shape.Make" to stack tName with pKind
+         dispatch function "Shape.Make" to stack tName with pKind, item 1 of tSize, item 2 of tSize, item 3 of tSize
          put the result into tM
          put Shape.Wrong(tM) into tWhy
       end if
