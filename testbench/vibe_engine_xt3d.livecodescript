@@ -10007,6 +10007,144 @@ function Scene.Objects pMesh
    return tOut
 end Scene.Objects
 
+## The ids of the objects under a screen point, one a line, the one most likely meant first; empty:
+## none there.
+## Pixels as Game.OnClick gets them. Under the point: inside the object's outline, or within 6
+## pixels of one of its lines. Only what is drawn counts: not behind the camera, not hidden.
+## The order: in steps of three times the size (the mesh's radius) the small before the big, so a thing
+## in a maze, in a canyon or on a floor is before what is round or below it; of about one size, the nearest.
+function Scene.ObjectsAt pX, pY
+   global gSceneObjects
+   local tEntry, tId, tMesh, tXf, tBuf, tDX, tDY, tLen, tAlong, tOff, tFar, tOut, tLeast
+   if pX is not a number or pY is not a number then return empty
+   Render.BeginFrame
+   put (pX - sProjOffX) / sProjK into tDX
+   put (pY - sProjOffY) / sProjK into tDY
+   put tDX ^ 2 + tDY ^ 2 + 1 into tLen
+   repeat for each line tEntry in gSceneObjects
+      put word 2 of tEntry into tId
+      put Mesh.Get(word 1 of tEntry) into tMesh
+      if tMesh["count"] is not a number or tMesh["count"] < 1 then next repeat
+      set the itemDelimiter to comma
+      put Xform.Object(tId) into tXf
+      -- the ball around it, first: most objects are nowhere near
+      put max(0, (item 10 of tXf * tDX + item 11 of tXf * tDY + item 12 of tXf) / tLen) into tAlong
+      put sqrt((item 10 of tXf - tAlong * tDX) ^ 2 + (item 11 of tXf - tAlong * tDY) ^ 2 + (item 12 of tXf - tAlong) ^ 2) into tOff
+      if tOff > tMesh["radius"] * 1.01 + 8 * max(gNearPlane, tAlong) / sProjK then next repeat
+      if Entity.ShownGraphic(tId, "visible") is false then next repeat
+      put empty into tBuf
+      RenderMeshInto word 1 of tEntry, tId, "_", tBuf, true
+      if tBuf["_"] is empty then next repeat
+      if not Pick.OnLine(tBuf["_"], pX, pY, 6) and not Pick.Inside(tMesh, tXf, tDX, tDY) then next repeat
+      put Pick.Depth(tMesh, tXf, tDX, tDY) into tFar
+      if tFar is empty then put tAlong into tFar
+      put tFar && tId && max(0.001, tMesh["radius"]) & cr after tOut
+      if tLeast is empty or tMesh["radius"] < tLeast then put max(0.001, tMesh["radius"]) into tLeast
+   end repeat
+   sort lines of tOut numeric by word 1 of each
+   sort lines of tOut numeric by trunc(ln(word 3 of each / tLeast) / ln(3) + 0.000001)      -- keeps the order of equals
+   put empty into tBuf
+   repeat for each line tEntry in tOut
+      put word 2 of tEntry & cr after tBuf
+   end repeat
+   delete the last char of tBuf
+   return tBuf
+end Scene.ObjectsAt
+
+-- is the point within pNear pixels of one of these lines (a graphic's points; a blank line lifts the pen)?
+function Pick.OnLine pPoints, pX, pY, pNear
+   local tLine, x, y, tWasX, tWasY, tHas, t, tL
+   put false into tHas
+   set the itemDelimiter to comma
+   repeat for each line tLine in pPoints
+      if tLine is empty then
+         put false into tHas
+         next repeat
+      end if
+      put item 1 of tLine - pX into x
+      put item 2 of tLine - pY into y
+      if tHas then
+         put (x - tWasX) ^ 2 + (y - tWasY) ^ 2 into tL
+         put 0 into t
+         if tL > 0 then put max(0, min(1, -(tWasX * (x - tWasX) + tWasY * (y - tWasY)) / tL)) into t
+         if (tWasX + t * (x - tWasX)) ^ 2 + (tWasY + t * (y - tWasY)) ^ 2 <= pNear ^ 2 then return true
+      end if
+      put x into tWasX
+      put y into tWasY
+      put true into tHas
+   end repeat
+   return false
+end Pick.OnLine
+
+-- does the line of sight (pDX, pDY, 1; camera space) go through the mesh's outline? Seen along it the corners then lie all
+-- around, with no gap of half a turn. From the mesh itself: the drawn lines are cut off at the window's edge
+function Pick.Inside pMesh, pXf, pDX, pDY
+   local i, x, y, z, tX, tY, tZ, tA, tB, tClip, tAngles, tFirst, tLast, tGap
+   set the itemDelimiter to comma
+   repeat with i = 1 to pMesh["count"]
+      put pMesh["vx"][i] into x
+      put pMesh["vy"][i] into y
+      put pMesh["vz"][i] into z
+      put item 1 of pXf * x + item 2 of pXf * y + item 3 of pXf * z + item 10 of pXf into tX[i]
+      put item 4 of pXf * x + item 5 of pXf * y + item 6 of pXf * z + item 11 of pXf into tY[i]
+      put item 7 of pXf * x + item 8 of pXf * y + item 9 of pXf * z + item 12 of pXf into tZ[i]
+   end repeat
+   repeat with i = 1 to pMesh["edgeCount"]
+      put pMesh["ea"][i] into tA
+      put pMesh["eb"][i] into tB
+      if tZ[tA] < gNearPlane and tZ[tB] < gNearPlane then next repeat
+      if tZ[tA] >= gNearPlane and tZ[tB] >= gNearPlane then
+         put atan2(tY[tA] / tZ[tA] - pDY, tX[tA] / tZ[tA] - pDX) & cr & atan2(tY[tB] / tZ[tB] - pDY, tX[tB] / tZ[tB] - pDX) & cr after tAngles
+      else
+         put ClipLineToNearPlane(tX[tA], tY[tA], tZ[tA], tX[tB], tY[tB], tZ[tB]) into tClip
+         if tClip is empty then next repeat
+         put atan2(word 2 of tClip / word 3 of tClip - pDY, word 1 of tClip / word 3 of tClip - pDX) & cr & \
+               atan2(word 5 of tClip / word 6 of tClip - pDY, word 4 of tClip / word 6 of tClip - pDX) & cr after tAngles
+      end if
+   end repeat
+   if tAngles is empty then return false
+   sort lines of tAngles numeric
+   put line 1 of tAngles into tFirst
+   put tFirst into tLast
+   put 0 into tGap
+   repeat for each line tA in tAngles
+      put max(tGap, tA - tLast) into tGap
+      put tA into tLast
+   end repeat
+   put max(tGap, tFirst + 2 * pi - tLast) into tGap
+   return tGap < pi
+end Pick.Inside
+
+-- how far along the line of sight (pDX, pDY, 1; camera space) it meets the mesh's own box: where it
+-- goes in, or, from inside the box, where it comes out. empty: it passes the box by
+function Pick.Depth pMesh, pXf, pDX, pDY
+   local i, tAxis, tV, tLo, tHi, tFrom, tDir, tIn, tOut, tA, tB
+   set the itemDelimiter to comma
+   repeat for each item tAxis in "1,2,3"
+      put pMesh["v" & char tAxis of "xyz"] into tV
+      put tV[1] into tLo
+      put tV[1] into tHi
+      repeat with i = 2 to pMesh["count"]
+         if tV[i] < tLo then put tV[i] into tLo
+         if tV[i] > tHi then put tV[i] into tHi
+      end repeat
+      -- the camera and the line of sight in the mesh's own space (the turn's transpose)
+      put -(item tAxis of pXf * item 10 of pXf + item (tAxis + 3) of pXf * item 11 of pXf + item (tAxis + 6) of pXf * item 12 of pXf) into tFrom
+      put item tAxis of pXf * pDX + item (tAxis + 3) of pXf * pDY + item (tAxis + 6) of pXf into tDir
+      if abs(tDir) < 0.0000001 then
+         if tFrom < tLo or tFrom > tHi then return empty
+         next repeat
+      end if
+      put (tLo - tFrom) / tDir into tA
+      put (tHi - tFrom) / tDir into tB
+      if tIn is empty or min(tA, tB) > tIn then put min(tA, tB) into tIn
+      if tOut is empty or max(tA, tB) < tOut then put max(tA, tB) into tOut
+   end repeat
+   if tIn is empty or tIn > tOut or tOut < 0 then return empty
+   if tIn < 0 then return tOut
+   return tIn
+end Pick.Depth
+
 ## Draws the object with another mesh from now on. Its radius becomes the new mesh's
 ## (Entity.Set pId, "radius" afterwards to keep another). the result: empty, or why not.
 on Entity.SetMesh pId, pMesh
