@@ -10693,7 +10693,7 @@ local sShapeOwn, sShapeModel      -- by kind: the game's own mesh (finished), th
 -- keeps its effects and its place in the list. gEntityFxN counts these changes too.
 
 ## Draws every object of a kind with another shape, scaled into the ball of the game's own mesh: its radius, so its collisions, stay.
-##   pWho     "kind:Rock" (a whole kind only)
+##   pWho     "kind:Rock" (a whole kind only). Not defined yet, as at the top of Game.OnStart: remembered, and put on when it is
 ##   pShape   "gen:Vehicles/car"    a made model (iGame3D XT's Tools: Prop, Bld, Fig)
 ##            "box:2,1,3" "prism:6,1,2" "pyramid:4,1,2" "sphere:1,5,8"    the numbers of Mesh.Box, Mesh.Prism ...; only their
 ##                                  proportions count, the size is the kind's
@@ -10706,13 +10706,13 @@ on Entity.SetShape pWho, pShape
    local tKind, tModel, tWhy
    if not (pWho begins with "kind:") then return "Entity.SetShape: a whole kind only, as" && quote & "kind:Rock" & quote
    put char 6 to -1 of pWho into tKind
-   if not Mesh.Has(tKind) then return "Entity.SetShape: no mesh" && tKind
+   if tKind is empty then return "Entity.SetShape: no kind"
    put word 1 to -1 of pShape into pShape
    if pShape is empty then
       if gEntityShape[tKind] is empty then return empty
       delete variable gEntityShape[tKind]
       delete variable sShapeModel[tKind]
-      Vibe.Orig.Mesh.Define tKind, sShapeOwn[tKind]
+      if sShapeOwn[tKind] is an array then Vibe.Orig.Mesh.Define tKind, sShapeOwn[tKind]
       delete variable sShapeOwn[tKind]
       add 1 to gEntityFxN
       return empty
@@ -10721,11 +10721,13 @@ on Entity.SetShape pWho, pShape
    put tModel["why"] into tWhy
    if tWhy is not empty then return "Entity.SetShape:" && tWhy
    -- the first shape of this kind: what is there now is the game's own
-   if gEntityShape[tKind] is empty then put Mesh.Get(tKind) into sShapeOwn[tKind]
+   if gEntityShape[tKind] is empty and Mesh.Has(tKind) then put Mesh.Get(tKind) into sShapeOwn[tKind]
    put pShape into gEntityShape[tKind]
    put tModel into sShapeModel[tKind]
-   Vibe.Orig.Mesh.Define tKind, Shape.Dress(tKind, sShapeOwn[tKind])
-   put sShapeOwn[tKind]["radius"] into gMeshCache[tKind]["radius"]
+   if sShapeOwn[tKind] is an array then
+      Vibe.Orig.Mesh.Define tKind, Shape.Dress(tKind, sShapeOwn[tKind])
+      put sShapeOwn[tKind]["radius"] into gMeshCache[tKind]["radius"]
+   end if
    add 1 to gEntityFxN
    return empty
 end Entity.SetShape
