@@ -10092,6 +10092,200 @@ function Entity.Get pId, pProp
    return gObjectTransforms[pId][pProp]
 end Entity.Get
 
+------------------------------------------------------------------------- effects (18 Dec 2026)
+-- LiveCode's own graphic effects on what the game draws, set by a script, the console or the Entity Editor (LIB_EDITOR):
+-- the same calls for all three. Kept in the global gEntityFx[who][effect] as one line of text ("color=own;blendMode=normal;
+-- ..."); gEntityFxN counts the changes, so a host knows when to look again. XT draws them; xRay only remembers them
+-- (raylib draws there, not LiveCode).
+
+## Gives an object, a kind of object or everything an effect.
+##   pWho       an object's id; "kind:Rock" (every object drawn with the mesh Rock); "all" (every object);
+##              "words", "shots" or "particles" (the HUD's letters, the laser, the sparks)
+##   pEffect    outerGlow, innerGlow, colorOverlay, innerShadow, dropShadow, blendLevel
+##   pSettings  "size=8;color=255,0,0": what is not named gets its standard; or an array of them; "on" (all
+##              standard); "off"; empty: not set here any more, so its kind's or everyone's counts.
+##              keys: color (r,g,b, a name, #RRGGBB, "own" = the line's own, "half" = that at half light), blendMode
+##              (normal, multiply, colorDodge), opacity 0..255, filter (gaussian, box1pass, box2pass, box3pass),
+##              size, spread 0..255, distance, angle 0..360; blendLevel takes a number, 0..100
+## An object's own effect wins over its kind's, the kind's over everyone's. the result: empty, or why not.
+on Entity.SetEffect pWho, pEffect, pSettings
+   global gEntityFx, gEntityFxN
+   local tWho, tName, tText
+   put Effect.Who(pWho) into tWho
+   if tWho is empty then return "Entity.SetEffect: no object" && pWho
+   put Effect.Name(pEffect) into tName
+   if tName is empty then return "Entity.SetEffect: not an effect:" && pEffect & " (" & Effect.Names() & ")"
+   put Effect.Text(tName, pSettings) into tText
+   if tText begins with "error " then return "Entity.SetEffect:" && word 2 to -1 of tText
+   if tText is gEntityFx[tWho][tName] then return empty
+   if tText is empty then
+      delete variable gEntityFx[tWho][tName]
+      if the keys of gEntityFx[tWho] is empty then
+         delete variable gEntityFx[tWho]
+      end if
+   else
+      put tText into gEntityFx[tWho][tName]
+   end if
+   add 1 to gEntityFxN
+   return empty
+end Entity.SetEffect
+
+## The effect set for exactly this one, as Entity.SetEffect takes it: "off", settings, or empty (not set here).
+function Entity.GetEffect pWho, pEffect
+   global gEntityFx
+   return gEntityFx[Effect.Who(pWho)][Effect.Name(pEffect)]
+end Entity.GetEffect
+
+## The effect that counts for this one: its own, else its kind's, else everyone's; empty when it has none.
+function Entity.ShownEffect pWho, pEffect
+   global gEntityFx
+   local tWho, tName, tText, tId
+   put Effect.Name(pEffect) into tName
+   put Effect.Who(pWho) into tWho
+   if tWho is empty or tName is empty then return empty
+   put gEntityFx[tWho][tName] into tText
+   if tText is empty and tWho begins with "object:" then
+      put char 8 to -1 of tWho into tId
+      put gEntityFx["kind:" & Entity.Get(tId, "mesh")][tName] into tText
+   end if
+   if tText is empty and (tWho begins with "object:" or tWho begins with "kind:") then put gEntityFx["all"][tName] into tText
+   if tText is "off" then return empty
+   return tText
+end Entity.ShownEffect
+
+## Takes every effect off this one (so its kind's or everyone's counts); empty: off everything there is.
+on Entity.ClearEffects pWho
+   global gEntityFx, gEntityFxN
+   local tWho
+   put Effect.Who(pWho) into tWho
+   if pWho is empty then
+      put empty into gEntityFx
+   else
+      delete variable gEntityFx[tWho]
+   end if
+   add 1 to gEntityFxN
+end Entity.ClearEffects
+
+-- helpers of the four calls above, shared with the host that draws and with the Entity Editor
+function Effect.Names
+   return "outerGlow,innerGlow,colorOverlay,innerShadow,dropShadow,blendLevel"
+end Effect.Names
+
+-- as it is written here, whatever the case; empty: there is none of that name
+function Effect.Name pEffect
+   local tName
+   set the itemDelimiter to comma
+   repeat for each item tName in Effect.Names()
+      if tName is pEffect then return tName
+   end repeat
+   return empty
+end Effect.Name
+
+-- "all", "words", "shots", "particles", "kind:<mesh>" or "object:<id>"; a bare id must be a living object
+-- ("object:<id>" need not be: saved effects are there before the game makes its objects)
+function Effect.Who pWho
+   if pWho is empty then return empty
+   if Scene.Has(pWho) then return "object:" & pWho
+   if pWho is among the items of "all,words,shots,particles" then return toLower(pWho)
+   if pWho begins with "kind:" and the number of chars of pWho > 5 then return "kind:" & char 6 to -1 of pWho
+   if pWho begins with "object:" and the number of chars of pWho > 7 then return "object:" & char 8 to -1 of pWho
+   return empty
+end Effect.Who
+
+-- the settings an effect has, with their standards, in the order they are kept
+function Effect.Standard pEffect
+   switch pEffect
+      case "outerGlow"
+         return "color=own;blendMode=normal;opacity=255;filter=gaussian;size=6;spread=0"
+      case "innerGlow"
+         return "color=255,255,255;blendMode=normal;opacity=128;filter=gaussian;size=3;spread=0"
+      case "colorOverlay"
+         return "color=255,255,255;blendMode=normal;opacity=255"
+      case "innerShadow"
+         return "color=0,0,0;blendMode=normal;opacity=191;filter=gaussian;size=3;spread=0;distance=3;angle=45"
+      case "dropShadow"
+         -- half the line's own light: a black shadow would not show on a black background
+         return "color=half;blendMode=normal;opacity=191;filter=gaussian;size=3;spread=0;distance=8;angle=45"
+      case "blendLevel"
+         return "level=50"
+   end switch
+   return empty
+end Effect.Standard
+
+-- "key=value;key=value" as an array
+function Effect.Array pText
+   local tA
+   split pText by ";" and "="
+   put pText into tA
+   return tA
+end Effect.Array
+
+-- settings (text or array) whole and in order; "off"; empty; "error <why>"
+function Effect.Text pEffect, pSettings
+   local tA, tS, tKey, tOut, tV, tPart, tHave
+   if pSettings is an array then
+      put pSettings into tS
+   else
+      put word 1 to -1 of pSettings into pSettings
+      if pSettings is empty or pSettings is "off" then return toLower(pSettings)
+      if pEffect is "blendLevel" and pSettings is a number then put "level=" & pSettings into pSettings
+      if pSettings is not "on" then
+         put Effect.Array(pSettings) into tS
+      end if
+   end if
+   put Effect.Array(Effect.Standard(pEffect)) into tA
+   repeat for each key tKey in tS
+      -- what LiveCode itself adds to an effect's array is let by
+      if word 1 of tKey is among the items of "range,source,knockout" then next repeat
+      put word 1 of tKey into tPart
+      if tPart is not among the keys of tA then return "error" && pEffect && "has no setting" && quote & tPart & quote
+      put Effect.Value(tPart, word 1 to -1 of tS[tKey]) into tV
+      if tV is empty then return "error" && pEffect && tPart && "can't be" && quote & tS[tKey] & quote
+      put tV into tHave[tPart]
+   end repeat
+   set the itemDelimiter to ";"
+   repeat for each item tPart in Effect.Standard(pEffect)
+      put char 1 to (offset("=", tPart) - 1) of tPart into tKey
+      put tHave[tKey] into tV
+      if tV is empty then put tA[tKey] into tV
+      put tKey & "=" & tV & ";" after tOut
+   end repeat
+   return char 1 to -2 of tOut
+end Effect.Text
+
+-- one setting's value, put right (numbers whole and in range); empty: it can't be that
+function Effect.Value pKey, pValue
+   local tName, tN
+   set the itemDelimiter to comma
+   switch pKey
+      case "color"
+         if pValue is "own" or pValue is "half" then return toLower(pValue)
+         if pValue is among the items of "white,black,red,green,blue,yellow,orange,cyan,magenta,purple,gray,grey" then return Color.ToRGB(pValue)
+         if char 1 of pValue is "#" and the number of chars of pValue is 7 then put Color.ToRGB(pValue) into pValue
+         if the number of items of pValue is not 3 then return empty
+         repeat with tN = 1 to 3
+            if word 1 of item tN of pValue is not a number then return empty
+            put max(0, min(255, round(word 1 of item tN of pValue))) into item tN of pValue
+         end repeat
+         return pValue
+      case "blendMode"
+         -- the only three LiveCode takes on a graphic's effect (any other name quietly becomes normal)
+         repeat for each item tName in "normal,multiply,colorDodge"
+            if tName is pValue then return tName
+         end repeat
+         return empty
+      case "filter"
+         repeat for each item tName in "gaussian,box1pass,box2pass,box3pass"
+            if tName is pValue then return tName
+         end repeat
+         return empty
+   end switch
+   if pValue is not a number then return empty
+   if pKey is "level" then return max(0, min(100, round(pValue)))
+   if pKey is "angle" then return ((round(pValue) mod 360) + 360) mod 360
+   return max(0, min(255, round(pValue)))
+end Effect.Value
+
 ------------------------------------------------------------------------- meshes
 
 ## True when a mesh of that name is defined (Mesh.Define, or one of the stack's own meshes).
