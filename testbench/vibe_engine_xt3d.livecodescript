@@ -10295,6 +10295,9 @@ end Effect.Value
 ##   pWho     as for Entity.SetEffect: an id, "kind:Rock", "all", "words", "shots", "particles"
 ##   pProp    label (text) | opaque, visible, disabled, showName, antialiased, startArrow, endArrow, markerDrawn, markerFilled
 ##            (true / false) | lineSize, markerLineSize (0..100) | dashes ("8,4": drawn, not drawn; "none")
+##            markerSize (2..200: how wide, in pixels) | markerShape: square, diamond, triangle, circle, cross, or points of your own,
+##            "-1,0 0,-1 1,0" (0,0 is the corner it marks; "/" lifts the pen, xTalk closes
+##            each stroke; any scale, markerSize says how wide)
 ##   pValue   empty: not set here any more, so its kind's or everyone's counts
 ## An object's own wins over its kind's, the kind's over everyone's. name and points can be read (Entity.ShownGraphic gives the
 ## name), not set: the game makes them. visible false only hides it: it still moves and is still hit.
@@ -10363,7 +10366,7 @@ end Entity.ClearGraphic
 
 -- helpers of the four calls above, shared with the host that draws and with the Entity Editor
 function Graphic.Names
-   return "label,opaque,visible,disabled,showName,antialiased,lineSize,dashes,startArrow,endArrow,markerDrawn,markerLineSize,markerFilled"
+   return "label,opaque,visible,disabled,showName,antialiased,lineSize,dashes,startArrow,endArrow,markerDrawn,markerLineSize,markerFilled,markerSize,markerShape"
 end Graphic.Names
 
 function Graphic.Name pProp
@@ -10387,13 +10390,77 @@ function Graphic.Standard pProp
          return 1
       case "dashes"
          return "none"
+      case "markerSize"
+         return 4
+      case "markerShape"
+         return "square"
    end switch
    return false
 end Graphic.Standard
 
+-- a markerShape (a name or points) at a size, as the points of one marker (xTalk's markerPoints)
+function Graphic.Marker pShape, pSize
+   local tOne, tMost, tOut, tX, tY, tLow
+   switch pShape
+      case "square"
+         put "-1,-1 1,-1 1,1 -1,1 -1,-1" into pShape
+         break
+      case "diamond"
+         put "0,-1 1,0 0,1 -1,0 0,-1" into pShape
+         break
+      case "triangle"
+         put "0,-1 1,1 -1,1 0,-1" into pShape
+         break
+      case "circle"
+         put "0,-1 .5,-.87 .87,-.5 1,0 .87,.5 .5,.87 0,1 -.5,.87 -.87,.5 -1,0 -.87,-.5 -.5,-.87 0,-1" into pShape
+         break
+      case "cross"
+         put "-1,0 1,0 / 0,-1 0,1" into pShape
+         break
+   end switch
+   set the itemDelimiter to comma
+   put 0 into tMost
+   repeat for each word tOne in pShape
+      if tOne is "/" then next repeat
+      put max(tMost, abs(item 1 of tOne), abs(item 2 of tOne)) into tMost
+   end repeat
+   if tMost is 0 then return empty
+   put pSize div 2 into tLow
+   repeat for each word tOne in pShape
+      if tOne is "/" then
+         put return after tOut
+         next repeat
+      end if
+      put round((item 1 of tOne / tMost + 1) / 2 * pSize) - tLow into tX
+      put round((item 2 of tOne / tMost + 1) / 2 * pSize) - tLow into tY
+      put tX & comma & tY & return after tOut
+   end repeat
+   return char 1 to -2 of tOut
+end Graphic.Marker
+
 -- a value put right; empty: it can't be that
 function Graphic.Value pProp, pValue
    local tOne, tOut, tSum
+   if pProp is "markerShape" then
+      put word 1 to -1 of pValue into pValue
+      if pValue is among the items of "square,diamond,triangle,circle,cross" then return toLower(pValue)
+      -- points: a line each (a blank line lifts the pen), or with spaces between
+      replace return & return with " / " in pValue
+      replace ";" with space in pValue
+      set the itemDelimiter to comma
+      repeat for each word tOne in pValue
+         if tOne is "/" then
+            put "/ " after tOut
+            next repeat
+         end if
+         if the number of items of tOne is not 2 or item 1 of tOne is not a number or item 2 of tOne is not a number then return empty
+         put (item 1 of tOne + 0) & comma & (item 2 of tOne + 0) & space after tOut
+      end repeat
+      put word 1 to -1 of tOut into tOut
+      -- at least a line, and no more than a marker needs: every one of them is drawn at every corner
+      if the number of words of tOut < 2 or the number of words of tOut > 64 or Graphic.Marker(tOut, 10) is empty then return empty
+      return tOut
+   end if
    if pProp is "label" then
       -- one line, and no quote: a script line can hold it
       replace return with space in pValue
@@ -10418,6 +10485,10 @@ function Graphic.Value pProp, pValue
    if pProp is "lineSize" or pProp is "markerLineSize" then
       if pValue is not a number then return empty
       return max(0, min(100, round(pValue)))
+   end if
+   if pProp is "markerSize" then
+      if pValue is not a number then return empty
+      return max(2, min(200, round(pValue)))
    end if
    if pValue is among the items of "true,on,yes,1" then return true
    if pValue is among the items of "false,off,no,0" then return false
