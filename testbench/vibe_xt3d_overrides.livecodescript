@@ -221,12 +221,16 @@ end Engine.ScreenToFloor
 ## from LIB_GAMES/Vibecode3D_Games/Skins/<Game>/ACTIVE.txt before Game.OnStart; the editor's
 ## Edit > Replace With Model... writes those skins. Models: iGame3D .wtf files for now.
 on Mesh.Define pName, pMesh
-   global gV3DSkin
+   global gV3DSkin, gEntityShape
    local tModel, tR
    if gV3DSkin[pName] is not empty and there is a file gV3DSkin[pName] then
       put Mesh.Finalize(pMesh) into tR
       put Skin.WTFMesh(gV3DSkin[pName], max(1, tR["radius"])) into tModel
       if tModel["count"] > 0 then put tModel into pMesh
+   end if
+   if gEntityShape[pName] is not empty then
+      Shape.Redefine pName, pMesh      -- a shape set on this kind wins (Entity.SetShape, contract_calls)
+      exit Mesh.Define
    end if
    Vibe.Orig.Mesh.Define pName, pMesh
 end Mesh.Define

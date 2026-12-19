@@ -9860,12 +9860,16 @@ end Engine.ScreenToFloor
 ## from LIB_GAMES/Vibecode3D_Games/Skins/<Game>/ACTIVE.txt before Game.OnStart; the editor's
 ## Edit > Replace With Model... writes those skins. Models: iGame3D .wtf files for now.
 on Mesh.Define pName, pMesh
-   global gV3DSkin
+   global gV3DSkin, gEntityShape
    local tModel, tR
    if gV3DSkin[pName] is not empty and there is a file gV3DSkin[pName] then
       put Mesh.Finalize(pMesh) into tR
       put Skin.WTFMesh(gV3DSkin[pName], max(1, tR["radius"])) into tModel
       if tModel["count"] > 0 then put tModel into pMesh
+   end if
+   if gEntityShape[pName] is not empty then
+      Shape.Redefine pName, pMesh      -- a shape set on this kind wins (Entity.SetShape, contract_calls)
+      exit Mesh.Define
    end if
    Vibe.Orig.Mesh.Define pName, pMesh
 end Mesh.Define
@@ -10150,12 +10154,17 @@ end Pick.Depth
 ## Draws the object with another mesh from now on. Its radius becomes the new mesh's
 ## (Entity.Set pId, "radius" afterwards to keep another). the result: empty, or why not.
 on Entity.SetMesh pId, pMesh
-   global gSceneObjects, gObjectTransforms
+   global gSceneObjects, gObjectTransforms, gMeshSwaps
    local tOut, tEntry, tFound, tMesh
    if not Mesh.Has(pMesh) then return "Entity.SetMesh: no mesh" && pMesh
    put false into tFound
    repeat for each line tEntry in gSceneObjects
       if word 2 of tEntry is pId and pId is not empty then
+         if word 1 of tEntry is not pMesh then
+            -- the Entity Editor marks the kinds a game swaps itself
+            put true into gMeshSwaps[word 1 of tEntry]
+            put true into gMeshSwaps[pMesh]
+         end if
          put pMesh into word 1 of tEntry
          put true into tFound
       end if
@@ -10674,6 +10683,341 @@ function Graphic.Sig pWho, pAlways
    if tOut is empty then return empty
    return char 1 to -2 of tOut
 end Graphic.Sig
+
+local sShapeOwn, sShapeModel      -- by kind: the game's own mesh (finished), the model as made
+
+------------------------------------------------------------------------- shapes (19 Dec 2026)
+-- What a kind of object is drawn with, instead of the mesh its game made: a made model, a simple shape or a script of one's own.
+-- Set by a script, the console or the Entity Editor's Shape tab. Kept in the global gEntityShape[kind] as text; the game's own mesh
+-- is kept beside it, and Mesh.Define (the overrides) dresses what the game defines again. The mesh's name stays, so a kind
+-- keeps its effects and its place in the list. gEntityFxN counts these changes too.
+
+## Draws every object of a kind with another shape, scaled into the ball of the game's own mesh: its radius, so its collisions, stay.
+##   pWho     "kind:Rock" (a whole kind only)
+##   pShape   "gen:Vehicles/car"    a made model (iGame3D XT's Tools: Prop, Bld, Fig)
+##            "box:2,1,3" "prism:6,1,2" "pyramid:4,1,2" "sphere:1,5,8"    the numbers of Mesh.Box, Mesh.Prism ...; only their
+##                                  proportions count, the size is the kind's
+##            a script              with  function Shape.Make pKind  that gives back a mesh made with the Mesh. calls
+##            empty                 the game's own again
+## A model of lines only has no faces to hit: the laser then still hits the faces of the game's own mesh.
+## the result: empty, or why not (nothing is changed then).
+on Entity.SetShape pWho, pShape
+   global gEntityShape, gEntityFxN, gMeshCache
+   local tKind, tModel, tWhy
+   if not (pWho begins with "kind:") then return "Entity.SetShape: a whole kind only, as" && quote & "kind:Rock" & quote
+   put char 6 to -1 of pWho into tKind
+   if not Mesh.Has(tKind) then return "Entity.SetShape: no mesh" && tKind
+   put word 1 to -1 of pShape into pShape
+   if pShape is empty then
+      if gEntityShape[tKind] is empty then return empty
+      delete variable gEntityShape[tKind]
+      delete variable sShapeModel[tKind]
+      Vibe.Orig.Mesh.Define tKind, sShapeOwn[tKind]
+      delete variable sShapeOwn[tKind]
+      add 1 to gEntityFxN
+      return empty
+   end if
+   put Shape.Model(pShape, tKind) into tModel
+   put tModel["why"] into tWhy
+   if tWhy is not empty then return "Entity.SetShape:" && tWhy
+   -- the first shape of this kind: what is there now is the game's own
+   if gEntityShape[tKind] is empty then put Mesh.Get(tKind) into sShapeOwn[tKind]
+   put pShape into gEntityShape[tKind]
+   put tModel into sShapeModel[tKind]
+   Vibe.Orig.Mesh.Define tKind, Shape.Dress(tKind, sShapeOwn[tKind])
+   put sShapeOwn[tKind]["radius"] into gMeshCache[tKind]["radius"]
+   add 1 to gEntityFxN
+   return empty
+end Entity.SetShape
+
+## The shape set for a kind, as it was written; empty: the game's own.
+function Entity.GetShape pWho
+   global gEntityShape
+   if not (pWho begins with "kind:") then return empty
+   return gEntityShape[char 6 to -1 of pWho]
+end Entity.GetShape
+
+## Gives a kind its own mesh back; empty: every kind.
+on Entity.ClearShape pWho
+   global gEntityShape
+   local tKind
+   if pWho is not empty then
+      Entity.SetShape pWho, empty
+      return the result
+   end if
+   repeat for each line tKind in the keys of gEntityShape
+      Entity.SetShape "kind:" & tKind, empty
+   end repeat
+   return empty
+end Entity.ClearShape
+
+-- the host, before a game starts: no shape and no swap of the last game is left
+on Shape.Begin
+   global gEntityShape, gMeshSwaps
+   Entity.ClearShape
+   put empty into gEntityShape
+   put empty into sShapeModel
+   put empty into sShapeOwn
+   put empty into gMeshSwaps
+end Shape.Begin
+
+-- true when the game itself gave an object of this kind another mesh, or this one to another kind (Entity.SetMesh)
+function Shape.Swaps pKind
+   global gMeshSwaps
+   return gMeshSwaps[pKind] is true
+end Shape.Swaps
+
+-- Mesh.Define asks this for a kind with a shape: the game defines its mesh again
+command Shape.Redefine pKind, pMesh
+   global gMeshCache
+   put Mesh.Finalize(pMesh) into sShapeOwn[pKind]
+   Vibe.Orig.Mesh.Define pKind, Shape.Dress(pKind, sShapeOwn[pKind])
+   put sShapeOwn[pKind]["radius"] into gMeshCache[pKind]["radius"]
+end Shape.Redefine
+
+-- a shape's text as a raw mesh; ["why"]: what is wrong with it
+function Shape.Model pShape, pKind
+   local tM, tName, tGroup, tV, tErr, tBad, tB, i
+   if pShape contains return or pShape begins with "function " then return Shape.FromScript(pShape, pKind)
+   put offset(":", pShape) into i
+   if i is 0 then return Shape.Why("not a shape:" && pShape)
+   put char 1 to i - 1 of pShape into tName
+   put char i + 1 to -1 of pShape into tV
+   try
+      if tName is "gen" then
+         set the itemDelimiter to "/"
+         put item 1 of tV into tGroup
+         put item 2 of tV into tV
+         if not Shape.UseMakers() then return Shape.Why("the made models (Tools/v3d_props ...) are not here")
+         if tV is not among the items of Shape.Names(tGroup) then
+            set the itemDelimiter to comma
+            if tV is not among the items of Shape.Names(tGroup) then return Shape.Why("no made model" && tGroup & "/" & tV)
+         end if
+         switch tGroup
+            case "Buildings"
+            case "Houses"
+               put Bld.Make(tV) into tB
+               put tB["mesh"] into tM
+               break
+            case "Characters"
+               put Fig.Make(tV) into tM
+               break
+            default
+               put Prop.Make(tV) into tM
+         end switch
+      else
+         set the itemDelimiter to comma
+         if Shape.Numbers(tName) is empty then return Shape.Why("not a shape:" && pShape)
+         repeat with i = 1 to 3
+            if item i of tV is not a number or item i of tV <= 0 or item i of tV > 10000 then return Shape.Why(tName && "takes three numbers above 0:" && Shape.Numbers(tName))
+         end repeat
+         switch tName
+            case "box"
+               put Mesh.Box(item 1 of tV, item 2 of tV, item 3 of tV) into tM
+               break
+            case "prism"
+               put Mesh.Prism(Shape.Count(item 1 of tV), item 2 of tV, item 3 of tV) into tM
+               break
+            case "pyramid"
+               put Mesh.Pyramid(Shape.Count(item 1 of tV), item 2 of tV, item 3 of tV) into tM
+               break
+            case "sphere"
+               put Mesh.Sphere(item 1 of tV, Shape.Count(item 2 of tV), Shape.Count(item 3 of tV)) into tM
+               break
+         end switch
+      end if
+   catch tErr
+      return Shape.Why(pShape & ":" && line 1 of tErr)
+   end try
+   put Shape.Wrong(tM) into tBad
+   if tBad is not empty then return Shape.Why(pShape & ":" && tBad)
+   return tM
+end Shape.Model
+
+function Shape.Why pText
+   local tM
+   put pText into tM["why"]
+   return tM
+end Shape.Why
+
+-- how many sides or rings: whole, 3 to 48
+function Shape.Count pN
+   return max(3, min(48, round(pN)))
+end Shape.Count
+
+-- the simple shapes and what their three numbers are
+function Shape.Numbers pName
+   switch pName
+      case "box"
+         return "width,height,depth"
+      case "prism"
+      case "pyramid"
+         return "sides,radius,height"
+      case "sphere"
+         return "radius,rings,sides"
+   end switch
+   return empty
+end Shape.Numbers
+
+-- the made models: their groups, and the names in one
+function Shape.Groups
+   if not Shape.UseMakers() then return empty
+   return "Characters,Buildings,Houses," & Prop.Groups()
+end Shape.Groups
+
+function Shape.Names pGroup
+   if not Shape.UseMakers() then return empty
+   if pGroup is "Characters" then return Fig.Roles()
+   if pGroup is "Buildings" or pGroup is "Houses" then return Bld.Names(pGroup)
+   return Prop.Names(pGroup)
+end Shape.Names
+
+-- iGame3D XT's model makers, put in use the first time one is wanted; false: not here
+function Shape.UseMakers
+   local tName, tFile
+   repeat for each item tName in "v3d_props,v3d_buildings,v3d_figures"
+      if tName is among the lines of the stacksInUse then next repeat
+      put Game.FindFile("LIB_EDITOR/iGame3D_XT/Tools/" & tName & ".livecodescript") into tFile
+      if tFile is empty then put Game.FindFile("Vibecode3D Common/Tools/" & tName & ".livecodescript") into tFile
+      if tFile is empty then return false
+      start using stack tFile
+   end repeat
+   return true
+end Shape.UseMakers
+
+-- a script of one's own, in a stack nobody sees that is gone again afterwards. It can do all that a script can: the host never
+-- runs one by itself
+function Shape.FromScript pText, pKind
+   local tWas, tM, tErr, tWhy, tName
+   put "Shape_Script_" & the milliseconds into tName
+   put the defaultStack into tWas
+   lock messages
+   try
+      create invisible stack tName
+      set the script of stack tName to pText
+      put the result into tWhy
+      if tWhy is not empty then
+         put "the script does not compile:" && tWhy into tWhy
+      else if not matchText(pText, "(?im)^\s*function\s+Shape\.Make\b") then
+         put "the script has no function Shape.Make" into tWhy
+      else
+         dispatch function "Shape.Make" to stack tName with pKind
+         put the result into tM
+         put Shape.Wrong(tM) into tWhy
+      end if
+   catch tErr
+      put "the script stopped in line" && item 2 of line 1 of tErr & ":" && line 1 of tErr into tWhy
+   end try
+   try
+      if there is a stack tName then delete stack tName
+   catch tErr
+   end try
+   unlock messages
+   if tWas is not empty and there is a stack tWas then set the defaultStack to tWas
+   if tWhy is not empty then return Shape.Why(tWhy)
+   return tM
+end Shape.FromScript
+
+-- what is wrong with a raw mesh; empty: nothing
+function Shape.Wrong pMesh
+   local i, tN, tLine, tW, tDrawn
+   if pMesh is not an array then return "no mesh came back"
+   put pMesh["count"] into tN
+   if tN is not an integer or tN < 2 then return "the mesh has no points"
+   if tN > 5000 then return "the mesh has" && tN && "points (5000 at most)"
+   repeat with i = 1 to tN
+      if pMesh["vx"][i] is not a number or pMesh["vy"][i] is not a number or pMesh["vz"][i] is not a number then return "point" && i && "is not three numbers"
+   end repeat
+   if the number of lines of pMesh["faces"] + the number of lines of pMesh["lines"] > 10000 then return "the mesh has too many lines (10000 at most)"
+   put false into tDrawn
+   repeat for each line tLine in pMesh["faces"] & cr & pMesh["lines"]
+      if tLine is empty then next repeat
+      repeat for each word tW in tLine
+         if tW is not an integer or tW < 1 or tW > tN then return "a line goes to point" && tW & ", there are" && tN
+      end repeat
+      if the number of words of tLine >= 2 then put true into tDrawn
+   end repeat
+   if not tDrawn then return "the mesh has no lines"
+   return empty
+end Shape.Wrong
+
+-- the model placed and scaled into the game's own mesh: middle on middle, or foot on foot when the own one stands on its 0
+-- (a tree, a house); as big as fits in the ball of the own one
+function Shape.Dress pKind, pOwn
+   local tM, tOut, tOwn, tBox, i, k, tK, tR, ax, ay, az, cx, cy, cz, x, y, z, tDot, tV2, tA2, tOff, tLine, tW, tNew
+   put sShapeModel[pKind] into tM
+   put pOwn["radius"] + 0 into tR
+   if tR <= 0 then put 1 into tR
+   put Shape.Bounds(pOwn) into tOwn
+   put Shape.Bounds(tM) into tBox
+   set the itemDelimiter to comma
+   put (item 1 of tOwn + item 2 of tOwn) / 2 into ax
+   put (item 3 of tOwn + item 4 of tOwn) / 2 into ay
+   put (item 5 of tOwn + item 6 of tOwn) / 2 into az
+   put (item 1 of tBox + item 2 of tBox) / 2 into cx
+   put (item 3 of tBox + item 4 of tBox) / 2 into cy
+   put (item 5 of tBox + item 6 of tBox) / 2 into cz
+   if abs(item 4 of tOwn) < 0.02 * tR and item 3 of tOwn < -0.1 * tR then      -- y is down: the foot is the biggest
+      put item 4 of tOwn into ay
+      put item 4 of tBox into cy
+   end if
+   -- the biggest scale with every point in the ball
+   put ax ^ 2 + ay ^ 2 + az ^ 2 into tA2
+   repeat with i = 1 to tM["count"]
+      put tM["vx"][i] - cx into x
+      put tM["vy"][i] - cy into y
+      put tM["vz"][i] - cz into z
+      put x * x + y * y + z * z into tV2
+      if tV2 < 0.000000001 then next repeat
+      put ax * x + ay * y + az * z into tDot
+      put (sqrt(max(0, tDot ^ 2 + tV2 * (tR ^ 2 - tA2))) - tDot) / tV2 into tK
+      if k is empty or tK < k then put tK into k
+   end repeat
+   if k is empty then put 1 into k
+   put Mesh.New() into tOut
+   repeat with i = 1 to tM["count"]
+      Mesh.AddVertex tOut, (tM["vx"][i] - cx) * k + ax, (tM["vy"][i] - cy) * k + ay, (tM["vz"][i] - cz) * k + az
+   end repeat
+   put tM["faces"] into tOut["faces"]
+   put tM["lines"] into tOut["lines"]
+   put tM["count"] into tOut["shown"]
+   if tOut["faces"] is empty and pOwn["faces"] is not empty then
+      -- lines only: the own faces stay for the laser, not drawn
+      put false into tOut["edgesFromFaces"]
+      put tOut["count"] into tOff
+      repeat with i = 1 to pOwn["count"]
+         Mesh.AddVertex tOut, pOwn["vx"][i], pOwn["vy"][i], pOwn["vz"][i]
+      end repeat
+      repeat for each line tLine in pOwn["faces"]
+         put empty into tNew
+         repeat for each word tW in tLine
+            put (tW + tOff) & space after tNew
+         end repeat
+         if tNew is not empty then Mesh.AddFace tOut, char 1 to -2 of tNew
+      end repeat
+   end if
+   return tOut
+end Shape.Dress
+
+-- "left,right,top,bottom,near,far" of a mesh's points
+function Shape.Bounds pMesh
+   local i, x0, x1, y0, y1, z0, z1
+   put pMesh["vx"][1] into x0
+   put x0 into x1
+   put pMesh["vy"][1] into y0
+   put y0 into y1
+   put pMesh["vz"][1] into z0
+   put z0 into z1
+   repeat with i = 2 to pMesh["count"]
+      put min(x0, pMesh["vx"][i]) into x0
+      put max(x1, pMesh["vx"][i]) into x1
+      put min(y0, pMesh["vy"][i]) into y0
+      put max(y1, pMesh["vy"][i]) into y1
+      put min(z0, pMesh["vz"][i]) into z0
+      put max(z1, pMesh["vz"][i]) into z1
+   end repeat
+   return x0 & comma & x1 & comma & y0 & comma & y1 & comma & z0 & comma & z1
+end Shape.Bounds
 
 ------------------------------------------------------------------------- meshes
 
