@@ -10286,6 +10286,184 @@ function Effect.Value pKey, pValue
    return max(0, min(255, round(pValue)))
 end Effect.Value
 
+------------------------------------------------------------------------- the drawn graphic's properties (18 Dec 2026)
+-- What a line graphic has in xTalk (its label, lineSize, dashes, arrows, markers ...), for what the game draws: the same calls
+-- for a script, the console and the Entity Editor's Object tab. Kept in the global gEntityGfx[who][property]; gEntityFxN counts
+-- these changes too. XT draws them; xRay only remembers them.
+
+## Sets a property of the graphic an object, a kind of object or everything is drawn with.
+##   pWho     as for Entity.SetEffect: an id, "kind:Rock", "all", "words", "shots", "particles"
+##   pProp    label (text) | opaque, visible, disabled, showName, antialiased, startArrow, endArrow, markerDrawn, markerFilled
+##            (true / false) | lineSize, markerLineSize (0..100) | dashes ("8,4": drawn, not drawn; "none")
+##   pValue   empty: not set here any more, so its kind's or everyone's counts
+## An object's own wins over its kind's, the kind's over everyone's. name and points can be read (Entity.ShownGraphic gives the
+## name), not set: the game makes them. visible false only hides it: it still moves and is still hit.
+## the result: empty, or why not.
+on Entity.SetGraphic pWho, pProp, pValue
+   global gEntityGfx, gEntityFxN
+   local tWho, tName, tV
+   put Effect.Who(pWho) into tWho
+   if tWho is empty then return "Entity.SetGraphic: no object" && pWho
+   if pProp is among the items of "name,points" then return "Entity.SetGraphic:" && pProp && "is made by the game, it can't be set"
+   put Graphic.Name(pProp) into tName
+   if tName is empty then return "Entity.SetGraphic: not a property:" && pProp & " (" & Graphic.Names() & ")"
+   if pValue is not empty then
+      if tName is "opaque" and tWho is among the items of "words,shots,particles" then return "Entity.SetGraphic: opaque is for objects"
+      put Graphic.Value(tName, pValue) into tV
+      if tV is empty then return "Entity.SetGraphic:" && tName && "can't be" && quote & pValue & quote
+   end if
+   -- "1" and "true" never meet here, but a label may change only its capitals
+   set the caseSensitive to true
+   if (tV & "|") is (gEntityGfx[tWho][tName] & "|") then return empty
+   set the caseSensitive to false
+   if tV is empty then
+      delete variable gEntityGfx[tWho][tName]
+      if the keys of gEntityGfx[tWho] is empty then
+         delete variable gEntityGfx[tWho]
+      end if
+   else
+      put tV into gEntityGfx[tWho][tName]
+   end if
+   add 1 to gEntityFxN
+   return empty
+end Entity.SetGraphic
+
+## What is set for exactly this one; empty: nothing here.
+function Entity.GetGraphic pWho, pProp
+   global gEntityGfx
+   return gEntityGfx[Effect.Who(pWho)][Graphic.Name(pProp)]
+end Entity.GetGraphic
+
+## What counts for this one: its own, else its kind's, else everyone's, else the standard. "name": its id, or its kind.
+function Entity.ShownGraphic pWho, pProp
+   local tWho, tV
+   put Effect.Who(pWho) into tWho
+   if pProp is "name" then
+      if tWho begins with "object:" then return char 8 to -1 of tWho
+      if tWho begins with "kind:" then return char 6 to -1 of tWho
+      return tWho
+   end if
+   put Graphic.Set(tWho, Graphic.Name(pProp)) into tV
+   if tV is empty then return Graphic.Standard(Graphic.Name(pProp))
+   return tV
+end Entity.ShownGraphic
+
+## Takes every property off this one (so its kind's or everyone's count); empty: off everything there is.
+on Entity.ClearGraphic pWho
+   global gEntityGfx, gEntityFxN
+   local tWho
+   if pWho is empty then
+      put empty into gEntityGfx
+   else
+      put Effect.Who(pWho) into tWho
+      delete variable gEntityGfx[tWho]
+   end if
+   add 1 to gEntityFxN
+end Entity.ClearGraphic
+
+-- helpers of the four calls above, shared with the host that draws and with the Entity Editor
+function Graphic.Names
+   return "label,opaque,visible,disabled,showName,antialiased,lineSize,dashes,startArrow,endArrow,markerDrawn,markerLineSize,markerFilled"
+end Graphic.Names
+
+function Graphic.Name pProp
+   local tName
+   set the itemDelimiter to comma
+   repeat for each item tName in Graphic.Names()
+      if tName is pProp then return tName
+   end repeat
+   return empty
+end Graphic.Name
+
+function Graphic.Standard pProp
+   switch pProp
+      case "label"
+         return empty
+      case "visible"
+      case "antialiased"
+         return true
+      case "lineSize"
+      case "markerLineSize"
+         return 1
+      case "dashes"
+         return "none"
+   end switch
+   return false
+end Graphic.Standard
+
+-- a value put right; empty: it can't be that
+function Graphic.Value pProp, pValue
+   local tOne, tOut, tSum
+   if pProp is "label" then
+      -- one line, and no quote: a script line can hold it
+      replace return with space in pValue
+      replace quote with "'" in pValue
+      return word 1 to -1 of pValue
+   end if
+   put word 1 to -1 of pValue into pValue
+   if pProp is "dashes" then
+      if pValue is "none" then return "none"
+      set the itemDelimiter to comma
+      if the number of items of pValue > 2 then return empty
+      put 0 into tSum
+      repeat for each item tOne in pValue
+         if tOne is not a number then return empty
+         put max(0, min(255, round(tOne))) into tOne
+         add tOne to tSum
+         put tOne & comma after tOut
+      end repeat
+      if tSum is 0 then return "none"
+      return char 1 to -2 of tOut
+   end if
+   if pProp is "lineSize" or pProp is "markerLineSize" then
+      if pValue is not a number then return empty
+      return max(0, min(100, round(pValue)))
+   end if
+   if pValue is among the items of "true,on,yes,1" then return true
+   if pValue is among the items of "false,off,no,0" then return false
+   return empty
+end Graphic.Value
+
+-- what is set for this one, its kind or everyone; empty: nothing. pWho as Effect.Who gives it
+function Graphic.Set pWho, pProp
+   global gEntityGfx
+   local tV
+   if pWho is empty or pProp is empty then return empty
+   put gEntityGfx[pWho][pProp] into tV
+   if tV is empty and pWho begins with "object:" then put gEntityGfx["kind:" & Entity.Get(char 8 to -1 of pWho, "mesh")][pProp] into tV
+   if tV is empty and (pWho begins with "object:" or pWho begins with "kind:") then put gEntityGfx["all"][pProp] into tV
+   return tV
+end Graphic.Set
+
+-- all that is not standard as one text for the host that draws: "lineSize:3|dashes:8,4"; "hidden"; empty: nothing.
+-- The label is in hex (it may hold any character). "solo:true": this one needs a graphic of its own (a name, an arrow, a filling
+-- belong to one object, not to all that share its colour). pAlways true: never "hidden" (the Entity Editor's preview)
+function Graphic.Sig pWho, pAlways
+   global gEntityGfx
+   local tName, tV, tOut, tSolo, tNamed
+   if the keys of gEntityGfx is empty then return empty
+   if pAlways is not true and Graphic.Set(pWho, "visible") is false then return "hidden"
+   put (Graphic.Set(pWho, "showName") is true) into tNamed
+   put tNamed into tSolo
+   set the itemDelimiter to comma
+   repeat for each item tName in Graphic.Names()
+      if tName is "visible" then next repeat
+      put Graphic.Set(pWho, tName) into tV
+      if tV is empty then next repeat
+      if tName is "label" then
+         if not tNamed then next repeat
+         get binaryDecode("H*", textEncode(tV, "UTF-8"), tV)
+      else if tName is not "antialiased" and tV is Graphic.Standard(tName) then
+         next repeat      -- the host has a standard of its own for antialiased only
+      end if
+      if tName is among the items of "opaque,startArrow,endArrow" then put true into tSolo
+      put tName & ":" & tV & "|" after tOut
+   end repeat
+   if tSolo then put "solo:true|" after tOut
+   if tOut is empty then return empty
+   return char 1 to -2 of tOut
+end Graphic.Sig
+
 ------------------------------------------------------------------------- meshes
 
 ## True when a mesh of that name is defined (Mesh.Define, or one of the stack's own meshes).
