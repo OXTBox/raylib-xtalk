@@ -10015,7 +10015,7 @@ end Scene.Objects
 ## in a maze, in a canyon or on a floor is before what is round or below it; of about one size, the nearest.
 function Scene.ObjectsAt pX, pY
    global gSceneObjects
-   local tEntry, tId, tMesh, tXf, tBuf, tDX, tDY, tLen, tAlong, tOff, tFar, tOut, tLeast
+   local tEntry, tId, tMesh, tXf, tBuf, tDX, tDY, tLen, tAlong, tOff, tFar, tOut, tLeast, tSize
    if pX is not a number or pY is not a number then return empty
    Render.BeginFrame
    put (pX - sProjOffX) / sProjK into tDX
@@ -10027,10 +10027,11 @@ function Scene.ObjectsAt pX, pY
       if tMesh["count"] is not a number or tMesh["count"] < 1 then next repeat
       set the itemDelimiter to comma
       put Xform.Object(tId) into tXf
-      -- the ball around it, first: most objects are nowhere near
+      put tMesh["radius"] + 0 into tSize
+      -- the ball around it, first: most objects are nowhere near (a mesh that does not know its size is looked at)
       put max(0, (item 10 of tXf * tDX + item 11 of tXf * tDY + item 12 of tXf) / tLen) into tAlong
       put sqrt((item 10 of tXf - tAlong * tDX) ^ 2 + (item 11 of tXf - tAlong * tDY) ^ 2 + (item 12 of tXf - tAlong) ^ 2) into tOff
-      if tOff > tMesh["radius"] * 1.01 + 8 * max(gNearPlane, tAlong) / sProjK then next repeat
+      if tSize > 0 and tOff > tSize * 1.01 + 8 * max(gNearPlane, tAlong) / sProjK then next repeat
       if Entity.ShownGraphic(tId, "visible") is false then next repeat
       put empty into tBuf
       RenderMeshInto word 1 of tEntry, tId, "_", tBuf, true
@@ -10038,8 +10039,9 @@ function Scene.ObjectsAt pX, pY
       if not Pick.OnLine(tBuf["_"], pX, pY, 6) and not Pick.Inside(tMesh, tXf, tDX, tDY) then next repeat
       put Pick.Depth(tMesh, tXf, tDX, tDY) into tFar
       if tFar is empty then put tAlong into tFar
-      put tFar && tId && max(0.001, tMesh["radius"]) & cr after tOut
-      if tLeast is empty or tMesh["radius"] < tLeast then put max(0.001, tMesh["radius"]) into tLeast
+      put max(0.001, tSize) into tSize
+      put tFar && tId && tSize & cr after tOut
+      if tLeast is empty or tSize < tLeast then put tSize into tLeast
    end repeat
    sort lines of tOut numeric by word 1 of each
    sort lines of tOut numeric by trunc(ln(word 3 of each / tLeast) / ln(3) + 0.000001)      -- keeps the order of equals
