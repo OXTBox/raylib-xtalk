@@ -10995,8 +10995,8 @@ function Shape.UseMakers
    return true
 end Shape.UseMakers
 
--- a script of one's own, in a stack nobody sees that is gone again afterwards. It can do all that a script can: the host never
--- runs one by itself
+-- a script of one's own, in a stack nobody sees that is gone again afterwards. It can do all that a script can: the host runs
+-- only files of the game's folder and of the user's own one (Save game), never text from the settings
 function Shape.FromScript pText, pKind
    local tWas, tM, tErr, tWhy, tName, tSize
    put "Shape_Script_" & the milliseconds into tName
