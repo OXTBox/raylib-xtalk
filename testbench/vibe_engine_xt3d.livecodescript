@@ -11268,7 +11268,7 @@ end Game.FindFile
 ##   VectorText.Table()               the signs: an array, [sign] = its strokes ("06 20 46|03 43"); other scripts draw with it too
 ##   VectorText.UseFolders pLines     folders to read letters.txt from, a line each, the last one wins (a test; empty: the usual two)
 ## First the copy built into the engine, then our file, then the user's own (Documents/Vibecode3D/Data/Scripts/GUI/Text). The files
-## are read once; what is missing is left as it was.
+## are read once our file is found (not yet while the engine loads, before it knows its game); what is missing is left as it was.
 
 local sLetterFolders, sLetterText
 
@@ -11279,9 +11279,10 @@ command VectorText.UseFolders pLines
 end VectorText.UseFolders
 
 on VectorText.Init
-   local tLine, tFiles, tFile, tErr
+   local tLine, tFiles, tFile, tErr, tOurs
    Vibe.Orig.VectorText.Init
    if sLetterText is empty then
+      put true into tOurs
       put "#" & return into sLetterText
       if sLetterFolders is empty then
          try
@@ -11289,6 +11290,7 @@ on VectorText.Init
          catch tErr
             put empty into tFile
          end try
+         put tFile is not empty into tOurs
          put tFile & return & specialFolderPath("documents") & "/Vibecode3D/Data/Scripts/GUI/Text/letters.txt" into tFiles
       else
          repeat for each line tLine in sLetterFolders
@@ -11304,6 +11306,7 @@ on VectorText.Init
       if char 1 of tLine is "#" or item 1 of tLine is not an integer then next repeat
       if matchText(item 2 of tLine, "^[0-9]{2}([ |][0-9]{2})+$") then put item 2 of tLine into sFont[numToCodepoint(item 1 of tLine)]
    end repeat
+   if tOurs is false then put empty into sLetterText
 end VectorText.Init
 
 function VectorText.Table
