@@ -5458,6 +5458,7 @@ end IndexEffectsValues
 
 on Vibe.Orig.VectorText.Init
    put empty into sFont
+   -- LETTERS BEGIN (made by LIB_FONT/tools/sync_letters.py from its letters.txt: do not edit here)
    put "00 40 46 06 00|06 40" into sFont["0"]
    put "10 20 26|16 36" into sFont["1"]
    put "00 40 43 03 06 46" into sFont["2"]
@@ -5500,7 +5501,26 @@ on Vibe.Orig.VectorText.Init
    put "25 26" into sFont["."]
    put "20 24|25 26" into sFont["!"]
    put "06 40" into sFont["/"]
-   put "06 20 46 06" into sFont["^"] -- triangle, for lives
+   put "06 20 46 06" into sFont["^"]
+   put "11 33 15" into sFont[">"]
+   put "31 13 35" into sFont["<"]
+   put "30 10 16 36" into sFont["["]
+   put "10 30 36 16" into sFont["]"]
+   put "01 10 30 41 42 22 23|25 26" into sFont["?"]
+   put "25 16" into sFont[","]
+   put "21 22|24 15" into sFont[";"]
+   put "20 21" into sFont["'"]
+   put "10 11|30 31" into sFont[quote]
+   put "02 42|04 44" into sFont["="]
+   put "06 46" into sFont["_"]
+   put "06 40|00 11|35 46" into sFont["%"]
+   put "10 16|30 36|02 42|04 44" into sFont["#"]
+   put "11 35|31 15|03 43" into sFont["*"]
+   put "30 11 15 36" into sFont["("]
+   put "10 31 35 16" into sFont[")"]
+   put "00 46" into sFont["\"]
+   put "46 11 20 31 04 05 16 26 44" into sFont["&"]
+   -- LETTERS END
 end Vibe.Orig.VectorText.Init
 
 ## Graphic points for a line of text. pX,pY = top-left, pSize = letter height in pixels.
@@ -9923,14 +9943,6 @@ function Skin.WTFMesh pPath, pRadius
    return tM
 end Skin.WTFMesh
 
-## Vector Toss banter needs three more HUD glyphs: ? , and ' (Opus 15 Nov 2026).
-on VectorText.Init
-   Vibe.Orig.VectorText.Init
-   put "01 10 30 41 42 23 24|25 26" into sFont["?"]
-   put "25 26 16" into sFont[","]
-   put "20 21" into sFont["'"]
-end VectorText.Init
-
 
 
 -- The engine contract's calls that the owner's engine script does not have itself
@@ -11250,6 +11262,57 @@ function Game.FindFile pPath
    if there is a file tTry then return tTry
    return empty
 end Game.FindFile
+
+######################################################################################
+## THE LINE LETTERS (20 Dec 2026, tube fo-03): one table for every program, LIB_FONT/Data/Scripts/GUI/Text/letters.txt.
+##   VectorText.Table()               the signs: an array, [sign] = its strokes ("06 20 46|03 43"); other scripts draw with it too
+##   VectorText.UseFolders pLines     folders to read letters.txt from, a line each, the last one wins (a test; empty: the usual two)
+## First the copy built into the engine, then our file, then the user's own (Documents/Vibecode3D/Data/Scripts/GUI/Text). The files
+## are read once our file is found (not yet while the engine loads, before it knows its game); what is missing is left as it was.
+
+local sLetterFolders, sLetterText
+
+command VectorText.UseFolders pLines
+   put pLines into sLetterFolders
+   put empty into sLetterText
+   VectorText.Init
+end VectorText.UseFolders
+
+on VectorText.Init
+   local tLine, tFiles, tFile, tErr, tOurs
+   Vibe.Orig.VectorText.Init
+   if sLetterText is empty then
+      put true into tOurs
+      put "#" & return into sLetterText
+      if sLetterFolders is empty then
+         try
+            put Game.FindFile("LIB_FONT/Data/Scripts/GUI/Text/letters.txt") into tFile
+         catch tErr
+            put empty into tFile
+         end try
+         put tFile is not empty into tOurs
+         put tFile & return & specialFolderPath("documents") & "/Vibecode3D/Data/Scripts/GUI/Text/letters.txt" into tFiles
+      else
+         repeat for each line tLine in sLetterFolders
+            put tLine & "/letters.txt" & return after tFiles
+         end repeat
+      end if
+      repeat for each line tFile in tFiles
+         if tFile is not empty and there is a file tFile then put Shape.ReadScript(tFile) & return after sLetterText
+      end repeat
+   end if
+   set the itemDelimiter to tab
+   repeat for each line tLine in sLetterText
+      if char 1 of tLine is "#" or item 1 of tLine is not an integer then next repeat
+      if matchText(item 2 of tLine, "^[0-9]{2}([ |][0-9]{2})+$") then put item 2 of tLine into sFont[numToCodepoint(item 1 of tLine)]
+   end repeat
+   if tOurs is false then put empty into sLetterText
+end VectorText.Init
+
+function VectorText.Table
+   if sFont is not an array then VectorText.Init
+   return sFont
+end VectorText.Table
 
 
 
