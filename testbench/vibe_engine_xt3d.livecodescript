@@ -10800,9 +10800,10 @@ function Mesh.Drawn pKind, pWidth, pHeight, pDepth
    return tM
 end Mesh.Drawn
 
--- the game's own drawing script for a kind, as text; empty: it has none
+-- the game's own drawing script for a kind, as text; empty: it has none. Numbered kinds are a family: Vine.Pit3 has a folder of its
+-- own (Vine_Pit3), or else the family's (Vine_Pit)
 function Shape.Drawing pKind
-   local tAll, tFolder, tFile
+   local tAll, tFolder, tFile, tFamily
    if pKind is empty then return empty
    put Shape.DrawFolder() into tAll
    if sDrawing[pKind]["looked"] is tAll & "/" then return sDrawing[pKind]["text"]
@@ -10812,6 +10813,10 @@ function Shape.Drawing pKind
    put tAll & "/" & Shape.FolderName(pKind) into tFolder
    put Shape.Newest(tFolder) into tFile
    if tFile is not empty then put Shape.ReadScript(tFolder & "/" & tFile) into sDrawing[pKind]["text"]
+   if sDrawing[pKind]["text"] is empty then
+      put replaceText(pKind, "[0-9]+$", "") into tFamily
+      if tFamily is not empty and tFamily is not pKind then put Shape.Drawing(tFamily) into sDrawing[pKind]["text"]
+   end if
    return sDrawing[pKind]["text"]
 end Shape.Drawing
 
