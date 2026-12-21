@@ -1875,8 +1875,8 @@ command xbPaintMenu pL, pT, pK
    if sOver is true and not xbLoadingBusy() then
       try
          if not xbPaused() then Screens.OverlayStep
+         -- (not sMenuPaintedNow: the game keeps its own glow under an overlay)
          xbPaintScene Screens.OverlayScene(), pL, pT, pK
-         put true into sMenuPaintedNow
       catch tErr
       end try
    end if
