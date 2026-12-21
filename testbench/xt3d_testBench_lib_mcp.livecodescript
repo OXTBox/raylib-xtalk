@@ -88,6 +88,7 @@ local sFolder, sSettingSlider, sReport
 -- games: sListMode is "models", "games" or "examples" (LIB_EDITOR's cards, sExamplesFolder); sGameOn while a game runs; its xt3d models
 -- per engine mesh name (rebuilt when the mesh changes)
 local sExamplesFolder
+local sOver, sOverFile        -- s1-31: true while the game's overlay is up, its file
 local sListMode, sGamesFolder, sGameOn, sGameMsg, sGameName, sGameModels, sGameSig
 local sGameFrames, sGameFPSTick, sGameFPS
 -- hidden lines in xRay (19 Nov 2026): per engine mesh a second model of its closed faces,
@@ -478,6 +479,8 @@ on mouseUp pButton
             break
          end if
          -- a click in the view while a game runs is the game's click
+         -- s1-31: a line of the game's overlay takes it first
+         if pButton is 1 and xbOverlayClick(the mouseH, the mouseV) then break
          if sGameOn is true and not xbLoadingBusy() and not xbPaused() then dispatch "Game.OnClick" to this card with the mouseH, the mouseV, pButton
          break
       case "loadBtn"
@@ -527,6 +530,7 @@ on mouseMove pX, pY
       xbPauseHover pX, pY
       pass mouseMove
    end if
+   if sOver is true then xbOverlayHover pX, pY
    if sDragging is not true then pass mouseMove
    if the mouse is up then
       put false into sDragging
@@ -1369,6 +1373,7 @@ command xbPlayFile pFile, pName
    put kNeonStrength into sNeonStrength
    put 1 into sNeonProgress
    xbAudioStart pName, pFile
+   put empty into sOverFile
    set the defaultStack to the short name of me
    -- before Game.OnStart: a game may build a menu screen there (the GAMES list does)
    xbScreensLoad
@@ -1404,6 +1409,7 @@ command xbPlayFile pFile, pName
    put empty into sFrameMsg
    xbLoadingStart tScript, pName
    xbScreensLoad
+   xbOverlayUp
    xbMenuBuild
    xbApplyVolumes
    xbApplyGlow
@@ -1862,9 +1868,18 @@ end Player.ConsoleTyping
 -- the menu screen, painted inside the render pass (BeginTextureMode on sBig, before the shrink); card points to texture pixels:
 -- (x - pL) * pK. Draws nothing when no menu is up or the game draws its own (Screens.MenuIsPainted false)
 command xbPaintMenu pL, pT, pK
-   local tScene, tLine, tKind, tR, tCol, tErr
+   local tScene, tErr
    put false into sMenuPaintedNow
    if sScreensOn is not true then exit xbPaintMenu
+   -- s1-31: the game's overlay, under a menu that is up
+   if sOver is true and not xbLoadingBusy() then
+      try
+         if not xbPaused() then Screens.OverlayStep
+         xbPaintScene Screens.OverlayScene(), pL, pT, pK
+         put true into sMenuPaintedNow
+      catch tErr
+      end try
+   end if
    try
       if not Screens.MenuIsPainted() or not Screens.MenuShown() then exit xbPaintMenu
       put Screens.MenuScene() into tScene
@@ -1872,8 +1887,13 @@ command xbPaintMenu pL, pT, pK
       exit xbPaintMenu
    end try
    put true into sMenuPaintedNow
+   xbPaintScene tScene, pL, pT, pK
+end xbPaintMenu
+
+command xbPaintScene pScene, pL, pT, pK
+   local tLine, tKind, tR, tCol
    set the itemDel to tab
-   repeat for each line tLine in tScene
+   repeat for each line tLine in pScene
       put item 1 of tLine into tKind
       switch tKind
          case "rect"
@@ -1897,7 +1917,89 @@ command xbPaintMenu pL, pT, pK
       set the itemDel to tab
    end repeat
    set the itemDel to comma
-end xbPaintMenu
+end xbPaintScene
+
+-------------------------------------------------------------------- the game's overlay (LIB_SCREENS s1-31, 21 Dec 2026)
+-- As in the Game Player: <Game>_overlay.txt over the game while it plays, painted with raylib (xbPaintMenu), under the pause menu. A
+-- click on one of its lines is not the game's; "console line" items run here, as if typed in the console.
+
+command xbOverlayUp
+   local tErr, tWhy
+   put false into sOver
+   if sScreensOn is not true then exit xbOverlayUp
+   try
+      if sOverFile is empty then put Screens.OverlayFile(sGameName) into sOverFile
+      if sOverFile is empty then exit xbOverlayUp
+      Screens.OverlayOpen sOverFile, the long id of this card, the rect of image "view", the long id of me, "xbOverlayDo", "xbPauseHas", empty, true
+      put the result into tWhy
+      put (tWhy is empty) into sOver
+   catch tErr
+      put line 1 of tErr into tWhy
+   end try
+   if tWhy is not empty then put "The overlay" && sOverFile & ":" && tWhy into field "info"
+end xbOverlayUp
+
+command xbOverlayDown
+   local tErr
+   if sOver is not true then exit xbOverlayDown
+   put false into sOver
+   try
+      Screens.OverlayClose
+   catch tErr
+   end try
+end xbOverlayDown
+
+function xbOverlayClick pX, pY
+   local tErr
+   if sOver is not true or sGameOn is not true or xbLoadingBusy() or xbPaused() then return false
+   try
+      return Screens.OverlayClick(pX, pY)
+   catch tErr
+      return false
+   end try
+end xbOverlayClick
+
+command xbOverlayHover pX, pY
+   local tErr
+   if xbPaused() or xbLoadingBusy() then exit xbOverlayHover
+   try
+      Screens.OverlayMouse pX, pY
+   catch tErr
+   end try
+end xbOverlayHover
+
+-- a pick, a moment later: out of the overlay's own handler (Restart and Stop take it away)
+on xbOverlayDo pLine, pId, pDo, pName
+   send "xbOverlayPick pLine, pId, pDo, pName" to me in 0 milliseconds
+end xbOverlayDo
+
+on xbOverlayPick pLine, pId, pDo, pName
+   local tRuns, tErr
+   if sGameOn is not true then exit xbOverlayPick
+   if pDo is not "console line" then
+      xbPauseDo pLine, pId, pDo, pName
+      exit xbOverlayPick
+   end if
+   put Screens.OverlayRuns(pLine, pId) into tRuns
+   if tRuns is empty or there is not a field "conIn" then exit xbOverlayPick
+   try
+      Con.Say the long id of field "conIn", "> " & tRuns
+      Con.Say the long id of field "conIn", Con.Do(the long id of field "conIn", tRuns)
+   catch tErr
+      put "No console:" && line 1 of tErr into field "log"
+   end try
+end xbOverlayPick
+
+-- the console's: any menu file over the game that plays; empty: the game's own again
+command xbOverlayTry pFile
+   if sGameOn is not true then return "no game plays"
+   if pFile is not empty and there is not a file pFile then return "no file" && pFile
+   xbOverlayDown
+   put pFile into sOverFile
+   xbOverlayUp
+   if sOver is not true then return "no overlay"
+   return "overlay:" && sOverFile
+end xbOverlayTry
 
 -- "lines<tab>width<tab>r,g,b,a<tab>shadow<tab>glow<tab>points": the shadow a step down and right, the glow as two wider
 -- see-through strokes under the lines (raylib has no blur here; the neon pass softens it all after)
@@ -2310,6 +2412,7 @@ command xbStopGame
       end try
    end if
    put false into sGameOn
+   xbOverlayDown
    repeat for each key tName in sGameModels
       if sGameModels[tName] > 0 then xt3d_UnloadModel sGameModels[tName]
    end repeat

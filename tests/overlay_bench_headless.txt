@@ -1,0 +1,48 @@
+-- LIB_SCREENS s1-31 in the Games bench (21 Dec 2026): a game's overlay, painted (here there is no raylib: only the plan is checked, and that
+-- a line of it takes the click and the game does not). Run:
+--   cd ~/projects/OXT-BEYOND/tests && python3 -I oxt_headless.py --engine both ~/projects/xt3D_Raylib_Livecode_Bridge/tests/overlay_bench_headless.txt
+local tT, tB, tC, tV, tR, tErr, tScene, tN
+global bPaused
+put false into bPaused
+put $HOME & "/projects/xt3D_Raylib_Livecode_Bridge/testbench/" into tT
+create invisible stack "BenchOver"
+set the fileName of stack "BenchOver" to tT & "x.livecode"
+-- the script's own local, for a test with no game: "a game plays"
+set the script of stack "BenchOver" to textDecode(url ("binfile:" & tT & "xt3d_testBench_lib_mcp.livecodescript"), "UTF-8") & cr & "on T.Plays pOn" & cr & "put pOn into sGameOn" & cr & "end T.Plays"
+put ck("the bench compiles", the result, empty) & return after tLog
+put the long id of stack "BenchOver" into tB
+set the defaultStack to "BenchOver"
+set the width of stack "BenchOver" to 990
+set the height of stack "BenchOver" to 670
+try
+   dispatch "xbBuildControls" to card 1 of stack "BenchOver"
+   put the long id of card 1 of stack "BenchOver" into tC
+   dispatch "xbScreensLoad" to tB
+   Screens.MenuDataRoots $HOME & "/projects/LIB_SCREENS/Data"
+   dispatch "xbOverlayTry" to tB with $HOME & "/projects/LIB_SCREENS/tests/fixtures/Overlay_example.txt"
+   put ck("no game: no overlay", the result, "no game plays") & return after tLog
+   dispatch "T.Plays" to tB with true
+   dispatch "xbOverlayTry" to tB with $HOME & "/projects/LIB_SCREENS/tests/fixtures/Overlay_example.txt"
+   put ck("up", the result begins with "overlay:" and Screens.OverlayShown(), true) & return after tLog
+   put ck("painted: its group hidden", the visible of group "ScreensOverlay" of tC, false) & return after tLog
+   put Screens.OverlayScene() into tScene
+   put ck("the plan has its words", tScene contains "SPARKLE" or tScene contains ("lines" & tab), true) & return after tLog
+   put the rect of button "ScreensMenu_1" of group "ScreensOverlay" of tC into tR
+   put the rect of image "view" of tC into tV
+   put ck("over the view", (item 1 to 2 of tR) is within tV, true) & return after tLog
+   put the number of lines of field "log" of tC into tN
+   put ck("a click on a line is the overlay's", value("xbOverlayClick(" & item 1 of tR + 4 & "," & (item 2 of tR + item 4 of tR) div 2 & ")", tB), true) & return after tLog
+   wait 100 milliseconds with messages
+   put ck("its console line ran, the answer is in the log", the number of lines of field "log" of tC > tN and field "log" of tC contains "> ", true) & return after tLog
+   put ck("a click elsewhere is the game's", value("xbOverlayClick(" & item 3 of tV - 5 & "," & item 4 of tV - 5 & ")", tB), false) & return after tLog
+   put true into bPaused
+   put ck("paused: not the overlay's", value("xbOverlayClick(" & item 1 of tR + 4 & "," & (item 2 of tR + item 4 of tR) div 2 & ")", tB), false) & return after tLog
+   put false into bPaused
+   put ck("this library knows of no menu", Screens.MenuShown() & Screens.MenuIsPainted(), "falsefalse") & return after tLog
+   dispatch "T.Plays" to tB with false
+   dispatch "xbOverlayDown" to tB
+   put ck("down: gone", (there is a group "ScreensOverlay" of tC) & (there is a stack "ScreensOverlayLib"), "falsefalse") & return after tLog
+catch tErr
+   put "FAIL threw: " & line 1 to 6 of tErr & return after tLog
+end try
+return tLog
