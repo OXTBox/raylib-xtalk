@@ -1,0 +1,50 @@
+-- hl-01 (21 Dec 2026): in xRay, Hiding fills each closed part of a mesh in the background colour (xbGameFill) and the
+-- depth buffer hides the lines behind it. The building tool's shells are closed now (LIB_EDITOR Bld.Hull): checked that
+-- the bench makes a fill for every kind of building and leaves an open sheet alone. No raylib here: three stand-in
+-- xt3d_ calls count the triangles. Run:
+--   cd ~/projects/OXT-BEYOND/tests && python3 -I oxt_headless.py --engine both ~/projects/xt3D_Raylib_Livecode_Bridge/tests/hiding_buildings_bench_headless.txt
+local tT, tP, tB, tName, tBld, tFill, tBad, tN, tErr
+global gHBTris
+put "/home/igame3d/projects/" into tP
+put tP & "xt3D_Raylib_Livecode_Bridge/testbench/" into tT
+start using stack (tT & "vibe_engine_xt3d.livecodescript")
+create invisible stack "HBStubs"
+set the script of stack "HBStubs" to "global gHBTris" & cr & \
+      "function xt3d_MeshFromText pVerts" & cr & "put the number of lines of pVerts / 3 into gHBTris" & cr & "return 5" & cr & "end xt3d_MeshFromText" & cr & \
+      "function xt3d_LoadModelFromMesh pMesh" & cr & "return 9" & cr & "end xt3d_LoadModelFromMesh" & cr & \
+      "on xt3d_UnloadModel pModel" & cr & "end xt3d_UnloadModel"
+start using stack "HBStubs"
+create invisible stack "BenchBld"
+set the fileName of stack "BenchBld" to tT & "x.livecode"
+set the script of stack "BenchBld" to textDecode(url ("binfile:" & tT & "xt3d_testBench_lib_mcp.livecodescript"), "UTF-8")
+put ck("the bench compiles", the result, empty) & return after tLog
+put the long id of stack "BenchBld" into tB
+set the defaultStack to "BenchBld"
+try
+   Vibe.Begin "0,0,900,600"
+   start using stack (tP & "LIB_EDITOR/iGame3D_XT/Tools/v3d_buildings.livecodescript")
+   put 0 into tN
+   repeat for each item tName in "house02,warehouse_3,shop_9,bunker242,church1357,castle240,skyscraperA,hovel,potionshop"
+      put Bld.Make(tName) into tBld
+      Mesh.Define "HB." & tName, tBld["mesh"]
+      put empty into gHBTris
+      dispatch function "xbGameFill" to tB with "HB." & tName
+      put the result into tFill
+      add 1 to tN
+      if tFill is not 9 or gHBTris < 10 then put tName & "(" & tBld["roof"] & ":" & tFill & "/" & gHBTris & ") " after tBad
+   end repeat
+   put ck("every kind of building gets a fill in xRay (" & tN & ")", tBad, empty) & return after tLog
+   -- the gable house: ground 2, walls 8, slopes 4, ends 2 triangles
+   put Bld.Make("house02") into tBld
+   Mesh.Define "HB.gable", tBld["mesh"]
+   put empty into gHBTris
+   dispatch function "xbGameFill" to tB with "HB.gable"
+   put ck("a gable house fills 16 triangles", gHBTris, 16) & return after tLog
+   -- an open sheet hides nothing
+   Mesh.Define "HB.Grid", Mesh.Grid(4, 4, 100)
+   dispatch function "xbGameFill" to tB with "HB.Grid"
+   put ck("an open grid gets no fill", the result, 0) & return after tLog
+catch tErr
+   put "FAIL threw" && line 1 to 4 of tErr after tLog
+end try
+return tLog
