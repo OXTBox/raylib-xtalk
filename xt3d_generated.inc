@@ -91,7 +91,7 @@ XT3D_API double xt3d_GetTime(void) { if (!IsWindowReady()) { return 0; } return 
 XT3D_API int xt3d_GetFPS(void) { if (!IsWindowReady()) { return 0; } return GetFPS(); }
 XT3D_API void xt3d_SwapScreenBuffer(void) { if (!IsWindowReady()) { return; } SwapScreenBuffer(); }
 XT3D_API void xt3d_PollInputEvents(void) { if (!IsWindowReady()) { return; } PollInputEvents(); }
-XT3D_API void xt3d_WaitTime(double seconds) { WaitTime(seconds); }
+XT3D_API void xt3d_WaitTime(double seconds) { if (!IsWindowReady()) { return; } WaitTime(seconds); }
 XT3D_API void xt3d_SetRandomSeed(unsigned int seed) { SetRandomSeed(seed); }
 XT3D_API int xt3d_GetRandomValue(int min, int max) { return GetRandomValue(min, max); }
 XT3D_API void xt3d_TakeScreenshot(const char *fileName) { if (!IsWindowReady()) { return; } TakeScreenshot(fileName); }
@@ -351,7 +351,7 @@ XT3D_API int xt3d_ColorAlphaBlend(int dst_r, int dst_g, int dst_b, int dst_a, in
 XT3D_API int xt3d_ColorLerp(int color1_r, int color1_g, int color1_b, int color1_a, int color2_r, int color2_g, int color2_b, int color2_a, float factor) { Color r = ColorLerp((Color){(unsigned char)color1_r,(unsigned char)color1_g,(unsigned char)color1_b,(unsigned char)color1_a}, (Color){(unsigned char)color2_r,(unsigned char)color2_g,(unsigned char)color2_b,(unsigned char)color2_a}, factor); return xt_set("%d,%d,%d,%d", (int)r.r, (int)r.g, (int)r.b, (int)r.a); }
 XT3D_API int xt3d_GetColor(unsigned int hexValue) { Color r = GetColor(hexValue); return xt_set("%d,%d,%d,%d", (int)r.r, (int)r.g, (int)r.b, (int)r.a); }
 XT3D_API int xt3d_GetPixelDataSize(int width, int height, int format) { return GetPixelDataSize(width, height, format); }
-XT3D_API int xt3d_GetFontDefault(void) { if (!IsWindowReady()) { return 0; } return xt_new_Font(GetFontDefault()); }
+XT3D_API int xt3d_GetFontDefault(void) { if (!IsWindowReady()) { return 0; } return xt_default_Font(); }
 XT3D_API int xt3d_LoadFont(const char *fileName) { if (!IsWindowReady()) { return 0; } return xt_new_Font(LoadFont(fileName)); }
 XT3D_API int xt3d_LoadFontFromImage(int image, int key_r, int key_g, int key_b, int key_a, int firstChar) { if (!IsWindowReady()) { return 0; } return xt_new_Font(LoadFontFromImage(*xt_Image(image), (Color){(unsigned char)key_r,(unsigned char)key_g,(unsigned char)key_b,(unsigned char)key_a}, firstChar)); }
 XT3D_API bool xt3d_IsFontValid(int font) { if (!IsWindowReady()) { return false; } return IsFontValid(*xt_Font(font)); }

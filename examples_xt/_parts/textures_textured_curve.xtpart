@@ -11,7 +11,7 @@ on xtExSetup
    put xt3d_LoadTexture(xtExResource("road.png")) into sRoad
    xt3d_SetTextureFilter sRoad, 1   -- TEXTURE_FILTER_BILINEAR
    put item 1 of xt3d_TextureInfo(sRoad) into sRoadId
-   put item 3 of xt3d_TextureInfo(sRoad) into sRoadH
+   put max(1, item 3 of xt3d_TextureInfo(sRoad)) into sRoadH   -- 0 when the picture is not there: it divides below
    put false into sShow
    put 50 into sWidth
    put 24 into sSegs

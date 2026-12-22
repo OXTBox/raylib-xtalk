@@ -49,9 +49,10 @@ SKIP_NAMES = {'SetWindowIcons':'takes an array of images'}  # pointer-to-resourc
 # Every wrapper is guarded unless it is listed here as safe without a window:
 # it then does nothing and returns 0 / false / "" instead.
 # Safe means pure CPU work: files, images in memory, colours, collisions, audio.
+# WaitTime is not: it waits on the window library's clock, which stands still with no window (ISSUES 0041).
 NO_WINDOW_OK = set('''
  InitWindow IsWindowReady SetConfigFlags SetTraceLogLevel SetRandomSeed GetRandomValue
- SetTargetFPS WaitTime OpenURL SaveFileText
+ SetTargetFPS OpenURL SaveFileText
  FileRename FileRemove FileCopy FileMove FileTextReplace FileTextFindIndex FileExists DirectoryExists
  IsFileExtension IsFileHidden GetFileLength GetFileModTime GetFileExtension GetFileName
  GetFileNameWithoutExt GetDirectoryPath GetPrevDirectoryPath GetWorkingDirectory
@@ -130,7 +131,8 @@ def flatten(f):
     if f['name'].startswith('Unload') and f['params'] and f['params'][0][0] in RES:
         after.append('xt_free_%s(%s);'%(RES[f['params'][0][0]],f['params'][0][1]))
     if f['name']=='InitWindow': call='if (!IsWindowReady()) '+call  # a second InitWindow would orphan every GPU resource
-    if r=='void': rc='v'; body=call+';'
+    if f['name']=='GetFontDefault': rc='h'; body='return xt_default_Font();'   # one handle, the same every call (ISSUES 0038)
+    elif r=='void': rc='v'; body=call+';'
     elif rb in SCALAR: rc=SCALAR[rb]; body='return '+call+';'
     elif rb=='char *' and r.startswith('const'): rc='s'; body='return xt_set("%s", xt_str('+call+'));'
     elif r=='void *' and f['name']=='GetWindowHandle': rc='p'; body='return '+call+';'
