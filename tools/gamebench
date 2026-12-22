@@ -7,7 +7,14 @@ LCMCP="$HERE/../LIB_MCP/tools/lcmcp"
 TOKEN=/mnt/c/LIB_MCP/devtoken_8770.txt
 EXE="$HERE/standalone/xt3d_Bench_LibMCP/xt3d_Bench_LibMCP.exe"
 alive() { [[ -f "$TOKEN" ]] && "$LCMCP" --port 8770 ping >/dev/null 2>&1; }
+running() { tasklist.exe /FI "IMAGENAME eq xt3d_Bench_LibMCP.exe" 2>/dev/null | grep -qi xt3d_Bench_LibMCP; }
 if ! alive; then
+  # tg-03 (22 Dec): a bench that is busy (a long game step) does not answer a ping; starting a second copy
+  # then took its token and left two windows on the owner's screen. Never start one while one runs.
+  if running; then
+    echo "the games bench runs but does not answer on port 8770 (busy, or its token is gone): not starting a second one" >&2
+    exit 3
+  fi
   rm -f "$TOKEN"
   [[ -f "$EXE" ]] || { echo "no build at $EXE (see standalone/README.md)" >&2; exit 2; }
   (cd /mnt/c && cmd.exe /c start "" "$(wslpath -w "$EXE")" >/dev/null 2>&1)
