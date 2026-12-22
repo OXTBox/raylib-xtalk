@@ -116,6 +116,14 @@ constant kGifFrameMS = 100   -- a picture's time when the GIF does not say (each
 -- the neon glow (xbNeonLoad): its shaders and two view-sized render textures; the reveal's state
 -- sNeonReady: all loaded. sNeonProgress 0..1 (1 = the glow on everywhere: it stays on after a reveal),
 -- sNeonWipe 0..4 (kNeonWipes), sNeonSpot "u,v" (0..1 from the top left), sNeonOn false = the game turned it off
+-- tg-03: the menu's font and soft glow (see "the menu's soft glow" below)
+constant kMenuFontSize = 96                  -- the font is made once at this size and drawn smaller (trilinear, mipmaps)
+constant kMenuFontSpacing = 0.02             -- letter spacing, of the letter size
+constant kMenuGlowDiv = 2                    -- the glow picture: the view's size / this
+constant kMenuGlowSigma = 0.4              -- blur sigma, of the menu file's glow size (glow 15: sigma 6 view pixels)
+constant kMenuGlowFat = 0.03               -- the glow words fattened by this much of their size before the blur
+constant kMenuGlowGain = 1               -- the blurred glow drawn this many times (added): its strength
+local sMenuFont, sMenuFontTried, sMGlowA, sMGlowB, sMGlowATex, sMGlowBTex, sMGlowW, sMGlowH, sMGlowScene
 local sNeonReady, sNeonBright, sNeonBlur, sNeonShader, sGlowA, sGlowB, sGlowATex, sGlowBTex, sNeonLocs
 local sNeonProgress, sNeonWipe, sNeonSpot, sNeonKey, sNeonOn, sNeonStrength
 -- the user's own (... > Options > Glow..., LIB_SCREENS, kept by LIB_CONFIG section "neon"): sNeonUserOn false =
@@ -811,6 +819,7 @@ command xbStopView
    put empty into sFrameMsg
    xbUnloadModel
    xbNeonFree
+   xbMenuGlowFree
    xt3d_UnloadRenderTexture sTarget
    xt3d_UnloadRenderTexture sBig
    xt3d_CameraFree sCamera
@@ -2045,10 +2054,16 @@ function xbPaintError
 end xbPaintError
 
 command xbPaintScene pScene, pL, pT, pK
-   local tLine, tKind, tR, tCol
+   local tLine, tKind, tR, tCol, tGlowDone
    set the itemDel to tab
    repeat for each line tLine in pScene
       put item 1 of tLine into tKind
+      -- the soft glow (xbMenuGlowPrep), over the veil and under the words
+      if tKind is "text" and tGlowDone is not true then
+         put true into tGlowDone
+         if pScene is sMGlowScene then xbMenuGlowDraw pK
+         set the itemDel to tab
+      end if
       switch tKind
          case "rect"
             put item 2 of tLine into tR
@@ -2200,7 +2215,7 @@ end xbStrokes
 
 -- "text<tab>l,t,r,b<tab>r,g,b,a<tab>shadow<tab>glow<tab>size<tab>align<tab>words": raylib's own letters (a menu of a font)
 command xbPaintText pLine, pL, pT, pK
-   local tR, tCol, tShadow, tSize, tAlign, tWords, tX, tY, tW, tN, tSc, tGlow, tRing, tRad, tDir, tGX, tGY, tA
+   local tR, tCol, tShadow, tSize, tAlign, tWords, tX, tY, tW, tN, tSc, tGlow, tFont, tSp
    set the itemDel to tab
    put item 2 of pLine into tR
    put item 3 of pLine into tCol
@@ -2212,7 +2227,19 @@ command xbPaintText pLine, pL, pT, pK
    set the itemDel to comma
    if tSize is not a number then put 16 into tSize
    put round(tSize * pK) into tSize
-   put xt3d_MeasureText(tWords, tSize) into tW
+   if xbMenuGlowStyle() is "hardglowglitchpixel" then
+      xbPaintTextHard tWords, tR, tCol, tShadow, tGlow, tSize, tAlign, pL, pT, pK
+      exit xbPaintText
+   end if
+   -- tg-03 (owner, 22 Dec 2026: "intense and ugly"): a real bold font, smoothed, instead of raylib's 8-pixel one blown up;
+   -- the glow is not drawn here: xbMenuGlowPrep blurs it in its own picture, xbPaintScene lays that under the words
+   put xbMenuFont() into tFont
+   put tSize * kMenuFontSpacing into tSp
+   if tFont > 0 then
+      put item 1 of xt3d_MeasureTextEx(tFont, tWords, tSize, tSp) into tW
+   else
+      put xt3d_MeasureText(tWords, tSize) into tW
+   end if
    put (item 1 of tR - pL) * pK into tX
    if tAlign is "center" then put tX + ((item 3 of tR - item 1 of tR) * pK - tW) / 2 into tX
    if tAlign is "right" then put (item 3 of tR - pL) * pK - tW into tX
@@ -2220,26 +2247,223 @@ command xbPaintText pLine, pL, pT, pK
    if tShadow is not empty then
       put word 2 of tShadow * pK * 0.7 into tN
       put word 1 of tShadow into tSc
-      xt3d_DrawText tWords, round(tX + tN), round(tY + tN), tSize, item 1 of tSc, item 2 of tSc, item 3 of tSc, 170
+      xbMenuWords tFont, tWords, tX + tN, tY + tN, tSize, tSp, item 1 of tSc, item 2 of tSc, item 3 of tSc, 170
    end if
-   -- tg-03 (22 Dec 2026): the glow (item 5, "r,g,b size"). The keepsake look draws black letters BY their glow; without it
-   -- every line but the lit one was black on black in xRay. Rings of soft copies of the words round them, fading outwards.
-   if tGlow is not empty then
-      -- no wider than a fifth of the letters' height (a size-15 glow round size-16 words was one blob)
-      put min(word 2 of tGlow * pK * 0.4, tSize * 0.2) into tN
+   -- no blurred glow (no shader, a picture not made yet): a thin rim in the glow colour keeps black words readable
+   if tGlow is not empty and sMGlowScene is empty then
       put word 1 of tGlow into tSc
+      put max(1, tSize / 24) into tN
+      xbMenuWords tFont, tWords, tX - tN, tY, tSize, tSp, item 1 of tSc, item 2 of tSc, item 3 of tSc, 200
+      xbMenuWords tFont, tWords, tX + tN, tY, tSize, tSp, item 1 of tSc, item 2 of tSc, item 3 of tSc, 200
+      xbMenuWords tFont, tWords, tX, tY - tN, tSize, tSp, item 1 of tSc, item 2 of tSc, item 3 of tSc, 200
+      xbMenuWords tFont, tWords, tX, tY + tN, tSize, tSp, item 1 of tSc, item 2 of tSc, item 3 of tSc, 200
+   end if
+   -- the neon pass after this adds the letters' own light again (x 1 + strength): a grey line came out white. Taken back here,
+   -- so the words show in the menu file's colour
+   if xbNeonActive() then
+      put 1 + sNeonStrength into tN
+      put round(item 1 of tCol / tN) & comma & round(item 2 of tCol / tN) & comma & round(item 3 of tCol / tN) & comma & item 4 of tCol into tCol
+   end if
+   xbMenuWords tFont, tWords, tX, tY, tSize, tSp, item 1 of tCol, item 2 of tCol, item 3 of tCol, item 4 of tCol
+end xbPaintText
+
+-------------------------------------------------------------------- the menu's soft glow (tg-03, 22 Dec 2026)
+-- The keepsake look: black words drawn by their glow. Here the glow words are drawn (in the menu font, a little fattened) into a
+-- picture of half the view's size, blurred across and down with the neon's blur.fs, and laid over the veil, under the words,
+-- added (black adds nothing). Made again only when the menu's scene changes. No shader: xbPaintText's thin rim instead.
+-- gMenuGlowStyle "hardglowglitchpixel": the first try kept as an example (docs/looks/hardglowglitchpixel): raylib's 8-pixel
+-- font blown up and 24 hard copies of the words as the glow.
+
+
+-- the neon pass runs on this frame (as xbShrink decides)
+function xbNeonActive
+   global gNeonOff
+   return sNeonReady is true and gNeonOff is not true and sNeonOn is not false and sNeonUserOn is not false and sNeonStrength is a number
+end xbNeonActive
+
+function xbMenuGlowStyle
+   global gMenuGlowStyle
+   return gMenuGlowStyle
+end xbMenuGlowStyle
+
+-- the menu font: the menu files ask for Ebrima (bold), then Segoe UI, then Arial; 0 = raylib's own
+function xbMenuFont
+   local tFile, tF, tTex
+   if sMenuFontTried is true then return sMenuFont
+   put true into sMenuFontTried
+   put 0 into sMenuFont
+   repeat for each item tFile in "C:/Windows/Fonts/ebrimabd.ttf,C:/Windows/Fonts/segoeuib.ttf,C:/Windows/Fonts/arialbd.ttf"
+      if there is not a file tFile then next repeat
+      put xt3d_LoadFontEx(tFile, kMenuFontSize, "") into tF
+      if tF is a number and tF > 0 then
+         put xt3d_FontGetTexture(tF) into tTex
+         xt3d_GenTextureMipmaps tTex
+         xt3d_SetTextureFilter tTex, 2          -- trilinear: smooth edges at every size
+         put tF into sMenuFont
+         exit repeat
+      end if
+   end repeat
+   return sMenuFont
+end xbMenuFont
+
+command xbMenuWords pFont, pWords, pX, pY, pSize, pSp, pR, pG, pB, pA
+   if pFont > 0 then
+      xt3d_DrawTextEx pFont, pWords, pX, pY, pSize, pSp, pR, pG, pB, pA
+   else
+      xt3d_DrawText pWords, round(pX), round(pY), round(pSize), pR, pG, pB, pA
+   end if
+end xbMenuWords
+
+-- before the frame: the glow picture for the menu that is up (or nothing)
+command xbMenuGlowPrep
+   local tScene, tErr, tW, tH, tSig
+   if xbMenuGlowStyle() is "hardglowglitchpixel" or sNeonReady is not true or sScreensOn is not true then
+      put empty into sMGlowScene
+      exit xbMenuGlowPrep
+   end if
+   try
+      put empty into tScene
+      if Screens.MenuIsPainted() and Screens.MenuShown() then put Screens.MenuScene() into tScene
+   catch tErr
+      put empty into tScene
+   end try
+   if tScene is empty then
+      put empty into sMGlowScene
+      exit xbMenuGlowPrep
+   end if
+   if tScene is sMGlowScene then exit xbMenuGlowPrep
+   put round(sViewW / kMenuGlowDiv) into tW
+   put round(sViewH / kMenuGlowDiv) into tH
+   if sMGlowA is empty or sMGlowW is not tW or sMGlowH is not tH then
+      xbMenuGlowFree
+      put xt3d_LoadRenderTexture(tW, tH) into sMGlowA
+      put xt3d_RenderTextureGetTexture(sMGlowA) into sMGlowATex
+      put xt3d_LoadRenderTexture(tW, tH) into sMGlowB
+      put xt3d_RenderTextureGetTexture(sMGlowB) into sMGlowBTex
+      xt3d_SetTextureFilter sMGlowATex, 1
+      xt3d_SetTextureFilter sMGlowBTex, 1
+      put tW into sMGlowW
+      put tH into sMGlowH
+   end if
+   -- 1. the glow words, sharp
+   xt3d_BeginTextureMode sMGlowB
+   xt3d_ClearBackground 0, 0, 0, 255
+   put xbMenuGlowWords(tScene, tW / sViewW) into tSig
+   xt3d_EndTextureMode
+   -- 2. across, then down (sigma in the glow picture's pixels)
+   xt3d_BeginTextureMode sMGlowA
+   xt3d_ClearBackground 0, 0, 0, 255
+   xt3d_BeginShaderMode sNeonBlur
+   xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["texel"], 2, 1 / tW, 1 / tH, 0, 0
+   xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["dir"], 2, 1, 0, 0, 0
+   xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["sigma"], 1, tSig, 0, 0, 0
+   xt3d_DrawTexturePro sMGlowBTex, 0,0,tW,-tH, 0,0,tW,tH, 0,0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_EndTextureMode
+   xt3d_BeginTextureMode sMGlowB
+   xt3d_ClearBackground 0, 0, 0, 255
+   xt3d_BeginShaderMode sNeonBlur
+   xt3d_SetShaderValueFloats sNeonBlur, sNeonLocs["dir"], 2, 0, 1, 0, 0
+   xt3d_DrawTexturePro sMGlowATex, 0,0,tW,-tH, 0,0,tW,tH, 0,0, 0, 255,255,255,255
+   xt3d_EndShaderMode
+   xt3d_EndTextureMode
+   put tScene into sMGlowScene
+end xbMenuGlowPrep
+
+-- draws the glow words of the scene's text lines at pK (glow picture pixels a card pixel); answers the blur sigma (the biggest glow's)
+function xbMenuGlowWords pScene, pK
+   local tLine, tR, tGlow, tSize, tAlign, tWords, tFont, tSp, tW, tX, tY, tC, tN, tBig, tL, tT
+   put xbMenuFont() into tFont
+   put the left of image "view" into tL
+   put the top of image "view" into tT
+   put 0 into tBig
+   repeat for each line tLine in pScene
+      set the itemDel to tab
+      if item 1 of tLine is not "text" then next repeat
+      put item 2 of tLine into tR
+      put item 5 of tLine into tGlow
+      put item 6 of tLine into tSize
+      put item 7 of tLine into tAlign
+      put item 8 to -1 of tLine into tWords
+      set the itemDel to comma
+      if tGlow is empty or tWords is empty then next repeat
+      if tSize is not a number then put 16 into tSize
+      put tSize * pK into tSize
+      put tSize * kMenuFontSpacing into tSp
+      if tFont > 0 then
+         put item 1 of xt3d_MeasureTextEx(tFont, tWords, tSize, tSp) into tW
+      else
+         put xt3d_MeasureText(tWords, round(tSize)) into tW
+      end if
+      put (item 1 of tR - tL) * pK into tX
+      if tAlign is "center" then put tX + ((item 3 of tR - item 1 of tR) * pK - tW) / 2 into tX
+      if tAlign is "right" then put (item 3 of tR - tL) * pK - tW into tX
+      put (item 2 of tR - tT) * pK + ((item 4 of tR - item 2 of tR) * pK - tSize) / 2 into tY
+      put word 1 of tGlow into tC
+      put max(0.5, tSize * kMenuGlowFat) into tN
+      xbMenuWords tFont, tWords, tX - tN, tY, tSize, tSp, item 1 of tC, item 2 of tC, item 3 of tC, 255
+      xbMenuWords tFont, tWords, tX + tN, tY, tSize, tSp, item 1 of tC, item 2 of tC, item 3 of tC, 255
+      xbMenuWords tFont, tWords, tX, tY - tN, tSize, tSp, item 1 of tC, item 2 of tC, item 3 of tC, 255
+      xbMenuWords tFont, tWords, tX, tY + tN, tSize, tSp, item 1 of tC, item 2 of tC, item 3 of tC, 255
+      xbMenuWords tFont, tWords, tX, tY, tSize, tSp, item 1 of tC, item 2 of tC, item 3 of tC, 255
+      put max(tBig, word 2 of tGlow) into tBig
+   end repeat
+   set the itemDel to comma
+   return max(1, tBig * kMenuGlowSigma * pK)
+end xbMenuGlowWords
+
+-- inside the frame's texture mode: the blurred glow over the whole view, added
+command xbMenuGlowDraw pK
+   local i
+   if sMGlowBTex is empty then exit xbMenuGlowDraw
+   xt3d_BeginBlendMode 1
+   repeat with i = 1 to kMenuGlowGain
+      xt3d_DrawTexturePro sMGlowBTex, 0,0,sMGlowW,-sMGlowH, 0,0,sViewW * pK,sViewH * pK, 0,0, 0, 255,255,255,255
+   end repeat
+   xt3d_EndBlendMode
+end xbMenuGlowDraw
+
+command xbMenuGlowFree
+   if sMGlowA is not empty then xt3d_UnloadRenderTexture sMGlowA
+   if sMGlowB is not empty then xt3d_UnloadRenderTexture sMGlowB
+   put empty into sMGlowA
+   put empty into sMGlowB
+   put empty into sMGlowATex
+   put empty into sMGlowBTex
+   put empty into sMGlowScene
+   if sMenuFont is a number and sMenuFont > 0 then xt3d_UnloadFont sMenuFont
+   put 0 into sMenuFont
+   put false into sMenuFontTried
+end xbMenuGlowFree
+
+-- the first try (22 Dec 2026), kept on the owner's word as an example: gMenuGlowStyle "hardglowglitchpixel"
+command xbPaintTextHard pWords, pR, pCol, pShadow, pGlow, pSize, pAlign, pL, pT, pK
+   local tW, tX, tY, tN, tSc, tRing, tRad, tDir, tGX, tGY, tA
+   put xt3d_MeasureText(pWords, pSize) into tW
+   put (item 1 of pR - pL) * pK into tX
+   if pAlign is "center" then put tX + ((item 3 of pR - item 1 of pR) * pK - tW) / 2 into tX
+   if pAlign is "right" then put (item 3 of pR - pL) * pK - tW into tX
+   put (item 2 of pR - pT) * pK + ((item 4 of pR - item 2 of pR) * pK - pSize) / 2 into tY
+   if pShadow is not empty then
+      put word 2 of pShadow * pK * 0.7 into tN
+      put word 1 of pShadow into tSc
+      xt3d_DrawText pWords, round(tX + tN), round(tY + tN), pSize, item 1 of tSc, item 2 of tSc, item 3 of tSc, 170
+   end if
+   if pGlow is not empty then
+      put min(word 2 of pGlow * pK * 0.4, pSize * 0.2) into tN
+      put word 1 of pGlow into tSc
       repeat with tRing = 3 down to 1
          put tN * tRing / 3 into tRad
          put 14 + (3 - tRing) * 12 into tA
          repeat with tDir = 0 to 7
             put round(tX + tRad * cos(tDir * pi / 4)) into tGX
             put round(tY + tRad * sin(tDir * pi / 4)) into tGY
-            xt3d_DrawText tWords, tGX, tGY, tSize, item 1 of tSc, item 2 of tSc, item 3 of tSc, tA
+            xt3d_DrawText pWords, tGX, tGY, pSize, item 1 of tSc, item 2 of tSc, item 3 of tSc, tA
          end repeat
       end repeat
    end if
-   xt3d_DrawText tWords, round(tX), round(tY), tSize, item 1 of tCol, item 2 of tCol, item 3 of tCol, item 4 of tCol
-end xbPaintText
+   xt3d_DrawText pWords, round(tX), round(tY), pSize, item 1 of pCol, item 2 of pCol, item 3 of pCol, item 4 of pCol
+end xbPaintTextHard
 
 -- "picture<tab>l,t,r,b<tab>file<tab>a<tab>shadow<tab>glow<tab>playing": a still's texture, or the lit line's GIF a frame at a time
 command xbPaintPicture pLine, pL, pT, pK
@@ -2723,6 +2947,7 @@ end xbGameFill
 command xbDrawGame @pFrame
    local tProj, tFov, tLine, tModel, tXf, tCol, tS, tName, tPts, tPt, tPrev, tL, tT, tK
    local tHide, tFill, tBack, tF
+   xbMenuGlowPrep         -- the menu's soft glow, in its own pictures (no texture mode may be open then)
    put Vibe.Projection() into tProj
    put 2 * atan((the height of image "view" / 2) * (item 2 of tProj) / (item 1 of tProj)) * 180 / pi into tFov
    xt3d_CameraSet sCamera, 0,0,0, 0,0,1, 0,-1,0, tFov, 0

@@ -17,8 +17,7 @@ Engine file checked fresh first (make_vibe_xt3d.py: no change); the DLL in C:\xt
 - **Simple_Test2, demo**: stop on Space: their script sets the label of btn "Next Preset", which the engine deletes (known since
   26 Nov, GAMES_SURVEY.md; the same in every engine). Waits for the owner's word.
 - **DotMazeLean**: once, no answer for ~80 s; afterwards the bench showed its Games list, which only the Games button puts up.
-  Played again three times: ok. Canyon gave no answer once in the first try (then ok four times). **Open, not explained**
-  (ISSUES 0081): was the window in use then (a click, a drag)?
+  Played again three times: ok. Canyon gave no answer once in the first try (then ok four times). The owner: he opened the Games list then (ISSUES 0081 closed).
 
 Speeds are what the bench's own line said (frames a second, script ms a frame), with Claude's runner calling in twice a second:
 a guide, not a benchmark. Slowest: MeadowMarsh 12, DeadDays 13, DotMaze 15, SquadBuggy 15, PhotonBall 18, uDead 18.
@@ -38,9 +37,27 @@ Also seen right after the fix: the GAMES list (Game list button; 25 fps). No gam
 Tests: the whole run_all_tests.sh: 273 of 275, the 2 others ticketed before (0074, 0075). Tickets: ISSUES 0078 (glow), 0079
 (gamebench).
 
+## After the owner's look (22 Dec, morning)
+
+His words: the stalls were him (he opened the Games list); Simple_Test2 / demo stay as they are; take the robot's lines out of
+play_record.txt; greyed lines grey, no glow; his three plays: as expected; the glow "intense and ugly" (pictures in
+docs/looks/hardglowglitchpixel). Done:
+- **The menu font**: a real bold font (Ebrima Bold, then Segoe UI Bold, Arial Bold), smoothed with mipmaps, instead of raylib's
+  8-pixel font blown up nine times (the pixel edges).
+- **The soft glow**: the glow words drawn into their own half-size picture, blurred with the neon's blur.fs, laid over the veil
+  under the black words. The kMenuGlow* constants (bench script, top) set its width and strength.
+- **The neon pass took back**: it adds each colour's light again (x 2.6), so grey words came out white; menu words are drawn
+  that much darker first.
+- **Greyed lines**: plain grey (110) on a dark background, no glow (LIB_SCREENS Screens.Greyed; a light background keeps its faint
+  grey, t96).
+- **The first try kept** as the example look `hardglowglitchpixel` (`global gMenuGlowStyle`), docs/looks/hardglowglitchpixel.
+- **play_record.txt**: 193 robot lines taken out; his 6 lines of that morning kept (GAMES list 4:35, Squad Buggy 4:56, Canyon 5:01,
+  and the 5:04 quit where a test ended his Squad Buggy). The file as it was: logs/xray_window_2026-12-22/play_record_before_removal.txt.
+  The 67 last.state files stay (nothing reads them).
+
 ## Seen, not changed (his word)
 
-- **Greyed menu lines are invisible** (EFFECTS and CONTROLS in a game without them): LIB_SCREENS greys the line colour
+- (done after his look) **Greyed menu lines were invisible** (EFFECTS and CONTROLS in a game without them): LIB_SCREENS greys the line colour
   (`Screens.Greyed`), and grey of black on black is black. The same in the Game Player. A grey glow, or grey letters?
 - raylib's log says `FILEIO: [] Failed to open text file` three times a game: the bench loads its three neon shaders with an
   empty vertex shader name; raylib then uses its own vertex shader. Harmless.
