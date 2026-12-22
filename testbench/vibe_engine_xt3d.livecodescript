@@ -3499,7 +3499,8 @@ end Cull.ModeName
 ##   ["convex"]          true when the mesh is one convex solid (a box, a prism, a ball): then
 ##                       an object is hidden when EACH of its corners is behind SOME face of it
 ## Drawn as always (never tested): meshes with hand-made edge lists (Mesh.Build), open
-## shapes (a plane, a grid, a single face), wire lines (Mesh.AddLine), faces that are not flat.
+## shapes (a plane, a grid, a single face), wire lines (Mesh.AddLine) on no face, faces that are not
+## flat. A wire line lying on a flat convex face of a closed part goes with that face (Mesh.CullLinesOnFaces).
 ######################################################################################
 
 on Mesh.CullBuild pGeo
@@ -3758,6 +3759,10 @@ command Mesh.CullTables @pMesh
       end if
    end repeat
    
+   -- hl-01 (21 Dec 2026): a wire line lying on a flat convex face of a closed part (a window or a
+   -- floor line drawn on a wall) turns with that face: on a wall that looks away it is not drawn.
+   Mesh.CullLinesOnFaces pMesh, tF1, tF2, tCF, tUsable, tConvex, tFaceText, tFaceN, tFNX, tFNY, tFNZ, tFD, tFL, tFaceCount, tEdges, tTol
+
    -- The faces that can hide other objects: a wholly closed mesh only, its 24 biggest convex faces.
    if tAllClosed and tOccList is not empty then
       set the itemDel to comma
@@ -3796,6 +3801,76 @@ command Mesh.CullTables @pMesh
       put tIsConvex into pMesh["convex"]
    end if
 end Mesh.CullTables
+
+## hl-01: the wire lines of a mesh (Mesh.AddLine, or a "lines" list beside the faces) that lie on a
+## flat convex face of one of its closed parts get that face as both their faces (["ef1"] ["ef2"]),
+## so they go with it when it looks away: a house's far windows are not seen through its front.
+## A line has to lie wholly in the face (both ends on its plane, inside its sides); the first such
+## face wins. Lines on no face are drawn as always. Skipped for very big meshes (lines x faces).
+on Mesh.CullLinesOnFaces @pMesh, @pF1, @pF2, @pCF, @pUsable, @pConvex, @pFaceText, @pFaceN, @pNX, @pNY, @pNZ, @pD, @pL, pFaceCount, pEdges, pTol
+   local k, f, a, b, tLoose, tN, tAX, tAY, tAZ, tBX, tBY, tBZ, tIn, i, j, tW, tV, tX, tY, tZ
+   local tSX, tSY, tSZ, tQX, tQY, tQZ, tCrossX, tCrossY, tCrossZ, tSide, c
+   put 0 into tLoose
+   repeat with k = 1 to pEdges
+      if pF1[k] = 0 then add 1 to tLoose
+   end repeat
+   if tLoose = 0 then exit Mesh.CullLinesOnFaces
+   if tLoose * pFaceCount > 60000 then exit Mesh.CullLinesOnFaces
+   repeat with k = 1 to pEdges
+      if pF1[k] <> 0 then next repeat
+      put pMesh["ea"][k] into a
+      put pMesh["eb"][k] into b
+      put pMesh["vx"][a] into tAX
+      put pMesh["vy"][a] into tAY
+      put pMesh["vz"][a] into tAZ
+      put pMesh["vx"][b] into tBX
+      put pMesh["vy"][b] into tBY
+      put pMesh["vz"][b] into tBZ
+      repeat with f = 1 to pFaceCount
+         if pCF[f] is not a number or pCF[f] < 1 then next repeat
+         if not pConvex[f] then next repeat
+         -- both ends on the face's plane
+         if abs(pNX[f]*tAX + pNY[f]*tAY + pNZ[f]*tAZ - pD[f]) > pTol * pL[f] then next repeat
+         if abs(pNX[f]*tBX + pNY[f]*tBY + pNZ[f]*tBZ - pD[f]) > pTol * pL[f] then next repeat
+         -- both ends inside every side (the side's edge crossed with the point: along the normal)
+         put pFaceN[f] into tN
+         put true into tIn
+         repeat with i = 1 to tN
+            put word i of pFaceText[f] into tV
+            put word (i mod tN) + 1 of pFaceText[f] into tW
+            put pMesh["vx"][tW] - pMesh["vx"][tV] into tSX
+            put pMesh["vy"][tW] - pMesh["vy"][tV] into tSY
+            put pMesh["vz"][tW] - pMesh["vz"][tV] into tSZ
+            repeat with j = 1 to 2
+               if j = 1 then
+                  put tAX - pMesh["vx"][tV] into tQX
+                  put tAY - pMesh["vy"][tV] into tQY
+                  put tAZ - pMesh["vz"][tV] into tQZ
+               else
+                  put tBX - pMesh["vx"][tV] into tQX
+                  put tBY - pMesh["vy"][tV] into tQY
+                  put tBZ - pMesh["vz"][tV] into tQZ
+               end if
+               put tSY*tQZ - tSZ*tQY into tCrossX
+               put tSZ*tQX - tSX*tQZ into tCrossY
+               put tSX*tQY - tSY*tQX into tCrossZ
+               put (tCrossX*pNX[f] + tCrossY*pNY[f] + tCrossZ*pNZ[f]) / pL[f] into tSide
+               if tSide < -pTol * sqrt(tSX*tSX + tSY*tSY + tSZ*tSZ) then
+                  put false into tIn
+                  exit repeat
+               end if
+            end repeat
+            if not tIn then exit repeat
+         end repeat
+         if not tIn then next repeat
+         put pCF[f] into c
+         put c into pMesh["ef1"][k]
+         put c into pMesh["ef2"][k]
+         put pMesh["cc"][c] into pMesh["ec"][k]
+         exit repeat
+      end repeat
+   end repeat
+end Mesh.CullLinesOnFaces
 
 ## gCullMode 2, once per frame (the first RenderMeshInto after Render.BeginFrame asks for it):
 ## which objects are wholly hidden. A corner of an object is behind a face of a solid (closed)
