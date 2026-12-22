@@ -159,6 +159,21 @@ static void xt_drop_Font(int h)
     if (h != xt_font_default) xt_free_Font(h);
 }
 
+/* a font to read letters from: the default font when this one has none (its file was missing, a bad handle) */
+static Font xt_glyph_Font(int h)
+{
+    Font *f = xt_live_Font(h);
+    return (f->glyphs && f->recs && f->glyphCount > 0) ? *f : GetFontDefault();
+}
+
+/* text as a picture is at least a pixel wide and high (raylib crashes scaling a picture to nothing) */
+static bool xt_text_fits(Font font, const char *text, float size, float spacing)
+{
+    if (!text || !text[0] || !(size >= 1.0f) || font.baseSize <= 0) return false;
+    int width = (int)MeasureTextEx(font, text, (float)font.baseSize, spacing).x;
+    return (int)(width*(size/(float)font.baseSize)) >= 1;
+}
+
 #define xt_Font(h)      xt_live_Font(h)
 #define xt_free_Font(h) xt_drop_Font(h)
 

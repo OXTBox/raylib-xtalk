@@ -146,7 +146,9 @@ on xtExDraw
    else
       -- the atlas, as big as fits the screen
       put xt3d_TextureInfo(sFontTex) into tInfo
-      if item 2 of tInfo / item 3 of tInfo >= 800 / 450 then
+      if item 2 of tInfo * item 3 of tInfo = 0 then
+         put 1 into tScale   -- the font is not there
+      else if item 2 of tInfo / item 3 of tInfo >= 800 / 450 then
          put 800 / item 2 of tInfo into tScale
       else
          put 450 / item 3 of tInfo into tScale

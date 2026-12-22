@@ -134,6 +134,7 @@ on xtExSetup
    put sBox into tB
    xtExReadModel
    put min(abs(item 4 of tB - item 1 of tB), abs(item 5 of tB - item 2 of tB), abs(item 6 of tB - item 3 of tB)) into tSize
+   if tSize = 0 then put 1 into tSize   -- the model is not there: keep the camera off its target
    put xt3d_CameraCreate(0, item 5 of tB * 1.2, tSize * 3, (item 1 of tB + item 4 of tB) / 2, (item 2 of tB + item 5 of tB) / 2, \
          (item 3 of tB + item 6 of tB) / 2, 0, 1.6, 0, 45, 0) into sCamera
    put tSize * 0.25 into sDecalSize

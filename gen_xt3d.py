@@ -99,6 +99,17 @@ def parse(header):
         funcs.append(dict(name=name,ret=re.sub(r'\s+',' ',ret),params=plist,doc=doc,module=module))
     return funcs
 
+# These read the font's letters without asking if there are any: a font whose file was missing crashed LiveCode
+# (ISSUES 0084). They get raylib's default font then, as raylib's own DrawTextEx does.
+FONT_NEEDS_GLYPHS = {'ImageTextEx','ImageDrawTextEx','ImageDrawTextPro','DrawTextCodepoint','GetGlyphAtlasRec'}
+
+# Text drawn as a picture: text that comes out less than a pixel wide or high (empty, size 0) made raylib scale a
+# picture to nothing and crash (ISSUES 0084). Nothing is drawn then (a picture call answers 0).
+TEXT_AS_IMAGE = {'ImageText':'xt_text_fits(GetFontDefault(), text, fontSize < 10 ? 10 : fontSize, 0)',
+                 'ImageDrawText':'xt_text_fits(GetFontDefault(), text, fontSize < 10 ? 10 : fontSize, 0)',
+                 'ImageTextEx':'xt_text_fits(xt_glyph_Font(font), text, fontSize, spacing)',
+                 'ImageDrawTextEx':'xt_text_fits(xt_glyph_Font(font), text, fontSize, spacing)'}
+
 def flatten(f):
     """returns (cparams[(name,code)], call_args[str], after[str], retcode, retexpr builder) or raises"""
     if f['name'] in SKIP_NAMES: raise ValueError(SKIP_NAMES[f['name']])
@@ -121,6 +132,7 @@ def flatten(f):
             names=[n+'_'+x for x in ('x','y','width','height','left','top','right','bottom','layout')]
             cp += [(x,'f') for x in names[:4]]+[(x,'i') for x in names[4:]]
             args.append('(NPatchInfo){{%s,%s,%s,%s},%s,%s,%s,%s,%s}'%tuple(names))
+        elif base=='Font' and f['name'] in FONT_NEEDS_GLYPHS: cp.append((n,'h')); args.append('xt_glyph_Font(%s)'%n)
         elif base in RES: cp.append((n,'h')); args.append('*xt_%s(%s)'%(RES[base],n))
         elif base.endswith(' *') and base[:-2] in RES and not t.startswith('const'):
             cp.append((n,'h')); args.append('xt_%s(%s)'%(RES[base[:-2]],n))
@@ -149,6 +161,7 @@ def flatten(f):
     if after:
         if rc!='v': raise ValueError('unload with return')
         body=body+' '+' '.join(after)
+    if f['name'] in TEXT_AS_IMAGE: body='if (!%s) { return%s; } %s'%(TEXT_AS_IMAGE[f['name']],'' if rc=='v' else ' 0',body)
     if needs_window(f):
         # no window: do nothing. An Unload still releases the handle number.
         idle={'v':'','s':'xt_set("%s", "")','p':'NULL','b':'false'}.get(rc,'0')

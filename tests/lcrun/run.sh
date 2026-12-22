@@ -10,8 +10,8 @@ cp "$dll" xt3d.dll && cp "$bridge/xt3d.lcb" . && cp "$here/default_font_and_wait
 W="$(wslpath -w "$work")"; L="$(wslpath -w "$tc/modules/lci")"; bad=0
 "$tc/lc-compile.exe" --modulepath "$W" --modulepath "$L" --interface org.xtalk.raylibxtalk.lci --output xt3d.lcm xt3d.lcb || exit 2
 "$tc/lc-compile.exe" --modulepath "$W" --modulepath "$L" --interface t.lci --output t.lcm t.lcb || exit 2
-for h in runFont runWait; do
-   out="$(timeout 20 "$tc/lc-run.exe" -l xt3d.lcm -H $h t.lcm </dev/null 2>&1 | tr -d '\r' | grep -E '^(ok|FAIL|done|waiting|.*[Ee]rror)')"
+for h in runFont runNoLetters runNoText runWait; do
+   out="$(timeout 20 "$tc/lc-run.exe" -l xt3d.lcm -H $h t.lcm </dev/null 2>&1 | tr -d '\r' | grep -E '^(ok|FAIL|font:|done|waiting|trying|.*[Ee]rror)')"
    echo "$out"
    grep -q '^done' <<<"$out" || { echo "FAIL $h did not finish (hung or stopped)"; bad=1; }
    grep -q '^FAIL' <<<"$out" && bad=1
