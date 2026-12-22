@@ -2010,6 +2010,8 @@ end Player.ConsoleTyping
 
 -- the menu screen, painted inside the render pass (BeginTextureMode on sBig, before the shrink); card points to texture pixels:
 -- (x - pL) * pK. Draws nothing when no menu is up or the game draws its own (Screens.MenuIsPainted false)
+local sPaintErr                -- tg-03: the last error of a painted menu (xbPaintError)
+
 command xbPaintMenu pL, pT, pK
    local tScene, tErr
    put false into sMenuPaintedNow
@@ -2030,8 +2032,17 @@ command xbPaintMenu pL, pT, pK
       exit xbPaintMenu
    end try
    put true into sMenuPaintedNow
-   xbPaintScene tScene, pL, pT, pK
+   -- tg-03: an error here must not skip the frame's EndTextureMode; the last one is kept (xbPaintError())
+   try
+      xbPaintScene tScene, pL, pT, pK
+   catch tErr
+      put tErr into sPaintErr
+   end try
 end xbPaintMenu
+
+function xbPaintError
+   return sPaintErr
+end xbPaintError
 
 command xbPaintScene pScene, pL, pT, pK
    local tLine, tKind, tR, tCol
@@ -2189,11 +2200,12 @@ end xbStrokes
 
 -- "text<tab>l,t,r,b<tab>r,g,b,a<tab>shadow<tab>glow<tab>size<tab>align<tab>words": raylib's own letters (a menu of a font)
 command xbPaintText pLine, pL, pT, pK
-   local tR, tCol, tShadow, tSize, tAlign, tWords, tX, tY, tW, tN, tSc
+   local tR, tCol, tShadow, tSize, tAlign, tWords, tX, tY, tW, tN, tSc, tGlow, tRing, tRad, tDir, tGX, tGY, tA
    set the itemDel to tab
    put item 2 of pLine into tR
    put item 3 of pLine into tCol
    put item 4 of pLine into tShadow
+   put item 5 of pLine into tGlow
    put item 6 of pLine into tSize
    put item 7 of pLine into tAlign
    put item 8 to -1 of pLine into tWords
@@ -2209,6 +2221,22 @@ command xbPaintText pLine, pL, pT, pK
       put word 2 of tShadow * pK * 0.7 into tN
       put word 1 of tShadow into tSc
       xt3d_DrawText tWords, round(tX + tN), round(tY + tN), tSize, item 1 of tSc, item 2 of tSc, item 3 of tSc, 170
+   end if
+   -- tg-03 (22 Dec 2026): the glow (item 5, "r,g,b size"). The keepsake look draws black letters BY their glow; without it
+   -- every line but the lit one was black on black in xRay. Rings of soft copies of the words round them, fading outwards.
+   if tGlow is not empty then
+      -- no wider than a fifth of the letters' height (a size-15 glow round size-16 words was one blob)
+      put min(word 2 of tGlow * pK * 0.4, tSize * 0.2) into tN
+      put word 1 of tGlow into tSc
+      repeat with tRing = 3 down to 1
+         put tN * tRing / 3 into tRad
+         put 14 + (3 - tRing) * 12 into tA
+         repeat with tDir = 0 to 7
+            put round(tX + tRad * cos(tDir * pi / 4)) into tGX
+            put round(tY + tRad * sin(tDir * pi / 4)) into tGY
+            xt3d_DrawText tWords, tGX, tGY, tSize, item 1 of tSc, item 2 of tSc, item 3 of tSc, tA
+         end repeat
+      end repeat
    end if
    xt3d_DrawText tWords, round(tX), round(tY), tSize, item 1 of tCol, item 2 of tCol, item 3 of tCol, item 4 of tCol
 end xbPaintText
