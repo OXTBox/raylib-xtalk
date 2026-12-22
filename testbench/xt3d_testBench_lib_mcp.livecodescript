@@ -104,6 +104,8 @@ local sViewOnly
 local sLoadOn      -- true when LIB_LOADING_SCREEN's lib_loading is in use (xbLoadingStart)
 local sScreensOn   -- true when LIB_SCREENS' lib_screens is in use (xbScreensLoad): Escape shows the pause screen
 local sPauseFile, sPauseScene   -- s1-16: the pause screen is a menu file painted by raylib; the scene last painted
+local sTitle, sTitleDue, sTitleSkip   -- s1-02: "main" / "start" while the title card shows; show it when the loading screen
+                                      -- is gone; a Restart (not a game picked) never opens on it
 local sGameFile    -- the game script file playing (the ... menu's Restart)
 -- the GAMES list in xRay (LIB_SCREENS tube s1-12): sListFile its card script; sListBack true while a game picked from it
 -- plays (it ends: the list again). sMenuTex[file] a still's texture; sMenuGif the lit line's GIF: ["file"] ["image"]
@@ -553,6 +555,7 @@ on rawKeyDown pKey
       if pKey is 65307 then
          -- s1-16: the pause screen from a file: Escape first goes back a page or out of "Are you sure?"
          if xbPauseKey(pKey) then exit rawKeyDown
+         if sTitle is not empty then exit rawKeyDown       -- s1-02: Escape on the title card does nothing
          xbTogglePause
          exit rawKeyDown
       end if
@@ -1410,6 +1413,9 @@ command xbPlayFile pFile, pName
    xbLoadingStart tScript, pName
    xbScreensLoad
    xbOverlayUp
+   -- s1-02: a game with its own title card opens on it (picked, not restarted)
+   put sTitleSkip is not true and xbOwnTitle() into sTitleDue
+   put false into sTitleSkip
    xbMenuBuild
    xbApplyVolumes
    xbApplyGlow
@@ -1526,6 +1532,11 @@ command xbGameTickBody
       put Vibe.Frame() into tFrame
       put the milliseconds into tT2
       xbDrawGame tFrame
+      -- s1-02: the game's own title card over its first picture, once the loading screen is gone
+      if sTitleDue is true and not xbLoadingBusy() then
+         put false into sTitleDue
+         xbTitleUp "start"
+      end if
       add tT1 - tT0 to sGameStepMS
       add tT2 - tT1 to sGameSceneMS
       add the milliseconds - tT2 to sGameDrawMS
@@ -1580,6 +1591,11 @@ command xbTogglePause
    global bPaused
    local tErr
    if sGameOn is not true then exit xbTogglePause
+   -- s1-02: on the title card going on is PLAY (the ... menu's Resume)
+   if sTitle is not empty and bPaused is true then
+      xbTitlePlay
+      exit xbTogglePause
+   end if
    if bPaused is true then
       put false into bPaused
       xbScreensDown
@@ -1618,6 +1634,7 @@ end xbTogglePause
 command xbScreensDown
    local tErr
    if sScreensOn is not true then exit xbScreensDown
+   put empty into sTitle
    try
       if sPauseFile is true then
          put false into sPauseFile
@@ -1741,12 +1758,128 @@ on xbPauseDo pLine, pId, pDo, pName
       case "restart"
          xbMenuPick "Restart"
          break
+      case "main"
+         -- s1-02: the title card; none found: the pause screen again, and why
+         xbTitleUp "main"
+         if the result is not empty then
+            put the result into field "info"
+            get xbPauseFromFile()
+         end if
+         break
+      case "play"
+         if sTitle is not empty then xbTitlePlay
+         break
       default
          if pDo is empty then put pId into pDo
          put "The bench has no answer to" && quote & pDo & quote & return & "(Escape goes on)" into field "info"
          xbPauseDraw
    end switch
 end xbPauseDo
+
+-------------------------------------------------------------------- the title card (LIB_SCREENS s1-02, 21 Dec 2026)
+-- As in the Game Player: MAIN on the pause screen stops the game (it stays paused) and shows Screens.MenuFile("title", the game)
+-- over the last picture, painted; PLAY starts the game over. A game with its own <Game>_title.txt opens on it when picked: PLAY
+-- lets it begin. Its title "*" is the game's name. the result: empty, or why there is no title card
+
+command xbTitleUp pFrom
+   global bPaused
+   local tMenu, tErr
+   if sGameOn is not true then return "No game plays"
+   xbScreensLoad
+   if sScreensOn is not true then return "No title card here (no LIB_SCREENS)"
+   if bPaused is not true then
+      put true into bPaused
+      try
+         Audio.PauseMusic
+      catch tErr
+      end try
+      dispatch "Game.OnPause" to this card
+   end if
+   xbScreensDown
+   put xbTitleMenu() into tMenu
+   if tMenu is not an array then return "No title card for this game"
+   try
+      if Screens.MenuShown() then return "No title card over this game's own menu"
+      Screens.Host the long id of this card, the long id of me, "xbScreenPick", the rect of image "view"
+      Screens.MenuPainted true
+      Screens.MenuOwnMouse false
+      Screens.MenuHost the long id of me, "xbPauseDo", "xbPauseHas"
+      Screens.ClearMenu the long id of this card
+      Screens.BuildMenu tMenu, the long id of this card, the rect of image "view", "0,0,0"
+   catch tErr
+      return "No title card:" && line 1 of tErr
+   end try
+   put true into sPauseFile
+   put empty into sPauseScene
+   put pFrom into sTitle
+   if there is a graphic "xbMenuDots" then set the layer of graphic "xbMenuDots" to top
+   xbPauseDraw
+   return empty
+end xbTitleUp
+
+-- PLAY: after MAIN the game starts over (as Restart); at the start the game begins
+command xbTitlePlay
+   global bPaused
+   local tFrom
+   put sTitle into tFrom
+   put empty into sTitle
+   if tFrom is "start" then
+      xbScreensDown
+      if bPaused is true then xbTogglePause
+      exit xbTitlePlay
+   end if
+   put true into sTitleSkip
+   xbMenuPick "Restart"
+end xbTitlePlay
+
+function xbTitleShown
+   return sTitle is not empty
+end xbTitleShown
+
+-- the title card's menu file, read, its "*" the game's name; empty: none
+function xbTitleMenu
+   local tFile, tMenu, tTitle, tErr
+   try
+      put Screens.MenuFile("title", sGameName) into tFile
+      if tFile is empty then return empty
+      put Screens.LoadMenu(tFile) into tMenu
+   catch tErr
+      return empty
+   end try
+   if tMenu["error"] is not empty then return empty
+   put tMenu["title"] into tTitle
+   if word 1 of tTitle is "*" then
+      put xbTitleWords(sGameName) into word 1 of tTitle
+      put tTitle into tMenu["title"]
+   end if
+   return tMenu
+end xbTitleMenu
+
+-- the game has a title card of its own (<Game>_title.txt, not every game's)
+function xbOwnTitle
+   local tFile, tErr
+   if sScreensOn is not true or sGameName is empty then return false
+   try
+      put Screens.MenuFile("title", sGameName) into tFile
+   catch tErr
+      return false
+   end try
+   return tFile ends with ("/" & sGameName & "_title.txt")
+end xbOwnTitle
+
+-- "DeadDays" -> "Dead Days", "ConeProbe3D" -> "Cone Probe 3D" (as the Game Player and the GAMES list)
+function xbTitleWords pKey
+   local tOut, tC, tPrev, i
+   replace "_" with space in pKey
+   put 32 into tPrev
+   repeat with i = 1 to the number of chars of pKey
+      put charToNum(char i of pKey) into tC
+      if (tC >= 65 and tC <= 90 and tPrev >= 97 and tPrev <= 122) or (tC >= 48 and tC <= 57 and (tPrev < 48 or tPrev > 57) and tPrev is not 32) then put space after tOut
+      put char i of pKey after tOut
+      put tC into tPrev
+   end repeat
+   return tOut
+end xbTitleWords
 
 function xbPauseHas pNeed
    -- xr-01 (owner, 16 Dec: "a house looks like a house and not a transparent box"): the Screen page's Hiding line is live here

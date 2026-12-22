@@ -1,0 +1,72 @@
+-- LIB_SCREENS s1-02 in the Games bench (21 Dec 2026): MAIN on the painted pause screen shows the title card (the game's name, PLAY),
+-- Escape does nothing there, PLAY goes on as Restart; a game's own <Game>_title.txt is found (it opens on it when picked). Here there
+-- is no raylib and no game: only the plan is checked. Run:
+--   cd ~/projects/OXT-BEYOND/tests && python3 -I oxt_headless.py --engine both ~/projects/xt3D_Raylib_Livecode_Bridge/tests/title_card_bench_headless.txt
+local tT, tB, tC, tErr, tScene, tOut
+global bPaused
+put false into bPaused
+put $HOME & "/projects/xt3D_Raylib_Livecode_Bridge/testbench/" into tT
+put $HOME & "/projects/LIB_SCREENS/tests/_out_t122_bench" into tOut
+start using stack (tT & "vibe_engine_xt3d.livecodescript")
+create invisible stack "BenchTitle"
+set the fileName of stack "BenchTitle" to tT & "x.livecode"
+-- the script's own locals, for a test with no game: "a game plays", its name
+set the script of stack "BenchTitle" to textDecode(url ("binfile:" & tT & "xt3d_testBench_lib_mcp.livecodescript"), "UTF-8") & cr & "on T.Plays pOn, pName" & cr & "put pOn into sGameOn" & cr & "put pName into sGameName" & cr & "end T.Plays"
+put ck("the bench compiles", the result, empty) & return after tLog
+put the long id of stack "BenchTitle" into tB
+set the defaultStack to "BenchTitle"
+set the width of stack "BenchTitle" to 990
+set the height of stack "BenchTitle" to 670
+try
+   dispatch "xbBuildControls" to card 1 of stack "BenchTitle"
+   put the long id of card 1 of stack "BenchTitle" into tC
+   dispatch "xbScreensLoad" to tB
+   Screens.MenuDataRoots $HOME & "/projects/LIB_SCREENS/Data"
+   dispatch "xbTitleUp" to tB with "main"
+   put ck("no game: no title card", the result, "No game plays") & return after tLog
+   dispatch "T.Plays" to tB with true, "TitleTest"
+   put true into bPaused
+   dispatch function "xbPauseFromFile" to tB
+   put ck("the pause screen has MAIN above EXIT", T.Lines(), "RESUME,SCREEN,EFFECTS,SOUND,CONTROLS,MAIN,EXIT") & return after tLog
+   dispatch "xbPauseDo" to tB with 6, "main", "main", empty
+   put Screens.MenuScene() into tScene
+   put ck("MAIN: the title card, painted, still paused", value("xbTitleShown()", tB) & "/" & T.Lines() & "/" & Screens.MenuIsPainted() & "/" & bPaused, "true/PLAY/true/true") & return after tLog
+   put ck("the game's name over PLAY", (tScene contains (tab & "Title Test")) & (tScene contains (tab & "PLAY")), "truetrue") & return after tLog
+   dispatch "rawKeyDown" to tC with 65307
+   put ck("Escape does nothing there", value("xbTitleShown()", tB) & "/" & bPaused, "true/true") & return after tLog
+   dispatch "xbPauseDo" to tB with 1, "play", "play", empty
+   put ck("PLAY: going (Restart), the card gone", value("xbTitleShown()", tB) & "/" & bPaused & "/" & Screens.MenuShown(), "false/false/false") & return after tLog
+   ---------------------------------------------------------------- at the start of a game with its own
+   put ck("every game's is not its own", value("xbOwnTitle()", tB), false) & return after tLog
+   if there is not a folder tOut then create folder tOut
+   if there is not a folder (tOut & "/GUI") then create folder (tOut & "/GUI")
+   if there is not a folder (tOut & "/GUI/Menus") then create folder (tOut & "/GUI/Menus")
+   put "screen 1" & cr & "letters  font" & cr & "title  *" & cr & "item  go  START  do: play" into url ("file:" & tOut & "/GUI/Menus/OwnTitle_title.txt")
+   Screens.MenuDataRoots tOut & cr & $HOME & "/projects/LIB_SCREENS/Data"
+   dispatch "T.Plays" to tB with true, "OwnTitle"
+   put ck("its own is found", value("xbOwnTitle()", tB), true) & return after tLog
+   dispatch "xbTitleUp" to tB with "start"
+   put ck("it shows, paused", value("xbTitleShown()", tB) & "/" & T.Lines() & "/" & bPaused, "true/START/true") & return after tLog
+   dispatch "xbPauseDo" to tB with 1, "go", "play", empty
+   put ck("START: the game begins", value("xbTitleShown()", tB) & "/" & bPaused & "/" & Screens.MenuShown(), "false/false/false") & return after tLog
+   delete file (tOut & "/GUI/Menus/OwnTitle_title.txt")
+   ---------------------------------------------------------------- no title file anywhere
+   Screens.MenuDataRoots $HOME & "/projects/LIB_SCREENS/tests/_out_none"
+   put true into bPaused
+   dispatch "xbPauseDo" to tB with 6, "main", "main", empty
+   put ck("no file: said, no title card", (field "info" of tC contains "No title card") & "/" & value("xbTitleShown()", tB), "true/false") & return after tLog
+   put false into bPaused
+   dispatch "xbScreensDown" to tB
+   dispatch "T.Plays" to tB with false, empty
+catch tErr
+   put "FAIL threw: " & line 1 to 6 of tErr & return after tLog
+end try
+delete stack "BenchTitle"
+return tLog
+--HANDLERS--
+function T.Lines
+   local tOut
+   put Screens.MenuPageLines() into tOut
+   replace return with comma in tOut
+   return tOut
+end T.Lines
