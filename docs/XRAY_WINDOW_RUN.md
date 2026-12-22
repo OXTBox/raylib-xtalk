@@ -7,7 +7,8 @@ The first run of all 67 Vibecode3D games in the **real xRay**: LiveCode 9.6.3 st
 Runner: `tools/xray_games_window.py` (resumable; one JSON line a game in ~/projects/logs/xray_window_2026-12-22/games.jsonl;
 pictures of the bench stack only, never the screen, in ~/projects/logs/xray_window_2026-12-22/shots). Per game: gNoMouse on,
 xbPlayGame, about 10 s of the games survey's keys (the game's own `<Prefix>.TestKeys` when it has one, rawKeyDown for each
-press, also for the 9 games with no TestKeys), a picture, the pause screen (pictured), resumed, stopped.
+press, also for the 9 games with no TestKeys), a picture, the pause screen (pictured), resumed, stopped. The pause pictures of the full run are from BEFORE the glow fix
+(shots/before_fix: only RESUME shows).
 Engine file checked fresh first (make_vibe_xt3d.py: no change); the DLL in C:\xt3d\extension matches xt3d.lcb.
 
 ## The answer
@@ -15,9 +16,9 @@ Engine file checked fresh first (make_vibe_xt3d.py: no change); the DLL in C:\xt
 **64 of 67 play** in the real xRay with no error. The other 3:
 - **Simple_Test2, demo**: stop on Space: their script sets the label of btn "Next Preset", which the engine deletes (known since
   26 Nov, GAMES_SURVEY.md; the same in every engine). Waits for the owner's word.
-- **DotMazeLean**: once, no answer for ~80 s; afterwards the bench showed its Games list, which only the Games button puts up, so
-  the window was most likely in use at that moment. Played again three times: ok. Canyon did the same once in the first try
-  (then ok four times). Not a game fault as far as can be seen.
+- **DotMazeLean**: once, no answer for ~80 s; afterwards the bench showed its Games list, which only the Games button puts up.
+  Played again three times: ok. Canyon gave no answer once in the first try (then ok four times). **Open, not explained**
+  (ISSUES 0081): was the window in use then (a click, a drag)?
 
 Speeds are what the bench's own line said (frames a second, script ms a frame), with Claude's runner calling in twice a second:
 a guide, not a benchmark. Slowest: MeadowMarsh 12, DeadDays 13, DotMaze 15, SquadBuggy 15, PhotonBall 18, uDead 18.
@@ -33,7 +34,9 @@ a guide, not a benchmark. Slowest: MeadowMarsh 12, DeadDays 13, DotMaze 15, Squa
 3. **`tools/gamebench` never starts a second bench.** A bench busy for a while did not answer a ping, and gamebench then
    deleted its token and started another copy (two windows on his screen, the first unreachable). Now it says so and stops.
 
-Tests: run_all_tests.sh --only xt3D_Raylib (9 of 9) and --only t122 (title card, LiveCode + Python engine, 2 of 2).
+Also seen right after the fix: the GAMES list (Game list button; 25 fps). No game has an overlay file yet.
+Tests: the whole run_all_tests.sh: 273 of 275, the 2 others ticketed before (0074, 0075). Tickets: ISSUES 0078 (glow), 0079
+(gamebench).
 
 ## Seen, not changed (his word)
 
@@ -42,6 +45,8 @@ Tests: run_all_tests.sh --only xt3D_Raylib (9 of 9) and --only t122 (title card,
 - raylib's log says `FILEIO: [] Failed to open text file` three times a game: the bench loads its three neon shaders with an
   empty vertex shader name; raylib then uses its own vertex shader. Harmless.
 - uDead's menu has 10 lines: EXIT sits below the view (the menu scrolls).
+- **The robot plays wrote to his real Documents** (ISSUES 0082): 171 lines in My Games/Vibecode3D/play_record.txt (2026-12-22,
+  3-4 AM, xRay) and a new last.state for all 67 games (nothing reads last.state yet). Nothing removed: his word.
 
 ## Every game
 
@@ -124,5 +129,5 @@ What you should see:
 - **Escape**: the pause screen over the game: PAUSED in white-blue glow, black words in green glow, the lit one lighter;
   Up / Down / Return pick; Deep Dive has PREFERENCES as its second line;
 - **MAIN**: the title card: the game's name in blue-grey glow and PLAY; PLAY starts the game over;
-- **EXIT** asks "Are you sure?" first; the Games list comes back.
+- **EXIT** asks "Are you sure?" first; the game ends (a game picked from **Game list** goes back to that list).
 Close the bench with its small status window. Notes in the game (F2) land in GAME_NOTES.txt as always.

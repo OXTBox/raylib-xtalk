@@ -45,6 +45,8 @@ def gb(*args, timeout=25):
         p = subprocess.run([GB] + list(args), capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         raise Hang(' '.join(args)[:120])
+    if p.returncode == 3:      # gamebench: a bench runs but does not answer; it will not start a second one
+        raise Hang('gamebench: ' + p.stderr.strip()[:100])
     return (p.stdout + p.stderr).strip()
 
 
