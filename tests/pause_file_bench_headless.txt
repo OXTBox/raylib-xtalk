@@ -45,7 +45,7 @@ return tLog
 --HANDLERS--
 function T.Hover pB, pC
    local tR
-   put the rect of graphic "ScreensMenuBox_1" of group "ScreensMenu" of pC into tR
+   put the rect of button "ScreensMenu_1" of group "ScreensMenu" of pC into tR     -- 21 Dec: the keepsake look has no box behind a line
    dispatch "xbPauseHover" to pB with (item 1 of tR + item 3 of tR) div 2, (item 2 of tR + item 4 of tR) div 2
    return empty
 end T.Hover
