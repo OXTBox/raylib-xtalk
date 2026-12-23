@@ -3,7 +3,7 @@
 Last updated 22 December 2026 (raylib 6.2, bridge 0.1.0 + everything since; Windows 64-bit).
 
 **In one line:** all of raylib's 227 official examples and 65 of our 67 games run through the bridge. The four crash and
-freeze fixes of 22 December are in the source, but not in an installed `xt3d.dll` until `build.bat` is run again.
+freeze fixes of 22 December are in the DLL the owner built that afternoon; the 0.1.0 download does not have them.
 
 ## What "works" means here
 
@@ -21,7 +21,7 @@ Each line below says how it is known. From strongest to weakest:
 | What | How it is known |
 |---|---|
 | 564 of the 692 functions in `raylib.h` and the wrapped part of `rlgl.h`, plus 154 helpers (718 exports) | counted by `gen_xt3d.py`; `xt3d_raylib_manifest.json` gives the reason for each of the 128 left out |
-| `build.bat` finds Visual Studio 2022, compiles, installs | owner (2 Dec), test build 22 Dec |
+| `build.bat` finds Visual Studio 2022, compiles, installs | owner (22 Dec) |
 | Loads in the Extension Builder; numbers, booleans, text and bytes cross both ways | owner |
 | raylib's own window beside the IDE; closing and opening it again | owner |
 | Drawing hidden and copying each frame into an image on a card, controls on top | owner (the test bench), window (the games bench) |
@@ -47,9 +47,9 @@ Each line below says how it is known. From strongest to weakest:
   They stay as they are, on the owner's word.
 - **owner**, 22 Dec: three games, "as expected". The softer menu glow made after that he has not seen yet.
 
-## Fixed 22 December, in the source, waiting for a rebuild
+## Fixed 22 December
 
-`xt3d.lcb` did not change: only the DLL is new. Each was seen to fail with the DLL of 2 December and to pass with a test build (dll).
+Each was seen to fail with the DLL of 2 December and to pass with the one the owner built on the 22nd (dll).
 
 | Ticket | Before | Now |
 |---|---|---|
