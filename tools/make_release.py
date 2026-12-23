@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """make_release.py: build the raylib-xtalk release zip (Windows 64-bit) from an explicit list of files.
 
-    python3 -I tools/make_release.py            -> dist/raylib-xtalk-<version>-win64.zip
+    python3 -I tools/make_release.py [WORK]     -> dist/raylib-xtalk-<version>-win64.zip
+    WORK: build.bat's work folder (default /mnt/c/xt3d); first build.bat, then tools/make_lce.py WORK
 
 What goes in (nothing else: the repository also holds the owner's bench stacks and working notes):
   extension/org.xtalk.raylibxtalk.<version>.lce    one-file install (Tools > Extension Manager), from C:\\xt3d\\extension
@@ -29,16 +30,20 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 NAME = f"raylib-xtalk-{VERSION}"
-C_EXT = Path("/mnt/c/xt3d/extension")
-C_DLL = Path("/mnt/c/xt3d/xt3d.dll")
+WORK = Path(sys.argv[1] if len(sys.argv) > 1 else "/mnt/c/xt3d")   # build.bat's work folder
+C_EXT = WORK / "extension"
+C_DLL = WORK / "xt3d.dll"
 LCE = C_EXT / f"org.xtalk.raylibxtalk.{VERSION}.lce"
 RAYLIB_LICENSE = ROOT / "raylib-6.2_win64_msvc16" / "LICENSE"
 # a packaged text file must not contain these (the owner's machine and our own conventions)
 LEAKS = re.compile(r"igame3d|wsl|/home/|C:\\xt3d|FOR OWNER", re.I)
 # ... except these exact pieces of code, which name our own folder layout only as a fallback
-ALLOWED = ("LIB_BIN/raylib/6.5-dev-master/examples", "when the file sits on \\\\wsl$\\...")
+ALLOWED = ("LIB_BIN/raylib/6.5-dev-master/examples", "when the file sits on \\\\wsl$\\...",
+           # comments in three examples about files on a WSL share
+           "the same file, except on \\\\wsl$ where", "(the raylib DLL may not open \\\\wsl$ paths)",
+           "it works on \\\\wsl$ too", "(xtExResource copies \\\\wsl$ files to the temporary folder)")
 # the browser's "Run in Python" works only beside the authors' WSL folder (greyed out elsewhere): its code may say wsl
 BROWSER_ALLOWED = re.compile(r"wsl|/home/", re.I)
 # packaged copies only: the owner's install path in messages and headers -> the release README
@@ -86,6 +91,8 @@ def main():
     lce_lcb = lce.read("xt3d.lcb")
     if lce_dll != C_DLL.read_bytes():
         die("the .lce's xt3d.dll is not C:\\xt3d\\xt3d.dll: package again in the Extension Builder")
+    if f'"{VERSION}"' not in (ROOT / "xt3d_shim.c").read_text() or f"{VERSION}\0".encode() not in lce_dll:
+        die(f"the DLL or xt3d_shim.c does not say {VERSION}")
     if lce_lcb != (ROOT / "xt3d.lcb").read_bytes():
         die("the .lce's xt3d.lcb is not this repository's xt3d.lcb: build.bat + package again")
     public = {h.lower() for h in re.findall(r"public handler (xt3d_\w+)", lce_lcb.decode("utf-8", "replace"))}
@@ -113,6 +120,8 @@ def main():
                     problems.append(f"{rel}: calls {call}, not in the .lcb")
             problems += leaks(str(rel), text)
             data = text.encode("utf-8")
+        if p.name in LAUNCHERS:   # the owner's copy holds his standalone settings (his folders): ship the clean one
+            data = (ROOT / "release" / p.name).read_bytes()
         files[f"examples_xt/{rel.as_posix()}"] = data
 
     files["examples_xt/raylib_examples/PUT_RAYLIB_EXAMPLES_HERE.txt"] = (
@@ -151,7 +160,7 @@ def main():
         if path.endswith(LAUNCHERS):   # a binary stack: its readable strings
             problems += leaks(path, " ".join(m.decode() for m in re.findall(rb"[ -~]{4,}", data)))
     for path, data in list(files.items()):   # every text file in the zip, and the .lcb and manifest inside the .lce
-        if path.endswith((".livecodescript", ".dll", ".lce") + LAUNCHERS):
+        if path.endswith((".livecodescript", ".dll", ".lce", ".png") + LAUNCHERS):
             continue   # scripts were checked above; the DLL's strings and the .lce are checked below
         problems += leaks(path, data.decode("utf-8", "replace"))
     for inner in lce.namelist():
@@ -166,7 +175,7 @@ def main():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(files):
-            info = zipfile.ZipInfo(f"{NAME}/{path}", date_time=(2026, 11, 28, 0, 0, 0))
+            info = zipfile.ZipInfo(f"{NAME}/{path}", date_time=(2026, 12, 22, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, files[path])
     out.write_bytes(buf.getvalue())

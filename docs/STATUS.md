@@ -1,6 +1,6 @@
 # Status
 
-Last updated 22 December 2026 (raylib 6.2, bridge 0.1.0 + everything since; Windows 64-bit).
+Last updated 22 December 2026 (raylib 6.2, bridge 0.2.0; Windows 64-bit).
 
 **In one line:** all of raylib's 227 official examples and 65 of our 67 games run through the bridge. The four crash and
 freeze fixes of 22 December are in the source, but not in an installed `xt3d.dll` until `build.bat` is run again.

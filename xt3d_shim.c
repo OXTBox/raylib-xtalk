@@ -37,7 +37,7 @@
   #define XT3D_API __attribute__((visibility("default")))
 #endif
 
-#define XT3D_VERSION "0.1.0"
+#define XT3D_VERSION "0.2.0"   /* gen_xt3d.py names it too (metadata version) */
 
 /* ---------------------------------------------------------------- strings */
 
