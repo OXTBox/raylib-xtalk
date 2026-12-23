@@ -22,6 +22,7 @@ Each line below says how it is known. From strongest to weakest:
 |---|---|
 | 564 of the 692 functions in `raylib.h` and the wrapped part of `rlgl.h`, plus 154 helpers (718 exports) | counted by `gen_xt3d.py`; `xt3d_raylib_manifest.json` gives the reason for each of the 128 left out |
 | `build.bat` finds Visual Studio 2022, compiles, installs | owner (2 Dec), test build 22 Dec |
+| The 0.2.0 download installs through the Extension Manager, in LiveCode 9 and in OXT-Beyond | owner (22 Dec) |
 | Loads in the Extension Builder; numbers, booleans, text and bytes cross both ways | owner |
 | raylib's own window beside the IDE; closing and opening it again | owner |
 | Drawing hidden and copying each frame into an image on a card, controls on top | owner (the test bench), window (the games bench) |
@@ -78,4 +79,4 @@ image text stopped or crashed when raylib's pictures were missing.
 
 - `xt3d_SetWireMode` and `xt3d_SetLineWidth`: called without error, the look never confirmed by a person.
 - Some Khronos sample models showed only half of themselves in November; not looked at again.
-- Whether a stranger can install and run all of this from the download alone (that is the next steps, tg-05 and tg-10).
+- Whether it installs on a PC that never had xt3d on it (tg-10).
