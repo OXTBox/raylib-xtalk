@@ -37,7 +37,67 @@
   #define XT3D_API __attribute__((visibility("default")))
 #endif
 
-#define XT3D_VERSION "0.2.0"   /* gen_xt3d.py names it too (metadata version) */
+#define XT3D_VERSION "0.2.1"   /* gen_xt3d.py names it too (metadata version) */
+
+/* ------------------------------------------------- the mouse taken hold of */
+
+/* Two movements that nobody made, both read by GetMouseDelta and UpdateCamera (seen by the owner in LiveCode, 22 Dec 2026):
+ * - raylib's DisableCursor / EnableCursor put raylib's mouse in the middle of the window, and the frame they are called in
+ *   counts that as a movement of up to half the window.
+ * - when another window has the focus (the IDE, where the person clicked "Run"), Windows does not let the pointer go to the
+ *   middle. GLFW then counts on from where the pointer really is, so the first real movement carries the whole way from
+ *   there to the middle: the camera swings towards the button that was clicked. The same when the pointer is first seen
+ *   in a new window (raylib counts from 0,0).
+ * So: no movement in the frame of the call, and none in the frame of the first report after it. From the next frame on,
+ * raylib's own numbers. The names below stand for raylib's in all of this file and in xt3d_generated.inc. */
+static int xt_mouse_quiet = 0;                  /* this frame's movement is not the person's */
+static int xt_mouse_wait = 0;                   /* no report since the call yet */
+static Vector2 xt_mouse_at;                     /* where raylib has the mouse until then */
+
+static void xt_mouse_expect(void) { xt_mouse_wait = 1; xt_mouse_at = GetMousePosition(); }
+
+static void xt_mouse_polled(void)               /* raylib has just read the mouse */
+{
+    Vector2 p = GetMousePosition();
+    xt_mouse_quiet = 0;
+    if (xt_mouse_wait && (p.x != xt_mouse_at.x || p.y != xt_mouse_at.y)) { xt_mouse_wait = 0; xt_mouse_quiet = 1; }
+}
+
+static void xt_mouse_tell(Vector2 p)            /* set raylib's mouse position; the pointer does not move */
+{
+    AutomationEvent e = { 0 };
+    e.type = 7;                                 /* rcore.c: INPUT_MOUSE_POSITION */
+    e.params[0] = (int)p.x; e.params[1] = (int)p.y;
+    PlayAutomationEvent(e);
+}
+
+static void xt_InitWindow(int width, int height, const char *title)
+{
+    InitWindow(width, height, title);
+    xt_mouse_quiet = 0;
+    if (IsWindowReady()) xt_mouse_expect();
+}
+static void xt_DisableCursor(void) { DisableCursor(); xt_mouse_quiet = 1; xt_mouse_expect(); }
+static void xt_EnableCursor(void) { EnableCursor(); xt_mouse_quiet = 1; xt_mouse_expect(); }
+static void xt_EndDrawing(void) { EndDrawing(); xt_mouse_polled(); }
+static void xt_PollInputEvents(void) { PollInputEvents(); xt_mouse_polled(); }
+static Vector2 xt_GetMouseDelta(void) { Vector2 none = { 0 }; return xt_mouse_quiet ? none : GetMouseDelta(); }
+static void xt_UpdateCamera(Camera *camera, int mode)
+{
+    Vector2 now, d;
+    if (!xt_mouse_quiet) { UpdateCamera(camera, mode); return; }
+    now = GetMousePosition(); d = GetMouseDelta();
+    xt_mouse_tell((Vector2){ now.x - d.x, now.y - d.y });
+    UpdateCamera(camera, mode);
+    xt_mouse_tell(now);
+}
+#define InitWindow       xt_InitWindow
+#define DisableCursor    xt_DisableCursor
+#define EnableCursor     xt_EnableCursor
+#define EndDrawing       xt_EndDrawing
+#define PollInputEvents  xt_PollInputEvents
+#define GetMouseDelta    xt_GetMouseDelta
+#define UpdateCamera     xt_UpdateCamera
 
 /* ---------------------------------------------------------------- strings */
 

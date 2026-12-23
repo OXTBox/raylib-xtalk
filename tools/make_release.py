@@ -30,7 +30,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 NAME = f"raylib-xtalk-{VERSION}"
 WORK = Path(sys.argv[1] if len(sys.argv) > 1 else "/mnt/c/xt3d")   # build.bat's work folder
 C_EXT = WORK / "extension"

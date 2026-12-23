@@ -3,7 +3,7 @@ library org.xtalk.raylibxtalk
 
 metadata title is "raylib-xtalk (xt3d)"
 metadata author is "xAction"
-metadata version is "0.2.0"
+metadata version is "0.2.1"
 
 use com.livecode.foreign
 

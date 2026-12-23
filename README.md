@@ -10,7 +10,7 @@
 
 Download `raylib-xtalk-<version>-win64.zip` from [Releases](../../releases), unzip it on a local drive, then
 Tools > Extension Manager > "+" > `extension/org.xtalk.raylibxtalk.<version>.lce`. Check in the Message Box:
-`put xt3d_Version()` answers `xt3d 0.2.0 / raylib 6.2`. Needs an xTalk IDE that loads LiveCode Builder
+`put xt3d_Version()` answers `xt3d 0.2.1 / raylib 6.2`. Needs an xTalk IDE that loads LiveCode Builder
 extensions (OpenXTalk, OXT-Beyond, LiveCode 9), 64-bit, and the Microsoft Visual C++ Redistributable (x64).
 To build it yourself, see [Build (Windows)](#build-windows).
 
@@ -118,7 +118,7 @@ Requirements: Visual Studio 2022 with "Desktop development with C++", and a preb
 1. Close LiveCode.
 2. Double-click `build.bat` (this folder's copy, or one placed in `C:\xt3d`). It finds Visual Studio by itself, copies the sources to `C:\xt3d` (from the WSL project folder when run from `C:\xt3d`), compiles `xt3d.dll`, and installs the DLL and `xt3d.lcb` into `C:\xt3d\extension`. The window stays open so you can read the result.
 3. In LiveCode: Tools → Extension Builder → open `C:\xt3d\extension\xt3d.lcb` → Test.
-4. In the message box: `put xt3d_Version()` should answer `xt3d 0.2.0 / raylib 6.2`.
+4. In the message box: `put xt3d_Version()` should answer `xt3d 0.2.1 / raylib 6.2`.
 
 Set `XT3D_SRC`, `XT3D_WORK` or `XT3D_RAYLIB` before running `build.bat` to use other folders. The DLL must match LiveCode's bitness (`put the processor`).
 
