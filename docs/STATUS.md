@@ -1,9 +1,9 @@
 # Status
 
-Last updated 22 December 2026 (raylib 6.2, bridge 0.2.0; Windows 64-bit).
+Last updated 22 December 2026 (raylib 6.2, bridge 0.2.1; Windows 64-bit).
 
 **In one line:** all of raylib's 227 official examples and 65 of our 67 games run through the bridge. The four crash and
-freeze fixes of 22 December are in the 0.2.0 download; 0.1.0 does not have them.
+freeze fixes of 22 December are in the downloads since 0.2.0. 0.2.1 also stops the camera from swinging away when an example takes the mouse.
 
 ## What "works" means here
 
@@ -23,6 +23,7 @@ Each line below says how it is known. From strongest to weakest:
 | 564 of the 692 functions in `raylib.h` and the wrapped part of `rlgl.h`, plus 154 helpers (718 exports) | counted by `gen_xt3d.py`; `xt3d_raylib_manifest.json` gives the reason for each of the 128 left out |
 | `build.bat` finds Visual Studio 2022, compiles, installs | owner (22 Dec) |
 | The 0.2.0 download installs through the Extension Manager, in LiveCode 9 and in OXT-Beyond | owner (22 Dec) |
+| 0.2.1: the camera stays on its scene when an example takes the mouse, and then follows the mouse | owner in LiveCode (22 Dec), `tests/mouse_start_dll.py` |
 | Loads in the Extension Builder; numbers, booleans, text and bytes cross both ways | owner |
 | raylib's own window beside the IDE; closing and opening it again | owner |
 | Drawing hidden and copying each frame into an image on a card, controls on top | owner (the test bench), window (the games bench) |

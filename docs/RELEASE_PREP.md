@@ -1,5 +1,11 @@
 # raylib-xtalk (xt3d) public release: what the raylib custom asks, and where we stand
 
+**0.2.1 PUBLISHED 22 Dec 2026** (owner: "it plays right, merge, push and publish 0.2.1"),
+https://github.com/OXTBox/raylib-xtalk/releases/tag/v0.2.1: the camera no longer swings away at the start (LIB_SYSTEM ISSUES 0091).
+Made as 0.2.0 below, in `C:\xt3d\release021`. Checked from the zip: 227 examples run in the Python engine; LiveCode 9.6.3 (standalone, hidden)
+loads the package, camera stays on its target; `tests/mouse_start_dll.py` ALL OK (0.2.0's DLL fails 5); lcrun ok.
+The owner played it in LiveCode. Not tried by him in OXT-Beyond.
+
 **0.2.0 PUBLISHED 22 Dec 2026** (owner: "extension works in livecode and OXT-Beyond ... merge, push everything, publish"):
 https://github.com/OXTBox/raylib-xtalk/releases/tag/v0.2.0. How to make it, no IDE needed:
 1. `XT3D_WORK=C:\xt3d\release02` + build.bat (its own folder, so the installed 0.1.0 stays); 2. `tools/make_lce.py /mnt/c/xt3d/release02`

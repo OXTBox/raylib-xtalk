@@ -1,4 +1,4 @@
-raylib-xtalk 0.2.0  (xt3d)
+raylib-xtalk 0.2.1  (xt3d)
 ==========================
 
 raylib for xTalk, the HyperCard family of languages: your xTalk scripts call raylib
@@ -30,7 +30,7 @@ stays free between them.)
 
 INSTALL (once)
 --------------
-Had 0.1.0? Uninstall it first (Tools > Extension Manager), and start the IDE again.
+Had 0.2.0 or 0.1.0? Uninstall it first (Tools > Extension Manager), and start the IDE again.
 
 Needs: an xTalk IDE that loads LiveCode Builder extensions (OpenXTalk, OXT-Beyond, LiveCode 9),
 64-bit, on Windows; and the Microsoft Visual C++ Redistributable (x64), which most Windows PCs
@@ -38,9 +38,9 @@ already have (if the extension says "unable to load foreign library", install it
 https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
 1. Unzip this folder somewhere on a local drive.
-2. Tools > Extension Manager > "+" > choose extension\org.xtalk.raylibxtalk.0.2.0.lce
+2. Tools > Extension Manager > "+" > choose extension\org.xtalk.raylibxtalk.0.2.1.lce
    (or: Tools > Extension Builder > open extension\xt3d.lcb > Test, for this session only).
-3. In the Message Box:   put xt3d_Version()   answers   xt3d 0.2.0 / raylib 6.2
+3. In the Message Box:   put xt3d_Version()   answers   xt3d 0.2.1 / raylib 6.2
 
 
 THE EXAMPLES
