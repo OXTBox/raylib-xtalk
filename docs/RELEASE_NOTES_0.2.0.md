@@ -17,7 +17,7 @@ prefix (`DrawCube` is `xt3d_DrawCube`), so raylib's docs, cheatsheet and example
 
 ## Fixed
 
-- Text drawn into a picture closed the whole IDE when the font's file was missing, the text was empty, or its size was 0.
+- Text drawn into a picture closed the whole IDE when the font's file was missing, or when its size was 0 or tiny.
 - `xt3d_WaitTime` with no window open froze the IDE.
 - `xt3d_GetFontDefault()` made a new handle at every call. It is now always the same one, also after the window was closed and opened.
 - Examples no longer stop when raylib's own pictures, models or fonts are not there.

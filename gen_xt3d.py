@@ -103,7 +103,7 @@ def parse(header):
 # (ISSUES 0084). They get raylib's default font then, as raylib's own DrawTextEx does.
 FONT_NEEDS_GLYPHS = {'ImageTextEx','ImageDrawTextEx','ImageDrawTextPro','DrawTextCodepoint','GetGlyphAtlasRec'}
 
-# Text drawn as a picture: text that comes out less than a pixel wide or high (empty, size 0) made raylib scale a
+# Text drawn as a picture: text that comes out less than a pixel wide or high (size 0, a tiny size) made raylib scale a
 # picture to nothing and crash (ISSUES 0084). Nothing is drawn then (a picture call answers 0).
 TEXT_AS_IMAGE = {'ImageText':'xt_text_fits(GetFontDefault(), text, fontSize < 10 ? 10 : fontSize, 0)',
                  'ImageDrawText':'xt_text_fits(GetFontDefault(), text, fontSize < 10 ? 10 : fontSize, 0)',

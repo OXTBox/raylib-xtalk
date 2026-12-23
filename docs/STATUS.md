@@ -56,7 +56,7 @@ Each line below says how it is known. From strongest to weakest:
 | 0038 | `xt3d_GetFontDefault()` made a new handle at every call (a call a frame filled the table), and `xt3d_UnloadFont` broke the handle | one handle, always the same; it also works after the window is closed and opened again |
 | 0041 | `xt3d_WaitTime` with no window open never came back: the IDE froze | it returns at once |
 | 0084 | text drawn into a picture crashed the IDE when the font's file was missing | raylib's default font is used, as raylib does on the screen |
-| 0084 | empty text, or text of size 0, as a picture crashed too | nothing is drawn; `xt3d_ImageText...` answers 0 |
+| 0084 | text of size 0, or so small that it came out 0 pixels wide, crashed as a picture too | nothing is drawn; `xt3d_ImageText...` answers 0 |
 
 Fixed in the examples (no rebuild needed): textured curve (ticket 0042), billboard, decals, textured cube, unicode ranges and
 image text stopped or crashed when raylib's pictures were missing.
