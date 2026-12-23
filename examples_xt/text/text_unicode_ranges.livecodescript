@@ -216,7 +216,7 @@ on xtExDraw
       end if
    end repeat
    put xt3d_TextureInfo(sFontTex) into tInfo   -- id,width,height,...
-   put 380 / item 2 of tInfo into tScale
+   put 380 / max(1, item 2 of tInfo) into tScale   -- 0 when the font is not there
    put item 2 of tInfo * tScale into tW
    put item 3 of tInfo * tScale into tH
    xt3d_DrawRectangleRec 400, 16, tW, tH, 0,0,0,255   -- BLACK

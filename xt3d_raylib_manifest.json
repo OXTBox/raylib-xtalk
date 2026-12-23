@@ -1794,7 +1794,7 @@
    "c_prototype": "void WaitTime(double seconds)",
    "status": "wrapped",
    "xt3d": "xt3d_WaitTime",
-   "needs_window": false,
+   "needs_window": true,
    "signature": "f",
    "returns": "",
    "params": [

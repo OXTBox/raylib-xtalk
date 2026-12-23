@@ -132,6 +132,51 @@ XT_TABLE(AudioStream)
 XT_TABLE(Camera3D)
 XT_TABLE(Camera2D)
 
+/* raylib's default font has one handle, the same at every xt3d_GetFontDefault() call. The font belongs to
+ * raylib: CloseWindow frees it and the next InitWindow makes a new one, so its slot is filled again at every
+ * use (empty while no window is open), and xt3d_UnloadFont leaves the handle alone (raylib's own UnloadFont
+ * leaves the font alone). The two defines below make the generated wrappers and the helpers go through this. */
+static int xt_font_default = 0;
+
+static Font *xt_live_Font(int h)
+{
+    Font *f = xt_Font(h);
+    if (h > 0 && h == xt_font_default) {
+        if (IsWindowReady()) *f = GetFontDefault();
+        else memset(f, 0, sizeof(Font));
+    }
+    return f;
+}
+
+static int xt_default_Font(void)
+{
+    if (xt_font_default == 0) xt_font_default = xt_new_Font(GetFontDefault());
+    return xt_font_default;
+}
+
+static void xt_drop_Font(int h)
+{
+    if (h != xt_font_default) xt_free_Font(h);
+}
+
+/* a font to read letters from: the default font when this one has none (its file was missing, a bad handle) */
+static Font xt_glyph_Font(int h)
+{
+    Font *f = xt_live_Font(h);
+    return (f->glyphs && f->recs && f->glyphCount > 0) ? *f : GetFontDefault();
+}
+
+/* text as a picture is at least a pixel wide and high (raylib crashes scaling a picture to nothing) */
+static bool xt_text_fits(Font font, const char *text, float size, float spacing)
+{
+    if (!text || !text[0] || !(size >= 1.0f) || font.baseSize <= 0) return false;
+    int width = (int)MeasureTextEx(font, text, (float)font.baseSize, spacing).x;
+    return (int)(width*(size/(float)font.baseSize)) >= 1;
+}
+
+#define xt_Font(h)      xt_live_Font(h)
+#define xt_free_Font(h) xt_drop_Font(h)
+
 XT3D_API int xt3d_ResultLength(void) { return xt_result_len; }
 XT3D_API int xt3d_ResultByte(int index)
 {

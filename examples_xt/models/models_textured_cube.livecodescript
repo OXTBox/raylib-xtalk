@@ -124,8 +124,8 @@ on xtExSetup
    put xt3d_LoadTexture(xtExResource("cubicmap_atlas.png")) into sTexture
    put xt3d_TextureInfo(sTexture) into tInfo   -- id,width,height,mipmaps,format
    put item 1 of tInfo into sTexId
-   put item 2 of tInfo into sTexW
-   put item 3 of tInfo into sTexH
+   put max(1, item 2 of tInfo) into sTexW   -- 0 when the picture is not there: it divides below
+   put max(1, item 3 of tInfo) into sTexH
 end xtExSetup
 
 on xtExUpdate

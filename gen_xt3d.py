@@ -49,9 +49,10 @@ SKIP_NAMES = {'SetWindowIcons':'takes an array of images'}  # pointer-to-resourc
 # Every wrapper is guarded unless it is listed here as safe without a window:
 # it then does nothing and returns 0 / false / "" instead.
 # Safe means pure CPU work: files, images in memory, colours, collisions, audio.
+# WaitTime is not: it waits on the window library's clock, which stands still with no window (ISSUES 0041).
 NO_WINDOW_OK = set('''
  InitWindow IsWindowReady SetConfigFlags SetTraceLogLevel SetRandomSeed GetRandomValue
- SetTargetFPS WaitTime OpenURL SaveFileText
+ SetTargetFPS OpenURL SaveFileText
  FileRename FileRemove FileCopy FileMove FileTextReplace FileTextFindIndex FileExists DirectoryExists
  IsFileExtension IsFileHidden GetFileLength GetFileModTime GetFileExtension GetFileName
  GetFileNameWithoutExt GetDirectoryPath GetPrevDirectoryPath GetWorkingDirectory
@@ -98,6 +99,17 @@ def parse(header):
         funcs.append(dict(name=name,ret=re.sub(r'\s+',' ',ret),params=plist,doc=doc,module=module))
     return funcs
 
+# These read the font's letters without asking if there are any: a font whose file was missing crashed LiveCode
+# (ISSUES 0084). They get raylib's default font then, as raylib's own DrawTextEx does.
+FONT_NEEDS_GLYPHS = {'ImageTextEx','ImageDrawTextEx','ImageDrawTextPro','DrawTextCodepoint','GetGlyphAtlasRec'}
+
+# Text drawn as a picture: text that comes out less than a pixel wide or high (empty, size 0) made raylib scale a
+# picture to nothing and crash (ISSUES 0084). Nothing is drawn then (a picture call answers 0).
+TEXT_AS_IMAGE = {'ImageText':'xt_text_fits(GetFontDefault(), text, fontSize < 10 ? 10 : fontSize, 0)',
+                 'ImageDrawText':'xt_text_fits(GetFontDefault(), text, fontSize < 10 ? 10 : fontSize, 0)',
+                 'ImageTextEx':'xt_text_fits(xt_glyph_Font(font), text, fontSize, spacing)',
+                 'ImageDrawTextEx':'xt_text_fits(xt_glyph_Font(font), text, fontSize, spacing)'}
+
 def flatten(f):
     """returns (cparams[(name,code)], call_args[str], after[str], retcode, retexpr builder) or raises"""
     if f['name'] in SKIP_NAMES: raise ValueError(SKIP_NAMES[f['name']])
@@ -120,6 +132,7 @@ def flatten(f):
             names=[n+'_'+x for x in ('x','y','width','height','left','top','right','bottom','layout')]
             cp += [(x,'f') for x in names[:4]]+[(x,'i') for x in names[4:]]
             args.append('(NPatchInfo){{%s,%s,%s,%s},%s,%s,%s,%s,%s}'%tuple(names))
+        elif base=='Font' and f['name'] in FONT_NEEDS_GLYPHS: cp.append((n,'h')); args.append('xt_glyph_Font(%s)'%n)
         elif base in RES: cp.append((n,'h')); args.append('*xt_%s(%s)'%(RES[base],n))
         elif base.endswith(' *') and base[:-2] in RES and not t.startswith('const'):
             cp.append((n,'h')); args.append('xt_%s(%s)'%(RES[base[:-2]],n))
@@ -130,7 +143,8 @@ def flatten(f):
     if f['name'].startswith('Unload') and f['params'] and f['params'][0][0] in RES:
         after.append('xt_free_%s(%s);'%(RES[f['params'][0][0]],f['params'][0][1]))
     if f['name']=='InitWindow': call='if (!IsWindowReady()) '+call  # a second InitWindow would orphan every GPU resource
-    if r=='void': rc='v'; body=call+';'
+    if f['name']=='GetFontDefault': rc='h'; body='return xt_default_Font();'   # one handle, the same every call (ISSUES 0038)
+    elif r=='void': rc='v'; body=call+';'
     elif rb in SCALAR: rc=SCALAR[rb]; body='return '+call+';'
     elif rb=='char *' and r.startswith('const'): rc='s'; body='return xt_set("%s", xt_str('+call+'));'
     elif r=='void *' and f['name']=='GetWindowHandle': rc='p'; body='return '+call+';'
@@ -147,6 +161,7 @@ def flatten(f):
     if after:
         if rc!='v': raise ValueError('unload with return')
         body=body+' '+' '.join(after)
+    if f['name'] in TEXT_AS_IMAGE: body='if (!%s) { return%s; } %s'%(TEXT_AS_IMAGE[f['name']],'' if rc=='v' else ' 0',body)
     if needs_window(f):
         # no window: do nothing. An Unload still releases the handle number.
         idle={'v':'','s':'xt_set("%s", "")','p':'NULL','b':'false'}.get(rc,'0')

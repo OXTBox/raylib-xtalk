@@ -1,54 +1,81 @@
 # Status
 
-Last updated 2026-11-11.
+Last updated 22 December 2026 (raylib 6.2, bridge 0.1.0 + everything since; Windows 64-bit).
 
-## Proven on Windows 11, LiveCode Community 9.6.3 (x86_64), raylib 6.2, VS 2022
+**In one line:** all of raylib's 227 official examples and 65 of our 67 games run through the bridge. The four crash and
+freeze fixes of 22 December are in the DLL the owner built that afternoon; the 0.1.0 download does not have them.
 
-- `build.bat` runs by double-click: finds VS 2022 through vswhere, pulls sources from the WSL folder, builds and installs (2026-11-11, 535 exports).
-- The shim compiles with MSVC and links against the prebuilt static raylib (`/MD` is required).
-- `xt3d.lcb` compiles and loads in the Extension Builder.
-- Integers, decimals and strings pass from LiveCode to raylib correctly, with up to 15 arguments in one call.
-- Numbers, booleans and text results come back correctly.
-- Rendering to an off-screen texture with the raylib window hidden.
-- Copying the frame into a LiveCode image through `xt3d_RenderTextureImageData` at about 60 frames a second (800 x 600).
-- LiveCode controls drawn on top of the 3D image.
-- Mouse picking against a model (`xt3d_GetScreenToWorldRayEx` + `xt3d_GetRayCollisionModel`).
-- Stop and restart within one LiveCode session.
-- raylib's own visible window running alongside the LiveCode IDE, with 4x MSAA.
-- Loading OBJ (+MTL), GLB and glTF models; bounding boxes; auto-fit.
-- Pixel-exact display on a 125% scaled display using the stack `scaleFactor`.
-- Skeletal animation from a Mixamo FBX converted with `tools/fbx_to_glb.py` (`3DModels/glb/body_block_baked.glb`: 2 meshes, 65 bones, 209 frames). Blender's default glTF export of the same file loads face down and does not animate, because raylib ignores the transform on the Armature node; the script bakes it in.
-- raylib's log to a file with `xt3d_SetTraceLogFile` (the view demo writes `C:\xt3d\raylib_log.txt`).
-- Window guards: with no window open, `DrawCube`, `LoadModel` (answers 0), `GetMousePosition` (answers empty), `CloseWindow` and `UnloadModel` do nothing instead of crashing; closing and reopening the view works (test bench checks, 2026-11-11).
-- Test bench (`testbench/xt3d_testbench.livecodescript`): opens as a script-only stack; "Run checks" passes all 15 checks.
-- Supersampled anti-aliasing (render at 2x, shrink with bilinear filtering).
+## What "works" means here
 
-## Built but not yet confirmed on a real machine
+Each line below says how it is known. From strongest to weakest:
 
-- `xt3d_SetBackfaceCulling`, `xt3d_SetCullFace`, `xt3d_SetWireMode`, `xt3d_SetDepthTest`, `xt3d_SetLineWidth`. They bind and are called; the visual result on `thebox.obj` has not been reported. They are guarded to do nothing when no window is open.
-- Window guards (2026-11-11): 290 of the 493 generated wrappers, plus `xt3d_MeshFromText`, `xt3d_RenderTextureExport`, `xt3d_RenderTextureToImageData` and the `SetShaderValue` helpers, now do nothing and return 0 / false / "" when no window is open. An `Unload...` with no window still frees the handle number. The rest (files, images in memory, colours, collisions, audio) run without a window. The manifest marks each wrapper with `needs_window`.
-- Some Khronos sample glTF/GLB files render only half or one side of the model. Not yet looked at.
-- `xt3d_MeshFromText` against real raylib (tested against a stub only).
-- Textures on models, shaders, audio, fonts, 2D drawing beyond `DrawText`.
-- macOS and Linux builds. On macOS, raylib's window layer and LiveCode may both want the application main loop.
+| Mark | Meaning |
+|---|---|
+| **owner** | the owner played or ran it in a real window on Windows |
+| **window** | a script ran it in the real window (IDE engine + xt3d.dll + raylib); pictures were looked at |
+| **dll** | a test called the real xt3d.dll from the extension's own language, no IDE (`tests/lcrun/run.sh`) |
+| **python** | the same xTalk script ran in our Python engine, which has its own raylib: proves the script, **not** xt3d.dll |
 
+## The bridge
 
+| What | How it is known |
+|---|---|
+| 564 of the 692 functions in `raylib.h` and the wrapped part of `rlgl.h`, plus 154 helpers (718 exports) | counted by `gen_xt3d.py`; `xt3d_raylib_manifest.json` gives the reason for each of the 128 left out |
+| `build.bat` finds Visual Studio 2022, compiles, installs | owner (22 Dec) |
+| Loads in the Extension Builder; numbers, booleans, text and bytes cross both ways | owner |
+| raylib's own window beside the IDE; closing and opening it again | owner |
+| Drawing hidden and copying each frame into an image on a card, controls on top | owner (the test bench), window (the games bench) |
+| Calls before a window is open do nothing instead of crashing (362 of the 564 wrappers are guarded) | window: the bench's checks |
+| Models OBJ, GLB, glTF, IQM, M3D, VOX; skinned animation; picking with the mouse | owner (examples), window |
+| Textures, shaders, fonts, 2D shapes, sound, music and audio streams | owner (examples) |
+| rlgl drawing, framebuffers, mesh and pixel data, skeleton poses, automation events, VR stereo, compute shaders | owner (examples, 30 Nov to 2 Dec); dll |
+| The Python engine answers as the DLL does | 383 measured answers compared, all the same (2 Dec) |
 
-## Known issues and limits
+## raylib's examples: 227 of 227 in xTalk
 
-- Handles survive `CloseWindow` in the tables but their GPU side is gone; reopening the window does not bring them back.
-- `thebox.obj` (exported by iGame3D) has its triangles wound the opposite way to raylib's convention, so it looks inside-out with culling on.
-- Text results are assembled one byte at a time in LiveCode Builder, and each byte is treated as one character, so non-ASCII text from raylib (for example a monitor name) will be garbled.
-- With the stack `scaleFactor` cancelling display scaling, other controls in that stack draw smaller.
-- In hidden-window mode raylib's frame timer and input polling are idle; take time and mouse position from LiveCode.
-- Raylib's default shader is unlit. Lighting needs a shader.
+- Every one compiles, uses only calls the bridge has, and runs against stand-in calls (`tools/check_examples_xt.py`, 22 Dec: 227 of 227).
+- Every one runs 40 frames in the Python engine with no script error, **with and without** raylib's own pictures, models and
+  fonts beside it (22 Dec). Those files are not ours to ship: without them an example shows less, but does not stop.
+- The owner ran them round by round in the real window (30 Nov to 2 Dec): "everything I could test worked". What needs hardware he
+  may not have (touch, several monitors) is only known from python.
 
-## Next steps, in rough order
+## Our games in the bench: 65 of 67
 
-1. ~~Animation on a skinned GLB~~ (done). Culling helpers: `thebox.obj` still looks wrong, but the file itself is suspect (AC3D, 2007); confirm on a known-good model.
-2. ~~Guard every generated wrapper that needs a window~~ (done in the generator; confirm on Windows: before `xt3d_InitHidden`, `xt3d_DrawCube`, `xt3d_LoadModel` and `xt3d_CloseWindow` should do nothing instead of crashing).
-3. MCP bridge: **done, moved to the separate LIB_MCP library** (2026-11-11): dev server, compile check, error log, MCP server with LM Studio. xt3d contributes `mcp/xt3d_tools.py`. Still to do: a Claude Desktop config, and a snapshot of the 3D view alone.
-4. A standard lighting shader and the helpers to drive it.
-5. Package the frame loop, display-scale handling and anti-aliasing as a reusable script library so a stack needs a few lines, not a pasted demo.
-6. Importer for the old iGame3D `.wtf` model format using `xt3d_MeshFromText` (the format is plain text; see `CLAUDE.md`).
-7. macOS and Linux builds.
+- **window**, 22 Dec: each of the 67 played by a script for about 10 seconds. 64 with no error; DotMazeLean was interrupted once
+  and then ran three times. Speeds 12 to 31 frames a second. The list: `docs/XRAY_WINDOW_RUN.md`.
+- The two that stop (Simple_Test2, demo) stop the same way in every engine: their own script uses a button that is gone.
+  They stay as they are, on the owner's word.
+- **owner**, 22 Dec: three games, "as expected". The softer menu glow made after that he has not seen yet.
+
+## Fixed 22 December
+
+Each was seen to fail with the DLL of 2 December and to pass with the one the owner built on the 22nd (dll).
+
+| Ticket | Before | Now |
+|---|---|---|
+| 0038 | `xt3d_GetFontDefault()` made a new handle at every call (a call a frame filled the table), and `xt3d_UnloadFont` broke the handle | one handle, always the same; it also works after the window is closed and opened again |
+| 0041 | `xt3d_WaitTime` with no window open never came back: the IDE froze | it returns at once |
+| 0084 | text drawn into a picture crashed the IDE when the font's file was missing | raylib's default font is used, as raylib does on the screen |
+| 0084 | empty text, or text of size 0, as a picture crashed too | nothing is drawn; `xt3d_ImageText...` answers 0 |
+
+Fixed in the examples (no rebuild needed): textured curve (ticket 0042), billboard, decals, textured cube, unicode ranges and
+image text stopped or crashed when raylib's pictures were missing.
+
+## Known limits
+
+- **Windows 64-bit only.** Nothing has been built for macOS or Linux.
+- One raylib window at a time.
+- After `xt3d_CloseWindow`, textures, models and fonts you loaded are gone from the graphics card: load them again.
+- raylib's text answers come back a byte at a time, one character a byte: use `textDecode(x, "UTF-8")` for anything beyond ASCII.
+- raylib does not check everything it is given. The calls above are guarded; other wrong values can still crash the IDE.
+- Not wrapped: calls that need callbacks, raw pointers or a changing number of arguments; raylib's text utilities (xTalk has its own); raymath; raygui.
+- Two borrowed handles are still new at every call, so ask once and keep them: `xt3d_FontGetTexture`, `xt3d_RenderTextureGetTexture`.
+- With the window hidden, raylib's own clock for frames and its mouse are idle: take both from xTalk.
+- raylib's default shader has no light. The lighting examples (`shaders_basic_lighting`) show how to add it.
+- Models exported by the old iGame3D have their triangles the other way round: they look inside out with culling on.
+
+## Not known yet
+
+- `xt3d_SetWireMode` and `xt3d_SetLineWidth`: called without error, the look never confirmed by a person.
+- Some Khronos sample models showed only half of themselves in November; not looked at again.
+- Whether a stranger can install and run all of this from the download alone (that is the next steps, tg-05 and tg-10).

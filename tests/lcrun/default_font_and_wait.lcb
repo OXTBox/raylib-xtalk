@@ -1,0 +1,112 @@
+-- ISSUES 0038, 0041 and 0084, run against a test-built xt3d.dll with no IDE: tests/lcrun/run.sh
+module t
+
+use com.livecode.foreign
+use org.xtalk.raylibxtalk
+
+handler say(in pText as String)
+	variable tData as Data
+	variable tIndex as Number
+	put the empty data into tData
+	repeat with tIndex from 1 up to the number of chars in pText
+		put the byte with code (the code of char tIndex of pText) after tData
+	end repeat
+	put the byte with code 10 after tData
+	write tData to the output stream
+end handler
+
+handler check(in pName as String, in pOk as Boolean, in pSeen as String)
+	if pOk then
+		say("ok   " & pName & " (" & pSeen & ")")
+	else
+		say("FAIL " & pName & " (" & pSeen & ")")
+	end if
+end handler
+
+public handler runFont()
+	variable tFirst as Number
+	variable tNow as Number
+	variable tIndex as Number
+	variable tInfo as String
+	variable tSize as String
+	xt3d_InitHidden(200, 100, "font")
+	put xt3d_GetFontDefault() into tFirst
+	repeat with tIndex from 1 up to 500
+		put xt3d_GetFontDefault() into tNow
+	end repeat
+	check("500 calls, the same handle", tNow is tFirst, (tFirst formatted as string) & " then " & (tNow formatted as string))
+	check("one Font handle in the table", xt3d_HandleCount("Font") is 1, xt3d_HandleCount("Font") formatted as string)
+	put xt3d_FontInfo(tFirst) into tInfo
+	put xt3d_MeasureTextEx(tFirst, "Hello", 20, 2) into tSize
+	xt3d_UnloadFont(tFirst)
+	check("still the font after UnloadFont", xt3d_FontInfo(tFirst) is tInfo, xt3d_FontInfo(tFirst))
+	xt3d_BeginDrawing()
+	xt3d_DrawTextEx(tFirst, "Hello", 5, 5, 20, 2, 255, 255, 255, 255)
+	xt3d_EndDrawing()
+	check("measures the same after UnloadFont", xt3d_MeasureTextEx(tFirst, "Hello", 20, 2) is tSize, tSize)
+	xt3d_CloseWindow()
+	check("no window: empty font", xt3d_FontInfo(tFirst) is "0,0,0", xt3d_FontInfo(tFirst))
+	check("no window: no glyph", xt3d_FontGlyph(tFirst, 1) is "", xt3d_FontGlyph(tFirst, 1))
+	xt3d_UnloadFont(tFirst)
+	xt3d_InitHidden(200, 100, "font again")
+	check("window again: the old handle works", xt3d_FontInfo(tFirst) is tInfo, xt3d_FontInfo(tFirst))
+	check("window again: the same handle", xt3d_GetFontDefault() is tFirst, xt3d_GetFontDefault() formatted as string)
+	xt3d_BeginDrawing()
+	xt3d_DrawTextEx(tFirst, "Hello", 5, 5, 20, 2, 255, 255, 255, 255)
+	xt3d_EndDrawing()
+	check("window again: measures the same", xt3d_MeasureTextEx(tFirst, "Hello", 20, 2) is tSize, tSize)
+	xt3d_CloseWindow()
+	say("done")
+end handler
+
+public handler runNoLetters()
+	variable tFont as Number
+	variable tImage as Number
+	xt3d_InitHidden(200, 100, "no letters")
+	put xt3d_LoadFontEx("C:/no/such/font.ttf", 32, "") into tFont
+	put xt3d_GenImageColor(100, 40, 255, 255, 255, 255) into tImage
+	say("font: " & xt3d_FontInfo(tFont))
+	xt3d_ImageDrawTextEx(tImage, tFont, "Hello", 5, 5, 20, 1, 255, 0, 0, 255)
+	xt3d_ImageDrawTextEx(tImage, 999, "Hello", 5, 5, 20, 1, 255, 0, 0, 255)
+	say("ok   text into a picture, its font missing")
+	check("text as a picture", xt3d_ImageInfo(xt3d_ImageTextEx(999, "Hello", 10, 1, 255, 0, 0, 255)) is not "0,0,0,0", "made")
+	xt3d_BeginDrawing()
+	xt3d_DrawTextCodepoint(999, 65, 5, 5, 20, 255, 255, 255, 255)
+	xt3d_EndDrawing()
+	check("a letter's place in the atlas", xt3d_GetGlyphAtlasRec(999, 65) is xt3d_GetGlyphAtlasRec(xt3d_GetFontDefault(), 65), xt3d_GetGlyphAtlasRec(999, 65))
+	xt3d_CloseWindow()
+	say("done")
+end handler
+
+public handler runNoText()
+	variable tImage as Number
+	variable tFont as Number
+	xt3d_InitHidden(200, 100, "no text")
+	put xt3d_GetFontDefault() into tFont
+	put xt3d_GenImageColor(100, 40, 255, 255, 255, 255) into tImage
+	say("trying empty text")
+	check("empty text", xt3d_ImageInfo(xt3d_ImageTextEx(tFont, "", 20, 1, 255, 0, 0, 255)) is "0,0,0,0", "no picture")
+	xt3d_ImageDrawText(tImage, "", 5, 5, 20, 255, 0, 0, 255)
+	say("trying size 0")
+	xt3d_ImageDrawTextEx(tImage, tFont, "Hello", 5, 5, 0, 1, 255, 0, 0, 255)
+	check("text still works", xt3d_ImageInfo(xt3d_ImageText("Hello", 20, 255, 0, 0, 255)) is not "0,0,0,0", xt3d_ImageInfo(xt3d_ImageText("Hello", 20, 255, 0, 0, 255)))
+	xt3d_CloseWindow()
+	say("done")
+end handler
+
+public handler runWait()
+	variable tStart as Number
+	say("waiting with no window")
+	xt3d_WaitTime(0.4)
+	say("ok   WaitTime came back with no window")
+	xt3d_InitHidden(200, 100, "wait")
+	put xt3d_GetTime() into tStart
+	xt3d_WaitTime(0.4)
+	check("WaitTime waits with a window", xt3d_GetTime() - tStart >= 0.39, (xt3d_GetTime() - tStart) formatted as string)
+	xt3d_CloseWindow()
+	xt3d_WaitTime(0.4)
+	say("ok   WaitTime came back after CloseWindow")
+	say("done")
+end handler
+
+end module

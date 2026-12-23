@@ -124,7 +124,7 @@ on xtExSetup
    put xt3d_CameraCreate(5, 4, 5, 0, 2, 0, 0, 1, 0, 45, 0) into sCamera
    put xt3d_LoadTexture(xtExResource("billboard.png")) into sTex
    put item 2 of xt3d_TextureInfo(sTex) into sTW
-   put item 3 of xt3d_TextureInfo(sTex) into sTH
+   put max(1, item 3 of xt3d_TextureInfo(sTex)) into sTH   -- 0 when the picture is not there: it divides below
    put 0 into sRotation
 end xtExSetup
 
