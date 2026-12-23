@@ -54,6 +54,9 @@ static int xt_mouse_quiet = 0;                  /* this frame's movement is not 
 static int xt_mouse_wait = 0;                   /* no report since the call yet */
 static Vector2 xt_mouse_at;                     /* where raylib has the mouse until then */
 
+static int xt_log_level = LOG_INFO;             /* raylib has no way to ask for it */
+static void xt_SetTraceLogLevel(int level) { xt_log_level = level; SetTraceLogLevel(level); }
+
 static void xt_mouse_expect(void) { xt_mouse_wait = 1; xt_mouse_at = GetMousePosition(); }
 
 static void xt_mouse_polled(void)               /* raylib has just read the mouse */
@@ -68,7 +71,9 @@ static void xt_mouse_tell(Vector2 p)            /* set raylib's mouse position; 
     AutomationEvent e = { 0 };
     e.type = 7;                                 /* rcore.c: INPUT_MOUSE_POSITION */
     e.params[0] = (int)p.x; e.params[1] = (int)p.y;
+    SetTraceLogLevel(LOG_NONE);                 /* it writes a line per event into the person's log */
     PlayAutomationEvent(e);
+    SetTraceLogLevel(xt_log_level);
 }
 
 static void xt_InitWindow(int width, int height, const char *title)
@@ -98,6 +103,7 @@ static void xt_UpdateCamera(Camera *camera, int mode)
 #define PollInputEvents  xt_PollInputEvents
 #define GetMouseDelta    xt_GetMouseDelta
 #define UpdateCamera     xt_UpdateCamera
+#define SetTraceLogLevel xt_SetTraceLogLevel
 
 /* ---------------------------------------------------------------- strings */
 
