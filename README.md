@@ -10,7 +10,7 @@
 
 Download `raylib-xtalk-<version>-win64.zip` from [Releases](../../releases), unzip it on a local drive, then
 Tools > Extension Manager > "+" > `extension/org.xtalk.raylibxtalk.<version>.lce`. Check in the Message Box:
-`put xt3d_Version()` answers `xt3d 0.1.0 / raylib 6.2`. Needs an xTalk IDE that loads LiveCode Builder
+`put xt3d_Version()` answers `xt3d 0.2.0 / raylib 6.2`. Needs an xTalk IDE that loads LiveCode Builder
 extensions (OpenXTalk, OXT-Beyond, LiveCode 9), 64-bit, and the Microsoft Visual C++ Redistributable (x64).
 To build it yourself, see [Build (Windows)](#build-windows).
 
@@ -39,17 +39,17 @@ end frame
 
 ## Examples
 
-`examples_xt/` holds **132 of raylib's official examples** rewritten in xTalk (same window, keys and drawing),
-including the shader, model, texture and audio ones. Open `examples_xt/ExamplesBrowser_Launcher.livecode`, which opens the browser (`examples_xt/ExamplesBrowser.livecodescript`): all 227
-raylib examples in one list, the built ones with what they show and their keys, one button to run. Examples that
+`examples_xt/` holds **all 227 of raylib's official examples** rewritten in xTalk (same window, keys and drawing),
+including the shader, model, texture and audio ones. Open `examples_xt/ExamplesBrowser_Launcher.livecode`, which opens the browser (`examples_xt/ExamplesBrowser.livecodescript`): one list,
+with what each example shows and its keys, and one button to run. Examples that
 load raylib's pictures, models or sounds find them in `examples_xt/raylib_examples/` (copy raylib's own `examples`
 folders there: those files are raylib's, under their own licences, so they are not in this repository).
 
 ## What is wrapped
 
-493 of the 619 functions in `raylib.h`, plus 43 helpers. Not wrapped: functions that need raw pointers, arrays,
-callbacks or variable arguments, and raylib's string utilities. **raymath, rlgl and raygui are not included**
-(the examples do raymath's sums in xTalk). `xt3d_raylib_manifest.json` lists every function, its parameters,
+491 of the 619 functions in `raylib.h` and 73 of `rlgl.h`, plus 154 helpers for what raylib does through pointers and
+arrays. Not wrapped: functions that need raw pointers, callbacks or variable arguments, and raylib's string utilities.
+**raymath and raygui are not included** (the examples do raymath's sums in xTalk). `xt3d_raylib_manifest.json` lists every function, its parameters,
 and the reason for each one left out.
 
 ## Where it came from
@@ -83,7 +83,7 @@ LiveCode Script  ──calls──▶  xt3d.lcb  ──binds to──▶  xt3d.d
 | `gen_xt3d.py` | Generator. `python3 gen_xt3d.py path/to/raylib.h` |
 | `xt3d_shim.c` | Hand-written C side of the bridge |
 | `msf_gif.h` | msf_gif 2.2 by Miles Fogle (MIT or public domain): the GIF writer behind `xt3d_GifBegin/Frame/End`, compiled into the shim |
-| `xt3d_generated.inc` | Generated: one flat C wrapper per raylib function (493 of 619) |
+| `xt3d_generated.inc` | Generated: one flat C wrapper per wrapped function (564) |
 | `xt3d.lcb` | Generated: LiveCode Builder library, one public `xt3d_` handler per wrapper and helper |
 | `xt3d_raylib_manifest.json` | Generated: every raylib function with its `xt3d_` name, parameters, return shape and description, the reason for each skipped one, plus raylib's enums and colours |
 | `build.bat` | Windows build and install into the extension folder |
@@ -109,7 +109,7 @@ LiveCode Script  ──calls──▶  xt3d.lcb  ──binds to──▶  xt3d.d
 - Images, textures, render textures, models, meshes, materials, shaders, fonts, sounds, music and cameras are positive integer handles; 0 means invalid. `xt3d_Unload...` releases the handle.
 - Functions that return a struct return a comma-separated string: `xt3d_GetMousePosition()` gives `12.5,-3`.
 - Cameras are created with `xt3d_CameraCreate` and passed by handle.
-- 126 raylib functions are not wrapped: those needing raw pointers, arrays, callbacks or variable arguments, and raylib's string utilities. The manifest lists each with the reason.
+- 128 functions are not wrapped as they are (37 of them have a helper instead): those needing raw pointers, arrays, callbacks or variable arguments, and raylib's string utilities. The manifest lists each with the reason.
 
 ## Build (Windows)
 
@@ -118,7 +118,7 @@ Requirements: Visual Studio 2022 with "Desktop development with C++", and a preb
 1. Close LiveCode.
 2. Double-click `build.bat` (this folder's copy, or one placed in `C:\xt3d`). It finds Visual Studio by itself, copies the sources to `C:\xt3d` (from the WSL project folder when run from `C:\xt3d`), compiles `xt3d.dll`, and installs the DLL and `xt3d.lcb` into `C:\xt3d\extension`. The window stays open so you can read the result.
 3. In LiveCode: Tools → Extension Builder → open `C:\xt3d\extension\xt3d.lcb` → Test.
-4. In the message box: `put xt3d_Version()` should answer `xt3d 0.1.0 / raylib 6.2`.
+4. In the message box: `put xt3d_Version()` should answer `xt3d 0.2.0 / raylib 6.2`.
 
 Set `XT3D_SRC`, `XT3D_WORK` or `XT3D_RAYLIB` before running `build.bat` to use other folders. The DLL must match LiveCode's bitness (`put the processor`).
 

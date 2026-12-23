@@ -1,5 +1,14 @@
 # raylib-xtalk (xt3d) public release: what the raylib custom asks, and where we stand
 
+**0.2.0 PUBLISHED 22 Dec 2026** (owner: "extension works in livecode and OXT-Beyond ... merge, push everything, publish"):
+https://github.com/OXTBox/raylib-xtalk/releases/tag/v0.2.0. How to make it, no IDE needed:
+1. `XT3D_WORK=C:\xt3d\release02` + build.bat (its own folder, so the installed 0.1.0 stays); 2. `tools/make_lce.py /mnt/c/xt3d/release02`
+(the Package button's work; checked against the owner's own package); 3. `tools/make_release.py /mnt/c/xt3d/release02` -> `dist/`.
+Checked from the unzipped zip: 227 examples compile and run in the Python engine; LiveCode 9.6.3 (a standalone, hidden window) loads
+the packaged extension, says `xt3d 0.2.0 / raylib 6.2`, draws, closes, unloads. The owner installed it in LiveCode and OXT-Beyond.
+Not checked: a PC that never had xt3d. The launcher in the zip is `release/`'s clean copy (the working one holds a build folder).
+Text: `docs/RELEASE_NOTES_0.2.0.md`.
+
 **PUBLISHED 28 Nov 2026** (owner: "Everything works! ... push, rename ... publish the release as a zip"):
 https://github.com/OXTBox/raylib-xtalk/releases/tag/v0.1.0. raylib-examples merged into master (fast-forward),
 pushed; repository renamed OXTBox/xt3D_Raylib_Livecode_Bridge -> OXTBox/raylib-xtalk (old address redirects);

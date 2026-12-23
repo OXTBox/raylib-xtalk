@@ -1,9 +1,9 @@
 # Status
 
-Last updated 22 December 2026 (raylib 6.2, bridge 0.1.0 + everything since; Windows 64-bit).
+Last updated 22 December 2026 (raylib 6.2, bridge 0.2.0; Windows 64-bit).
 
 **In one line:** all of raylib's 227 official examples and 65 of our 67 games run through the bridge. The four crash and
-freeze fixes of 22 December are in the DLL the owner built that afternoon; the 0.1.0 download does not have them.
+freeze fixes of 22 December are in the 0.2.0 download; 0.1.0 does not have them.
 
 ## What "works" means here
 
@@ -22,6 +22,7 @@ Each line below says how it is known. From strongest to weakest:
 |---|---|
 | 564 of the 692 functions in `raylib.h` and the wrapped part of `rlgl.h`, plus 154 helpers (718 exports) | counted by `gen_xt3d.py`; `xt3d_raylib_manifest.json` gives the reason for each of the 128 left out |
 | `build.bat` finds Visual Studio 2022, compiles, installs | owner (22 Dec) |
+| The 0.2.0 download installs through the Extension Manager, in LiveCode 9 and in OXT-Beyond | owner (22 Dec) |
 | Loads in the Extension Builder; numbers, booleans, text and bytes cross both ways | owner |
 | raylib's own window beside the IDE; closing and opening it again | owner |
 | Drawing hidden and copying each frame into an image on a card, controls on top | owner (the test bench), window (the games bench) |
@@ -56,7 +57,7 @@ Each was seen to fail with the DLL of 2 December and to pass with the one the ow
 | 0038 | `xt3d_GetFontDefault()` made a new handle at every call (a call a frame filled the table), and `xt3d_UnloadFont` broke the handle | one handle, always the same; it also works after the window is closed and opened again |
 | 0041 | `xt3d_WaitTime` with no window open never came back: the IDE froze | it returns at once |
 | 0084 | text drawn into a picture crashed the IDE when the font's file was missing | raylib's default font is used, as raylib does on the screen |
-| 0084 | empty text, or text of size 0, as a picture crashed too | nothing is drawn; `xt3d_ImageText...` answers 0 |
+| 0084 | text of size 0, or so small that it came out 0 pixels wide, crashed as a picture too | nothing is drawn; `xt3d_ImageText...` answers 0 |
 
 Fixed in the examples (no rebuild needed): textured curve (ticket 0042), billboard, decals, textured cube, unicode ranges and
 image text stopped or crashed when raylib's pictures were missing.
@@ -78,4 +79,4 @@ image text stopped or crashed when raylib's pictures were missing.
 
 - `xt3d_SetWireMode` and `xt3d_SetLineWidth`: called without error, the look never confirmed by a person.
 - Some Khronos sample models showed only half of themselves in November; not looked at again.
-- Whether a stranger can install and run all of this from the download alone (that is the next steps, tg-05 and tg-10).
+- Whether it installs on a PC that never had xt3d on it (tg-10).
