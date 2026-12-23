@@ -4,7 +4,7 @@ script "shaders_depth_rendering"
 -- Engine 2 (xt3d): xTalk calls the xt3d bridge, raylib draws in its own window.
 --
 -- What it shows: the depth buffer itself as a picture: a yellow cube and a red floor drawn into a render texture with a depth TEXTURE (built from rlgl calls), then that depth texture drawn to the screen through a shader that turns depth into grey.
--- Keys: W A S D and the mouse move the free camera; Z looks at the middle again.
+-- Keys: W A S D and the mouse move the free camera; Z looks at the middle again (ours: raylib's own never reads that key).
 --       Esc or the raylib window's close box ends it; closing this small stack ends it too.
 --
 -- How to run (Windows, LiveCode 9.6.3 / OXT with the xt3d extension):
@@ -115,6 +115,7 @@ end xtExCancelPending
 -------------------------------------------------------------------------- this example
 
 constant kFree = 1   -- CAMERA_FREE
+constant kKeyZ = 90
 
 local sCamera, sTarget, sDepth, sShader, sDepthLoc, sCube, sFloor
 
@@ -153,7 +154,14 @@ function xtLoadRenderTextureDepthTex pW, pH
 end xtLoadRenderTextureDepthTex
 
 on xtExUpdate
+   local tCam
    xt3d_UpdateCamera sCamera, kFree
+   if xt3d_IsKeyPressed(kKeyZ) then   -- ours: raylib's C writes "Z to zoom to (0, 0, 0)" but never reads the key
+      -- camera.target = 0,0,0: read every field, put back with a new target
+      put xt3d_CameraGet(sCamera) into tCam   -- px,py,pz,tx,ty,tz,ux,uy,uz,fovy,projection
+      xt3d_CameraSet sCamera, item 1 of tCam, item 2 of tCam, item 3 of tCam, 0,0,0, \
+            item 7 of tCam, item 8 of tCam, item 9 of tCam, item 10 of tCam, item 11 of tCam
+   end if
    xt3d_BeginTextureMode sTarget
    xt3d_ClearBackground 255,255,255,255   -- WHITE
    xt3d_BeginMode3D sCamera
