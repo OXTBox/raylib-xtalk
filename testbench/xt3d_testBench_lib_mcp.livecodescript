@@ -1343,10 +1343,46 @@ command xbPlayExample pName
 end xbPlayExample
 
 command xbPlayGame pName
+   local tFile, tBase
    if sGamesFolder is empty then put xbFindAbove(kGamesRel) into sGamesFolder
-   xbPlayFile sGamesFolder & "/Vibecode3D_Play_" & pName & ".livecodescript", pName
+   put sGamesFolder & "/Vibecode3D_Play_" & pName & ".livecodescript" into tFile
+   if there is not a file tFile and xbConfigLoad() then
+      -- saved in the Game Player with "Save game as...": the script of the game it is made from
+      put Config.BaseGame(pName) into tBase
+      if tBase is not empty then put sGamesFolder & "/Vibecode3D_Play_" & tBase & ".livecodescript" into tFile
+   end if
+   xbPlayFile tFile, pName
    return the result
 end xbPlayGame
+
+-- a saved game's shapes (its look.txt: "shapes<tab>kind:Rock.Small|shape<tab>gen:Containers/crate"), over the game's own. Its glow
+-- effects and marker looks are LiveCode graphics' own: the Game Player shows them, raylib does not
+command xbSavedShapes pName
+   local tFile, tLine, tWho, tShape, tText
+   if not xbConfigLoad() then exit xbSavedShapes
+   if Config.BaseGame(pName) is empty then exit xbSavedShapes
+   put Config.GamesFolder() & "/" & pName into tFile
+   if there is not a file (tFile & "/look.txt") then exit xbSavedShapes
+   put textDecode(URL ("binfile:" & tFile & "/look.txt"), "UTF-8") into tText
+   replace numToChar(13) with empty in tText
+   repeat for each line tLine in tText
+      set the itemDelimiter to tab
+      if item 1 of tLine is not "shapes" then next repeat
+      put item 2 of tLine into tWho
+      put item 3 of tLine into tShape
+      set the itemDelimiter to "|"
+      put item 1 of tWho into tWho
+      set the itemDelimiter to ":"
+      if item 1 of tShape is "script" then
+         put char 8 to -1 of tShape into tShape
+         if tShape contains "/" or tShape contains "\" or tShape contains ".." then next repeat
+         put Shape.ReadScript(tFile & "/Data/Scripts/Wireframe/" & Shape.FolderName(char 6 to -1 of tWho) & "/" & tShape) into tShape
+         if tShape contains return then Entity.SetShape tWho, tShape
+         next repeat
+      end if
+      if item 1 of tShape is among the words of "gen box prism pyramid sphere" then Entity.SetShape tWho, tShape
+   end repeat
+end xbSavedShapes
 
 -- any game card script file (a LIB_HOWTO step, a game in the making) played like a game;
 -- pName is what the info field and the game notes call it. Writes nothing into LIB_GAMES.
@@ -1395,8 +1431,10 @@ command xbPlayFile pFile, pName
    xbScreensLoad
    xbApplyHiding                 -- xr-01: the Screen page's Hiding, before init.globals copies it in
    try
+      Shape.Begin                   -- no shape of the game before is left
       Vibe.Begin the rect of image "view"
       dispatch "Game.OnStart" to this card
+      xbSavedShapes pName
       Vibe.Go
    catch tErr
       xbGameError tErr, "starting"
