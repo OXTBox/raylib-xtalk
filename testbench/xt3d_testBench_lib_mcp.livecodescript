@@ -210,6 +210,7 @@ command xbViewOnlyOpen
 end xbViewOnlyOpen
 
 on openStack
+   global gXbNoServer      -- a download: no AI port unless its user turned it on
    local tError
    xbLoadXt3d
    if sViewOnly is true then
@@ -238,7 +239,7 @@ on openStack
    -- always on screen: a standalone build once opened it hidden
    if not the visible of me then show me
    -- the dev server (and its error log) starts with the bench; untick to stop it
-   if not xbDevRunning() then xbDevServer true
+   if gXbNoServer is not true and not xbDevRunning() then xbDevServer true
    put 45 into sYaw
    put 25 into sPitch
    put 5 into sDist
@@ -279,12 +280,15 @@ end xbCancelPending
 -- The library mapping comes first: the DLL is bound on the first xt3d call.
 -- In the IDE the Extension Builder loads it, so nothing happens here.
 command xbLoadXt3d
-   local tErr
+   global gXt3dFolder      -- a download's own extension folder (its launcher sets it); empty: build.bat's
+   local tErr, tDir
+   put gXt3dFolder into tDir
+   if tDir is empty then put "C:/xt3d/extension" into tDir
    if the environment is "development" and sViewOnly is not true then exit xbLoadXt3d
    if the loadedExtensions contains "org.xtalk.raylibxtalk" or the loadedExtensions contains "org.xtalk.xtbridge" then exit xbLoadXt3d
    try
-      set the revLibraryMapping["xt3d"] to "C:/xt3d/extension/code/x86_64-win32/xt3d.dll"
-      load extension from file "C:/xt3d/extension/module.2.lcm" with resource path "C:/xt3d/extension"
+      set the revLibraryMapping["xt3d"] to tDir & "/code/x86_64-win32/xt3d.dll"
+      load extension from file (tDir & "/module.2.lcm") with resource path tDir
    catch tErr
    end try
 end xbLoadXt3d
