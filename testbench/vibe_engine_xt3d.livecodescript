@@ -11097,7 +11097,8 @@ function Shape.UseMakers
    local tName, tFile
    repeat for each item tName in "v3d_props,v3d_buildings,v3d_figures"
       if tName is among the lines of the stacksInUse then next repeat
-      put Game.FindFile("LIB_EDITOR/iGame3D_XT/Tools/" & tName & ".livecodescript") into tFile
+      put Game.FindFile("LIB_DATA/Tools/" & tName & ".livecodescript") into tFile
+      if tFile is empty then put Game.FindFile("LIB_EDITOR/iGame3D_XT/Tools/" & tName & ".livecodescript") into tFile
       if tFile is empty then put Game.FindFile("Vibecode3D Common/Tools/" & tName & ".livecodescript") into tFile
       if tFile is empty then return false
       start using stack tFile
